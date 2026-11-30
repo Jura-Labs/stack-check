@@ -233,7 +233,7 @@ var KEY="stackcheck.v5";
 var adopting=false;
 function save(){if(!state||state.mode==="example"||adopting)return;try{var s=state.step===0?Object.assign({},state,{step:RESUME}):state;localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
 function ownSaved(){var s=load();return s&&s.mode!=="example"&&s.tools&&s.tools.length?s:null;}
-function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(!s||!s.tools||(s.v!==5&&s.v!==6&&s.v!==7))return null;if(s.v===5){s.tools.forEach(function(t){if(t.where==="UK or EU")t.where=EU;});s.v=6;}if(s.v===6){s.step=V6STEP[s.step]||0;s.v=7;}s.prio=s.prio||{};s.how=s.how||{};s.pace=s.pace||"";s.journeys=s.journeys||[];cleanKeys(s.tools,s.journeys);migrateDevices(s.tools);return s;}catch(e){return null;}}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(!s||!s.tools||(s.v!==5&&s.v!==6&&s.v!==7))return null;if(s.v===5){s.tools.forEach(function(t){if(t.where==="UK or EU")t.where=EU;});s.v=6;}if(s.v===6){s.step=V6STEP[s.step]||0;s.v=7;}var m=cleanMatters(s);s.prio=m.prio;s.how=m.how;s.pace=m.pace;cleanToolAnswers(s.tools);s.journeys=s.journeys||[];cleanKeys(s.tools,s.journeys);migrateDevices(s.tools);return s;}catch(e){return null;}}
 // Version 7 (3.0): step numbers moved up by one for "What matters to us"; old 3 and 4 are both step 4 now.
 var V6STEP={0:0,1:2,2:3,3:4,4:4};
 function blank(){return {v:7,prio:{},pace:"",how:{},showLaw:true,org:state?state.org:"nonprofit",loc:state?state.loc:"UK",home:state?state.home:"GB",ccy:state?state.ccy:"GBP",mode:"own",step:1,cur:0,jcur:0,tools:[],journeys:[]};}
@@ -419,7 +419,7 @@ function renderStart(){
   var h='<section class="panel stack" aria-labelledby="startH"><h2 id="startH">'+(own?"Welcome back":"Start here")+'</h2>'+
     (own?'<p><b>'+a+' of '+n+' tool'+(n===1?"":"s")+' answered</b> in this browser.</p><div class="row"><button type="button" class="btn primary" id="carryOn">Carry on where you left off</button></div>':'')+
     '<p>List every tool your organisation uses, see where your data goes, and get a recommendation on what to do. The essentials take about 3 minutes a tool, '+(own?(n-a?"so the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):"and every tool on your list has them answered"):"so 10 tools take about 30 minutes")+'. You can stop and carry on later.</p>'+
-    '<ol class="startsteps"><li><b>What matters to '+(SOLE()?"me":"us")+':</b> choose your priorities, in about five minutes.</li><li><b>Look at '+(SOLE()?"my":"our")+' technology:</b> tick what you use, then answer the questions one tool at a time.</li><li><b>What to do next:</b> five lights, what to do and where your data lives, ready to take to your '+(BOARD()||"records")+'.</li></ol>'+
+    '<ol class="startsteps"><li><b>What matters to '+(SOLE()?"me":"us")+':</b> choose your priorities, in about five minutes.</li><li><b>Look at '+(SOLE()?"my":"our")+' technology:</b> tick what you use, then answer the questions one tool at a time.</li><li><b>What to do next:</b> five lights, what to do and where your data lives, ready to '+(SOLE()?"keep with your records":"take to your "+BOARD())+'.</li></ol>'+
     '<div class="row">'+(own?'<button type="button" class="btn" id="startNew" data-umami-event="start-own" data-umami-event-place="start-new-list">Start a new list</button>':'<button type="button" class="btn primary" id="startNew" data-umami-event="start-own" data-umami-event-place="start">Start your own</button>')+
     '<button type="button" class="btn" id="seeExample">See the example</button><input type="file" id="openFile0" class="vh" accept=".json,application/json"><label class="btn" for="openFile0">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div>'+
     '<p class="small muted">Prefer to work offline, or in a spreadsheet? The same check as a register template: '+DOWNLOADS+'.</p></section>';
@@ -642,8 +642,8 @@ function renderAsk(){
   h+='<div class="sect"><h3>Value (you judge)</h3>'+q("value",t,"Is it worth the money and staff time?","",["Used, and worth it","Overlaps, or the cost keeps rising","Unused, or unaffordable"])+'</div>';
   // People and suppliers (3.0, register v2.4 columns AM to AQ): optional and unscored.
   var crit=t.depend==="Critical"&&!d&&!loc,nps=["access","whyhave"].concat(crit?["supc","notice","others"]:[]).filter(function(f){return t[f];}).length;
-  h+='<details class="facts" id="peopleFold"'+(nps?" open":"")+'><summary>People'+(crit?" and the supplier":"")+' (optional, '+nps+' of '+(crit?5:2)+' answered)</summary><div class="s14 qgrid">'+
-    (d?"":q("access",t,"Can everyone who needs it use it?","Including people using a screen reader, an old phone or another language: "+(sole?"clients":"staff, volunteers, supporters and the people you serve")+".",["Yes","Some people cannot","Not sure"]))+
+  h+='<details class="facts" id="peopleFold"'+(nps?" open":"")+'><summary id="peopleSum">People'+(crit?" and the supplier":"")+' (optional, '+nps+' of '+(crit?5:2)+' answered)</summary><div class="s14 qgrid">'+
+    (d?"":q("access",t,"Can everyone who needs it use it?","Including people using a screen reader, an old phone or another language: "+(sole?"your clients":state.org==="cci"?"staff, volunteers, audiences and artists":"staff, volunteers, supporters and the people you serve")+".",["Yes","Some people cannot","Not sure"]))+
     q("whyhave",t,sole?"Why do you have it?":"Why do we have it?","")+
     (crit?q("supc",t,"Do you know who to contact at the supplier?","A named contact or a support route you have used, written down next to the tool.")+
       q("notice",t,"Do they tell you before they change prices, terms or features?","Check the terms for a notice period.")+
@@ -683,6 +683,7 @@ function renderAsk(){
     document.getElementById("whyBox").innerHTML=whyList(t);
     // Write the note only when it changes: a live region re-reads a replaced node on every keystroke (a11y audit of PR #47).
     var af=document.getElementById("aiFlag"),fh=aiFlag(t);if(af&&af.innerHTML!==fh)af.innerHTML=fh;
+    var ps=document.getElementById("peopleSum");if(ps){var cr=t.depend==="Critical"&&!dev(t)&&!app(t),fs=["access","whyhave"].concat(cr?["supc","notice","others"]:[]);ps.textContent="People"+(cr?" and the supplier":"")+" (optional, "+fs.filter(function(f){return t[f];}).length+" of "+fs.length+" answered)";}
     var sm=document.getElementById("missionSum");if(sm)sm.textContent=ML()+" check (optional, "+["ai","rights","env","fits"].filter(function(f){return t[f];}).length+" of 4 answered)";
     var dot=view.querySelector('[data-jump="'+i+'"]');if(dot){dot.classList.toggle("done",essentialsDone(t));dot.innerHTML=pdotLabel(t);}stepCounts();
     save();
@@ -887,7 +888,7 @@ function ownersText(){
 function whereSection(){
   var ts=state.tools,done=ts.filter(answered),h='';
   var zones=[["UK, EU or EEA","",function(t){return !onDevice(t)&&t.where===EU;}],["Outside the UK, EU or EEA","out",function(t){return !onDevice(t)&&t.where===ELSE;}],["Not sure","unk",function(t){return !onDevice(t)&&(t.where===DK||!t.where);}],["On your devices","dev",onDevice]];
-  h+='<section class="stack" aria-labelledby="whereH"><div class="s4 stack"><h2 id="whereH">Where your data lives</h2><p class="muted">Control is not about where a company is based. It is about whether you understand and manage the relationship.</p></div>'+overviewMap(done)+mapLegend()+'<p class="small muted">Tools with a heavy border hold sensitive data.</p><div class="strip">';
+  h+='<section class="stack" aria-labelledby="whereH"><div class="s4 stack"><h2 id="whereH">Where your data lives: the map</h2><p class="muted">Control is not about where a company is based. It is about whether you understand and manage the relationship.</p></div>'+overviewMap(done)+mapLegend()+'<p class="small muted">Tools with a heavy border hold sensitive data.</p><div class="strip">';
   zones.forEach(function(z){var here=ts.filter(z[2]);
     h+='<div class="zone '+z[1]+'"><h3>'+esc(z[0])+' <span class="muted small">('+here.length+')</span></h3><div class="tchips">'+(here.length?here.map(function(t){return '<span class="tchip'+(t.data==="Sensitive"?" sens":t.data==="Personal"?" pers":"")+'">'+esc(t.name)+(t.based===ELSE&&z[1]===""?' <span class="muted">(supplier elsewhere)</span>':"")+'</span>';}).join(""):'<span class="small muted">None</span>')+'</div></div>';});
   h+='</div></section>';
@@ -993,10 +994,10 @@ function board(){
   if(me&&solo.length)L.push("Plan for it (1):","- Recovery codes: I am the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s")+" ("+solo.map(function(t){return t.name;}).join(", ")+"). Write down the recovery codes and tell someone I trust where they are.");
   L.push("");
   L.push(me?"3. What I need to decide":"3. What we need you to decide");
-  L.push(DECS()+" ("+dec.length+"):");dec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));});if(!dec.length)L.push("- None");
+  L.push(DECS()+" ("+dec.length+"):");dec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));if(t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});if(!dec.length)L.push("- None");
   // A Mission concern on a tool that also needs a fix is still a decision for the board (review, 30 Sep).
   var alsoDec=fix.filter(pendingMission);
-  if(alsoDec.length){L.push("Also to decide, once the fix is done ("+alsoDec.length+"):");alsoDec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));});}
+  if(alsoDec.length){L.push("Also to decide, once the fix is done ("+alsoDec.length+"):");alsoDec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));if(t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});}
   L.push("");L.push((me?"4. What I will look at this year (":"4. What we will look at this year (")+year.length+")");year.forEach(function(t){L.push("- "+t.name+": "+my(nextStep(t)));});if(!year.length)L.push("- None");
   // Organisation cards (How we work, costs, access, suppliers): their own lines, never in the counts above.
   var oc=orgCards(d);if(oc.length){L.push("");L.push(me?"Also on my list:":"Also on our list:");oc.forEach(function(c){L.push("- "+c.title+(c.list?" ("+c.list.map(function(t){return oneLine(t.name);}).join(", ")+")":"")+": "+c.steps[0]);});}
@@ -1038,7 +1039,7 @@ document.getElementById("exKeep").addEventListener("click",function(){document.g
 document.getElementById("exampleEdit").addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();document.getElementById("exKeep").click();}});
 // The example is read-only. Changes are stopped in the capture phase, before any handler
 // runs; looking around (steps, folds, compare, the map's law toggle, search) still works.
-var EX_EDIT='input,select,textarea,[data-lib],[data-remove],#addTool';
+var EX_EDIT='input,select,textarea,[data-lib],[data-remove],#addTool,[data-prio]';
 var EX_OK='#findTool,#newName,#newJob,#cmpA,#cmpB,[data-law],[name="org"],[name="loc"],#ccy,#home,[type="file"]';
 var exReturn="";
 function exTarget(el){if(state.mode!=="example"||!el||!el.closest)return null;var c=el.closest(EX_EDIT);return c&&!c.matches(EX_OK)&&view.contains(c)?c:null;}
@@ -1074,7 +1075,7 @@ document.getElementById("clearYes").addEventListener("click",function(){document
 // not save while doing so, or the two tabs could keep resetting each other.
 // "The same list" means the same tools and the same kind of organisation, place and currency, so a
 // clear is noticed even when the list has no tools yet (privacy check, PR #35).
-function listKeys(s){return s&&s.mode!=="example"&&s.tools?[s.org,s.loc,s.home,s.ccy].join("|")+"\n"+s.tools.map(function(t){return t.key;}).sort().join("\n"):"";}
+function listKeys(s){return s&&s.mode!=="example"&&s.tools?[s.org,s.loc,s.home,s.ccy].join("|")+"\n"+JSON.stringify([s.prio||{},s.pace||"",s.how||{}])+"\n"+s.tools.map(function(t){return t.key;}).sort().join("\n"):"";}
 window.addEventListener("storage",function(e){
   if(e.storageArea!==localStorage||(e.key!==KEY&&e.key!==null))return;adoptSaved();});
 // A page brought back with the Back button may have missed the storage event while it was away.

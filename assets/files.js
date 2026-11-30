@@ -112,6 +112,20 @@ function cleanKeys(tools, journeys) {
   return tools;
 }
 
+// 3.0 (Paul, 30 Nov 2026): what matters to us. Only known names and values are kept, within the screen's limits
+// (three high, one lower); anything else is dropped. Used for opened files and for this browser's own copy.
+function cleanMatters(s) {
+  var prio = {}, how = {}, sp = plainObject(s && s.prio), sh = plainObject(s && s.how), hi = 0, lo = 0;
+  THEMES.forEach(function (x) { var v = sp[x[0]]; if (v === "High" && hi < 3) { prio[x[0]] = v; hi++; } else if (v === "Lower" && lo < 1) { prio[x[0]] = v; lo++; } });
+  HOW.forEach(function (x) { if (typeof sh[x[0]] === "string" && x[3].indexOf(sh[x[0]]) >= 0) how[x[0]] = sh[x[0]]; });
+  return { prio: prio, pace: oneOf(s && s.pace, PACE.map(function (p) { return p[0]; }), ""), how: how };
+}
+// The 3.0 per-tool answers must be one of their options, or blank (privacy check, 30 Nov 2026).
+var V3_FIELDS = ["access", "whyhave", "supc", "notice", "others"];
+function cleanToolAnswers(tools) {
+  (tools || []).forEach(function (t) { V3_FIELDS.forEach(function (f) { if (t[f] !== undefined && !(typeof t[f] === "string" && OPT[f].indexOf(t[f]) >= 0)) t[f] = ""; }); });
+}
+
 // Returns a clean state, or throws an Error with a message for the user.
 function stateFromFile(text) {
   var data;
@@ -132,15 +146,13 @@ function stateFromFile(text) {
   });
   cleanKeys(tools, journeys);
   migrateDevices(tools);
-  // 3.0 (Paul, 30 Nov 2026): what matters to us. Only known names and values are kept; anything else is dropped.
-  var prio = {}, how = {}, sp = plainObject(s.prio), sh = plainObject(s.how);
-  THEMES.forEach(function (x) { if (sp[x[0]] === "High" || sp[x[0]] === "Lower") prio[x[0]] = sp[x[0]]; });
-  HOW.forEach(function (x) { if (x[3].indexOf(sh[x[0]]) >= 0) how[x[0]] = sh[x[0]]; });
+  var m = cleanMatters(s);
+  cleanToolAnswers(tools);
   return {
     v: 7,
-    prio: prio,
-    pace: oneOf(s.pace, PACE.map(function (p) { return p[0]; }), ""),
-    how: how,
+    prio: m.prio,
+    pace: m.pace,
+    how: m.how,
     showLaw: s.showLaw !== false,
     org: oneOf(s.org, ORGS_ALL.map(function (o) { return o[0]; }), "nonprofit"),
     loc: oneOf(s.loc, LOCS.map(function (l) { return l[0]; }), "UK"),
