@@ -4,7 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const { fresh } = require("./helpers");
 
-const AI = ["chatgpt", "claude", "google-gemini", "mistral-le-chat", "otter-ai", "fireflies-ai", "zoom-ai-companion"];
+const AI = ["chatgpt", "claude", "google-gemini", "mistral-le-chat", "otter-ai", "fireflies-ai", "zoom-ai-companion", "microsoft-copilot"];
 
 test("every AI tool has the new fields, each a value or Unknown", async ({ page }) => {
   await fresh(page);
@@ -17,7 +17,7 @@ test("every AI tool has the new fields, each a value or Unknown", async ({ page 
 test("model licence: Closed for ChatGPT, Claude and Gemini, Unknown for the rest", async ({ page }) => {
   await fresh(page);
   const r = await page.evaluate((ids) => ids.map((id) => BYID[id].aim), AI);
-  expect(r.map((v) => v.split(":")[0])).toEqual(["Closed", "Closed", "Closed", "Unknown", "Unknown", "Unknown", "Unknown"]);
+  expect(r.map((v) => v.split(":")[0])).toEqual(["Closed", "Closed", "Closed", "Unknown", "Unknown", "Unknown", "Unknown", "Unknown"]);
   // Closed is explained where it is shown (audience test, 30 Nov 2026).
   expect(r[0]).toBe("Closed: the supplier keeps its model private, so no other provider can run it.");
 });
@@ -58,4 +58,15 @@ test("each AI field has one name in the facts panel and in the comparison (a11y 
   const app = fs.readFileSync(require("path").join(__dirname, "..", "assets", "app.js"), "utf8");
   for (const k of ["How long AI chats and content are kept", "Where AI requests are processed", "Export: chats or transcripts", "Export: memory", "Export: projects and custom assistants", "Model licence"])
     expect(app.split('"' + k + '"').length - 1, k).toBe(2);
+});
+
+// Paul, 30 Nov 2026: "Yes add co pilot". A new id: the old microsoft-365-copilot id, merged on 28 Oct 2026,
+// still opens as Microsoft 365, so files saved before keep their tool.
+test("Copilot is its own AI tool, gets the AI questions, and the old merged id still opens as Microsoft 365", async ({ page }) => {
+  await fresh(page);
+  const r = await page.evaluate(() => ({ k: BYID["microsoft-copilot"].k, old: BYID["microsoft-365-copilot"].id, chip: !!document.querySelector('[data-lib="microsoft-copilot"]') || SEARCH_ONLY["microsoft-copilot"] === undefined }));
+  expect(r).toEqual({ k: "AI tool", old: "microsoft-365", chip: true });
+  await page.click("#startNew");
+  await page.fill("#findTool", "Copilot");
+  await expect(page.locator('button.chip[data-lib="microsoft-copilot"]')).toBeVisible();
 });

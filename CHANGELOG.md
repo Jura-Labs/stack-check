@@ -5,6 +5,15 @@ register v2.2, Stack Check 2.2.x.
 
 ## Unreleased
 
+- Library: Microsoft Copilot (formerly Microsoft 365 Copilot) is back as
+  its own AI tool, covering Copilot Chat, which comes with Microsoft 365,
+  and the paid add-on, with a work account (Paul, 30 November 2026). It
+  has the same AI facts as the other AI tools, including the Claude
+  setting Microsoft changes on 9 December 2026. Files saved with the old
+  Copilot entry, merged into Microsoft 365 on 28 October, still open as
+  Microsoft 365. The main list now has 89 tools, and the footer's
+  checked dates run to 30 November 2026.
+
 - Library: four AI facts for the seven AI tools (ChatGPT, Claude, Google
   Gemini, Mistral Vibe, Otter.ai, Fireflies.ai, Zoom AI Companion), read
   on the suppliers' own pages on 30 November 2026: how long AI chats and
