@@ -27,7 +27,10 @@ var OPT={
  // none of these changes a light or the suggested action, and the register v2.2 has no column for them.
  reads:["Yes","No","Don't know"],
  act:["Yes","No","Don't know"],
- keep:["Tested","Kept","No","Nothing","Don't know"]
+ keep:["Tested","Kept","No","Nothing","Don't know"],
+ // Register v2.3 (Paul, 30 Nov 2026): can someone else get in if the person with the sign-in code leaves or
+ // loses their phone? Not asked for devices or apps on our computers. Blank is neutral.
+ recovery:["Yes","No","Don't know"]
 };
 var EU="UK, EU or EEA",EUR="UK or Europe",ELSE="Elsewhere",DK="Don't know";
 // When each entry was last checked on the supplier's own pages: the `checked` field on each

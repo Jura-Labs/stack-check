@@ -9,7 +9,7 @@ async function download(page, selector) {
   return { name: d.suggestedFilename(), text: fs.readFileSync(await d.path(), "utf8") };
 }
 
-test("CSV: the register's 34 columns (A to AH), the example's nine tools, and its lights", async ({ page }) => {
+test("CSV: the register's 38 columns (A to AL, v2.3), the example's nine tools, and its lights", async ({ page }) => {
   await fresh(page);
   await step(page, 3);
   const { name, text } = await download(page, "#dlCsv");
@@ -18,8 +18,11 @@ test("CSV: the register's 34 columns (A to AH), the example's nine tools, and it
   const lines = text.slice(1).trim().split("\r\n");
   expect(lines).toHaveLength(10);
   const header = lines[0].split('","');
-  expect(header).toHaveLength(34);
+  expect(header).toHaveLength(38);
   expect(header[0]).toBe('"Tool');
+  // Register v2.3: account recovery after Admins (column M), and three AI columns at the end (AJ to AL).
+  expect(header.slice(11, 13)).toEqual(["Admins", "Someone else can get in if the code is lost"]);
+  expect(header.slice(35).map((h) => h.replace(/"$/, ""))).toEqual(["Reads content from outside", "Acts without a person approving", "Own copy of what we put in"]);
   expect(lines[1]).toContain('"Microsoft 365 Business Basic","Review this year","Green","Green","Red","Green","Amber"');
 });
 
@@ -58,7 +61,7 @@ test("Copy register for a spreadsheet: a tool name that looks like a formula can
   await expect.poll(() => page.evaluate(() => window.__copied.length)).toBe(1);
   const lines = (await page.evaluate(() => window.__copied[0])).split("\n");
   expect(lines).toHaveLength(10);
-  expect(lines[0].split("\t")).toHaveLength(34);
+  expect(lines[0].split("\t")).toHaveLength(38);
   expect(lines[1].split("\t")[0]).toBe(`'=HYPERLINK("http://example.invalid","x")`);
   expect(lines[2].split("\t")[0]).toBe("'+1");
   expect(lines[3].split("\t")[0]).toBe("'@SUM(A1)");
@@ -83,7 +86,7 @@ test("Copy register for a spreadsheet: spaces, tabs, quotes and the currency can
   expect(lines).toHaveLength(10);
   for (const line of lines) {
     const cells = line.split("\t");
-    expect(cells).toHaveLength(34);
+    expect(cells).toHaveLength(38);
     for (const cell of cells) expect(cell).not.toMatch(/^\s*["=+\-@]/);
   }
   expect(lines[1].split("\t")[0]).toBe("' =1+1");
