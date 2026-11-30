@@ -127,7 +127,7 @@ test("library text never narrates the research, and unknown facts show as Unknow
       /:\s*unknown\b|\bwhether\b[^.]*\bunknown\b/.source,
     ].join("|"), "i");
     const out = [];
-    LIB.forEach((g) => g.items.forEach((t) => ["store", "plans", "aid", "np", "note", "more", "co", "aik", "aiw", "aie", "aim"].forEach((k) => {
+    LIB.forEach((g) => g.items.forEach((t) => ["store", "plans", "aid", "np", "note", "more", "co", "aik", "aiw", "aie", "aiem", "aiep", "aim"].forEach((k) => {
       if (typeof t[k] === "string" && rx.test(t[k])) out.push(t.id + "." + k);
     })));
     return out;

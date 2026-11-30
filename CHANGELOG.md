@@ -10,9 +10,12 @@ register v2.2, Stack Check 2.2.x.
   on the suppliers' own pages on 30 November 2026: how long AI chats and
   content are kept, where AI requests are processed, what you can export,
   and the model licence. 16 of them, and the corrections below, were
-  checked a second time in a browser the same day. No AI tool's own page
-  states the licence of the model it runs, so the licence shows Unknown
-  for all seven. The evidence, with quotes and addresses, is in
+  checked a second time in a browser the same day. Export is shown in
+  three parts (chats or transcripts, memory, projects and custom
+  assistants), each Unknown where not established. The model licence is
+  Closed for ChatGPT, Claude and Gemini, whose suppliers run their own
+  models and publish no weights, and Unknown for the rest (Paul,
+  30 November 2026). The evidence, with quotes and addresses, is in
   research/ai-fields-check-2026-11-30.csv.
 - Library corrections found on the way, same dates:
   - Google Gemini: the personal-account settings are now History and
@@ -31,8 +34,9 @@ register v2.2, Stack Check 2.2.x.
   - Google Workspace: the EU data region on Business Standard and above
     covers data at rest; in-region processing needs Enterprise Data
     Regions or Assured Controls.
-- research/tool-facts.csv gains four columns: ai_retention,
-  ai_processing, ai_export, ai_model_licence.
+- research/tool-facts.csv gains six columns: ai_retention,
+  ai_processing, ai_export_chats, ai_export_memory, ai_export_projects,
+  ai_model_licence.
 
 - Library: the open-source fact re-checked on the suppliers' own pages
   for the other 90 library entries, 16 November 2026. 86 stay "No"; the

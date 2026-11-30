@@ -6,15 +6,25 @@ const { fresh } = require("./helpers");
 
 const AI = ["chatgpt", "claude", "google-gemini", "mistral-le-chat", "otter-ai", "fireflies-ai", "zoom-ai-companion"];
 
-test("every AI tool has the four new fields", async ({ page }) => {
+test("every AI tool has the new fields, each a value or Unknown", async ({ page }) => {
   await fresh(page);
-  const r = await page.evaluate((ids) => ids.map((id) => { const l = BYID[id]; return [id, !!l.aik, !!l.aiw, !!l.aie, !!l.aim]; }), AI);
-  for (const row of r) expect(row.slice(1), row[0]).toEqual([true, true, true, true]);
+  const r = await page.evaluate((ids) => ids.map((id) => { const l = BYID[id]; return [id, !!l.aik, !!l.aiw, !!l.aie, !!l.aiem, !!l.aiep, !!l.aim]; }), AI);
+  for (const row of r) expect(row.slice(1), row[0]).toEqual([true, true, true, true, true, true]);
 });
 
-test("a model licence is never guessed: no AI tool's own page states the licence of the model it runs", async ({ page }) => {
+// Paul, 30 Nov 2026: "Closed" where the supplier runs its own models and publishes no weights (OpenAI, Anthropic,
+// Google). Tools that run several providers' models, or do not say which is the default, stay Unknown.
+test("model licence: Closed for ChatGPT, Claude and Gemini, Unknown for the rest", async ({ page }) => {
   await fresh(page);
-  expect(await page.evaluate((ids) => ids.map((id) => BYID[id].aim), AI)).toEqual(AI.map(() => "Unknown"));
+  expect(await page.evaluate((ids) => ids.map((id) => BYID[id].aim), AI)).toEqual(["Closed", "Closed", "Closed", "Unknown", "Unknown", "Unknown", "Unknown"]);
+});
+
+test("export: memory and projects show Unknown where it is not established (Paul, 30 Nov 2026)", async ({ page }) => {
+  await fresh(page);
+  const r = await page.evaluate(() => ({ m: BYID["mistral-le-chat"], c: BYID["claude"], p: factsPanel({ lib: "mistral-le-chat" }) }));
+  expect([r.m.aiem, r.m.aiep]).toEqual(["Unknown", "Unknown"]);
+  expect(r.c.aiem).toContain("memory is included");
+  expect(r.p).toContain("Export: memory");
 });
 
 test("the corrected facts: Gemini History, Mistral Team, ChatGPT Business, Otter Enterprise", async ({ page }) => {
@@ -34,7 +44,7 @@ test("the corrected facts: Gemini History, Mistral Team, ChatGPT Business, Otter
 test("the facts panel and the comparison show the AI fields for an AI tool, and nothing new for other tools", async ({ page }) => {
   await fresh(page);
   const r = await page.evaluate(() => ({ ai: factsPanel({ lib: "claude" }), other: factsPanel({ lib: "xero" }) }));
-  for (const k of ["How long AI chats and content are kept", "Where AI requests are processed", "What you can export from it", "Model licence"]) {
+  for (const k of ["How long AI chats and content are kept", "Where AI requests are processed", "Export: chats or transcripts", "Export: memory", "Export: projects and custom assistants", "Model licence"]) {
     expect(r.ai).toContain(k);
     expect(r.other).not.toContain(k);
   }
