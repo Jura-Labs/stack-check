@@ -5,6 +5,48 @@ register v2.2, Stack Check 2.2.x.
 
 ## Unreleased
 
+- Library: Microsoft Copilot (formerly Microsoft 365 Copilot) is back as
+  its own AI tool, covering Copilot Chat, which comes with Microsoft 365,
+  and the paid add-on, with a work account (Paul, 30 November 2026). It
+  has the same AI facts as the other AI tools, including the Claude
+  setting Microsoft changes on 9 December 2026. Files saved with the old
+  Copilot entry, merged into Microsoft 365 on 28 October, still open as
+  Microsoft 365. The main list now has 89 tools, and the footer's
+  checked dates run to 30 November 2026.
+
+- Library: four AI facts for the seven AI tools (ChatGPT, Claude, Google
+  Gemini, Mistral Vibe, Otter.ai, Fireflies.ai, Zoom AI Companion), read
+  on the suppliers' own pages on 30 November 2026: how long AI chats and
+  content are kept, where AI requests are processed, what you can export,
+  and the model licence. 16 of them, and the corrections below, were
+  checked a second time in a browser the same day. Export is shown in
+  three parts (chats or transcripts, memory, projects and custom
+  assistants), each Unknown where not established. The model licence is
+  Closed (explained on the page) for ChatGPT, Claude and Gemini, whose suppliers run their own
+  models and publish no weights, and Unknown for the rest (Paul,
+  30 November 2026). The evidence, with quotes and addresses, is in
+  research/ai-fields-check-2026-11-30.csv.
+- Library corrections found on the way, same dates:
+  - Google Gemini: the personal-account settings are now History and
+    Chat content, on by default for adults; with History off, chats are
+    kept for around two months, not 72 hours. On Workspace Business
+    Standard and Plus, Gemini prompts and responses follow the data
+    region for storage at rest.
+  - Mistral Vibe: Free, Pro, Team and Student are trained on by default;
+    Enterprise is opted out.
+  - ChatGPT Business: a new workspace can choose where its content is
+    stored at checkout (storage only, not processing).
+  - Otter.ai: Enterprise workspaces are opted out of AI training by
+    default; the training answer is now "depends on the plan".
+  - Zoom AI Companion: ZM+ is Zoom-Hosted Models Plus, used by accounts
+    hosted in the EU or Australia.
+  - Google Workspace: the EU data region on Business Standard and above
+    covers data at rest; in-region processing needs Enterprise Data
+    Regions or Assured Controls.
+- research/tool-facts.csv gains six columns: ai_retention,
+  ai_processing, ai_export_chats, ai_export_memory, ai_export_projects,
+  ai_model_licence.
+
 - Three optional questions for AI tools, under "AI (optional)": "Does it
   read content from outside, such as email, web pages, shared documents
   or meetings?", "Can it send, change or delete things without a person

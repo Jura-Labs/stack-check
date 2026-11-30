@@ -174,3 +174,26 @@ Still open, and why:
 - Also decided by Paul, 8 October 2026: Box is removed from the MobilePay
   entry; Adobe Creative Cloud AI training is "no"; Adobe Express is added
   with data location "Don't know".
+
+## Microsoft Copilot, added 30 November 2026 (medium)
+
+Evidence: `research/copilot-check-2026-11-30.md`.
+
+- [ ] Re-check after 9 December 2026: Microsoft switches Claude models on
+      for UK, EU and EFTA tenants that have made no choice. The entry's
+      note says "check that setting before then"; reword it once the date
+      has passed.
+- [ ] Export is "Don't know": can a user with a work account download
+      their own Copilot chats? Admin export with Purview eDiscovery is
+      documented for Microsoft 365 Enterprise E3 or E5; does any Business
+      plan include it?
+- [ ] Default retention of prompts and responses with no Purview policy.
+- [ ] Non-profit price and discount for the UK, Ireland and Denmark (only
+      the US page could be read; it lists USD 25.50 per user per month,
+      paid yearly, on 30 November 2026).
+- [ ] UK in-country processing for the paid Microsoft 365 Copilot: is it
+      live after the end of 2026? Whether Claude models enter a UK
+      boundary as they do the EU Data Boundary.
+- [ ] Whether OpenAI-operated models are on by default for UK, EU and
+      EFTA tenants ("eligible commercial customers").
+- [ ] Agents: how an agent is exported.

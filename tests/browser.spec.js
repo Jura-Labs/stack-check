@@ -127,7 +127,7 @@ test("library text never narrates the research, and unknown facts show as Unknow
       /:\s*unknown\b|\bwhether\b[^.]*\bunknown\b/.source,
     ].join("|"), "i");
     const out = [];
-    LIB.forEach((g) => g.items.forEach((t) => ["store", "plans", "aid", "np", "note", "more", "co"].forEach((k) => {
+    LIB.forEach((g) => g.items.forEach((t) => ["store", "plans", "aid", "np", "note", "more", "co", "aik", "aiw", "aie", "aiem", "aiep", "aim"].forEach((k) => {
       if (typeof t[k] === "string" && rx.test(t[k])) out.push(t.id + "." + k);
     })));
     return out;
@@ -229,6 +229,6 @@ test("business tools are not in the main list, but a search finds them", async (
   await expect(page.locator('button.chip[data-lib="brightpay"]')).toBeVisible();
   await page.fill("#findTool", "");
   await expect(page.locator('button.chip[data-lib="brightpay"]')).toBeHidden();
-  // On the main list: 110 entries less 22 found by search only (2.2.12).
-  expect(await page.evaluate(() => { let n = 0; LIB.forEach((g) => g.items.forEach((t) => { if (!SEARCH_ONLY[t.id]) n++; })); return n; })).toBe(88);
+  // On the main list: 111 entries less 22 found by search only (Copilot added 30 Nov 2026).
+  expect(await page.evaluate(() => { let n = 0; LIB.forEach((g) => g.items.forEach((t) => { if (!SEARCH_ONLY[t.id]) n++; })); return n; })).toBe(89);
 });
