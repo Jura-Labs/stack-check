@@ -221,7 +221,7 @@ footer a{color:inherit}
 .s6{max-width:420px}
 .s7{gap:.5rem;border-top:1px solid var(--line);padding-top:1rem}
 .s8{align-self:end}
-.s9{cursor:default}
+.s9{cursor:default;flex-wrap:wrap;max-width:100%;overflow-wrap:anywhere;border-radius:14px}
 .s10{min-height:28px;padding:.1rem .4rem}
 .s11{margin-top:.8rem;gap:1rem}
 .s12{text-transform:none;letter-spacing:0}
