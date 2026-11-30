@@ -111,3 +111,12 @@ test("item 3: no AI exit line when no AI tool has answered the question", async 
   await own(page, "nonprofit", [{ lib: "chatgpt", a: BASE }]);
   expect(await page.evaluate(() => board())).not.toContain("knowledge kept outside");
 });
+
+test("a11y: the note is not rewritten while it stays the same, so it is announced once", async ({ page }) => {
+  await own(page, "nonprofit", [{ lib: "chatgpt", a: Object.assign({}, BASE, { reads: "Yes", act: "Yes" }) }]);
+  await step(page, 2);
+  await expect(page.locator("#aiFlag .pause")).toHaveCount(1);
+  await page.evaluate(() => { window.__m = 0; new MutationObserver((l) => { window.__m += l.length; }).observe(document.getElementById("aiFlag"), { childList: true, subtree: true }); });
+  await page.locator('[id^="owner-"]').first().pressSequentially("abcde");
+  expect(await page.evaluate(() => window.__m)).toBe(0);
+});

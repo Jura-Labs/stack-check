@@ -634,7 +634,8 @@ function renderAsk(){
   function partial(){
     document.getElementById("lightsRow").innerHTML=lightsRow(t);
     document.getElementById("whyBox").innerHTML=whyList(t);
-    var af=document.getElementById("aiFlag");if(af)af.innerHTML=aiFlag(t);
+    // Write the note only when it changes: a live region re-reads a replaced node on every keystroke (a11y audit of PR #47).
+    var af=document.getElementById("aiFlag"),fh=aiFlag(t);if(af&&af.innerHTML!==fh)af.innerHTML=fh;
     var sm=document.getElementById("missionSum");if(sm)sm.textContent=ML()+" check (optional, "+["ai","rights","env","fits"].filter(function(f){return t[f];}).length+" of 4 answered)";
     var dot=view.querySelector('[data-jump="'+i+'"]');if(dot){dot.classList.toggle("done",essentialsDone(t));dot.innerHTML=pdotLabel(t);}stepCounts();
     save();
