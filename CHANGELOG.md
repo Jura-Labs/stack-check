@@ -47,6 +47,24 @@ register v2.2, Stack Check 2.2.x.
   ai_processing, ai_export_chats, ai_export_memory, ai_export_projects,
   ai_model_licence.
 
+- Three optional questions for AI tools, under "AI (optional)": "Does it
+  read content from outside, such as email, web pages, shared documents
+  or meetings?", "Can it send, change or delete things without a person
+  approving?" and "Do you keep your own copy of what you have put into
+  it (instructions, documents, saved prompts, memory, transcripts)?",
+  which can be answered "Nothing put in it yet" (Paul, 30 November 2026). When an AI tool holds
+  personal data, reads outside content and can act without a person
+  approving, a note says the combination needs care, on the tool's page
+  and on the one-page summary.
+- The one-page summary says for how many AI tools you keep your own
+  copy of what you have put in, and for how many you have set that copy
+  up in another tool to check, asks you to check an AI tool when you were not sure whether it
+  can act, and says when two or more critical tools come from one
+  company (library tools only, grouped by parent company).
+- None of this changes a light or the suggested action. The register
+  v2.2 has no columns for the new answers, so they are kept in the saved
+  file but are not in the copied rows or the CSV.
+
 - Library: the open-source fact re-checked on the suppliers' own pages
   for the other 90 library entries, 16 November 2026. 86 stay "No"; the
   evidence is in research/open-source-check-2026-11-16.csv. For

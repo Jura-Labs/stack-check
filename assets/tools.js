@@ -22,7 +22,12 @@ var OPT={
  rights:["None known","Some concerns","Serious concern","Not checked"],
  env:["None known","Some concerns","Serious concern","Not checked"],
  fits:["Yes","Needs discussion","No"],
- decision:["Keep","Reduce dependency","Replace","Retire"]
+ decision:["Keep","Reduce dependency","Replace","Retire"],
+ // AI tools only (Paul, 30 Nov 2026, decisions/2026-11-30-technology-check-ai-questions.md). Summary only:
+ // none of these changes a light or the suggested action, and the register v2.2 has no column for them.
+ reads:["Yes","No","Don't know"],
+ act:["Yes","No","Don't know"],
+ keep:["Tested","Kept","No","Nothing","Don't know"]
 };
 var EU="UK, EU or EEA",EUR="UK or Europe",ELSE="Elsewhere",DK="Don't know";
 // When each entry was last checked on the supplier's own pages: the `checked` field on each
