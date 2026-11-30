@@ -173,7 +173,18 @@ async function run(page, sc) {
 
   // 3. "What to do".
   const groupItem = s3.items.find((x) => /have only one admin|You are the only person/.test(x.title));
-  const single = s3.items.filter((x) => x !== groupItem);
+  // Two or more tools needing two-step sign-in share one card (complexity review, 30 Nov 2026).
+  const signItem = s3.items.find((x) => /tools need two-step sign-in$/.test(x.title));
+  const single = s3.items.filter((x) => x !== groupItem && x !== signItem);
+  if (sc.signGroup) {
+    soft(!!signItem, "sign-in card present").toBe(true);
+    if (signItem) {
+      soft(signItem.title, "sign-in card title").toBe(sc.signGroup.title);
+      soft(signItem.muted, "sign-in card names").toContain(sc.signGroup.names);
+      soft(signItem.when, "sign-in card label").toBe("Fix now");
+      soft(signItem.bold, "sign-in card next step").toContain(sc.signGroup.bold);
+    }
+  } else soft(signItem, "no sign-in card").toBeUndefined();
   if (sc.group) {
     soft(!!groupItem, "grouped admin card present").toBe(true);
     if (groupItem) {
@@ -187,7 +198,7 @@ async function run(page, sc) {
   } else soft(groupItem, "no grouped admin card").toBeUndefined();
   if (groupItem) soft(s3.items.indexOf(groupItem), "group card comes first").toBe(0);
   const wantList = [];
-  ORDER.forEach((w) => T.forEach((t) => { if (!t.group && LISTED[t.act] === w) wantList.push([t.name, w]); }));
+  ORDER.forEach((w) => T.forEach((t) => { if (!t.group && !t.signGroup && LISTED[t.act] === w) wantList.push([t.name, w]); }));
   soft(single.map((x) => [x.title, x.when]), "What to do: tools, labels and order").toEqual(wantList);
   soft(s3.intro, "What to do intro").toBe(sc.nothing ? "Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool." : "Everything not listed here can stay as it is. Please review again in 12 months.");
   for (const t of T) {
@@ -199,7 +210,9 @@ async function run(page, sc) {
     for (const s of t.reasons || []) soft(why, `reasons for ${t.name}`).toContain(s);
     for (const s of t.noReasons || []) soft(why, `reasons for ${t.name} must not say`).not.toContain(s);
     // Invariants by kind and action.
-    if (t.act === "Fix now" && t.L[0] === "R") soft(bold, `Fix now with red Safety (${t.name})`).toMatch(t.kind === "device" ? /^(Upgrade, encrypt or replace these devices\.|Check encryption \(BitLocker or FileVault\) and updates on each device\.)/ : t.a && t.a.signin === DK ? /^Check whether two-step sign-in \(MFA\) is on/ : /^Switch on two-step sign-in \(MFA\)/);
+    // With a sign-in card, a tool's sign-in step is in that card, and the tool is named there.
+    if (t.act === "Fix now" && t.L[0] === "R" && sc.signGroup && t.kind !== "device") soft(inList((signItem && signItem.muted) || "", t.name), `${t.name} is in the sign-in card`).toBe(true);
+    else if (t.act === "Fix now" && t.L[0] === "R") soft(bold, `Fix now with red Safety (${t.name})`).toMatch(t.kind === "device" ? /^(Upgrade, encrypt or replace these devices\.|Check encryption \(BitLocker or FileVault\) and updates on each device\.)/ : t.a && t.a.signin === DK ? /^Check whether two-step sign-in \(MFA\) is on/ : /^Switch on two-step sign-in \(MFA\)/);
     if (t.act === "Fix now" && t.L[0] !== "R") soft(bold, `no MFA step when Safety is not red (${t.name})`).not.toContain("two-step");
     if (t.kind === "platform" || t.kind === "app") {
       soft(bold, `${t.name}: never ask the supplier`).not.toContain("Send the supplier the data questions");
@@ -617,15 +630,16 @@ S.example = {
     { name: "Microsoft 365 Business Basic", L: "GGRGA", act: "Review this year", zone: "in", map: "London and Cardiff", row: "London and Cardiff, United Kingdom", owner: "Office manager", a: {} },
     { name: "Mailchimp", L: "GRAAA", act: "Fix now", zone: "out", map: "United States", owner: "Comms lead", step: ["Add a second admin."], a: {} },
     { name: "Zoom Pro", L: "AGAAA", act: "Keep", zone: "out", map: "United States", owner: "Office manager", a: {} },
-    { name: "Dropbox", L: "RRARN", act: "Fix now", zone: "out", map: "United States", owner: NOBODY, step: ["Check whether two-step sign-in (MFA) is on for everyone, and switch it on where it is not. Name an owner. Move the work to an organisation account."], a: { signin: DK } }, // the example answers "Not sure" to two-step sign-in
+    { name: "Dropbox", L: "RRARN", act: "Fix now", zone: "out", map: "United States", owner: NOBODY, step: ["Name an owner. Move the work to an organisation account."], noStep: ["two-step"], a: { signin: DK } }, // the example answers "Not sure" to two-step sign-in
     { name: "Canva", L: "GGAGN", act: "Keep", zone: "out", map: "United States", owner: null, a: {} },
     { name: "Donor CRM (UK-hosted)", L: "GGGGN", act: "Keep", zone: "in", map: "United Kingdom", owner: null, a: {} },
     { name: "Plausible Analytics", L: "GGGGN", act: "Keep", zone: "in", map: "Falkenstein", row: "Falkenstein, Germany", owner: null, a: {} },
     { name: "Laptops on Windows 10 (5)", kind: "device", L: "RGRRN", act: "Fix now", zone: "dev", map: "Your office and devices", owner: "Office manager", step: ["Upgrade, encrypt or replace these devices."], a: {} },
     { name: "ChatGPT (staff personal accounts)", L: "RRAGR", act: "Fix now", zone: "out", map: "United States", owner: [NOBODY, "Your trustees"],
       ownerTask: ["Your trustees", "After the fix, decide on the Mission concern. The supplier trains AI on personal data you hold."],
-      step: ["Check whether two-step sign-in (MFA) is on for everyone, and switch it on where it is not. Name an owner. Move the work to an organisation account.", "Then take the Mission concern to your trustees."], reasons: ["The supplier trains AI on personal data you hold."], a: { signin: DK } },
+      step: ["Name an owner. Move the work to an organisation account.", "Then take the Mission concern to your trustees."], noStep: ["two-step"], reasons: ["The supplier trains AI on personal data you hold."], a: { signin: DK } },
   ],
+  signGroup: { title: "2 tools need two-step sign-in", names: "Dropbox, ChatGPT (staff personal accounts).", bold: "Check whether two-step sign-in (MFA) is on for everyone in each, and switch it on where it is not." },
   tiles: { tools: 9, pers: 6, fix: 4, dec: 0, year: 1 }, zones: [3, 5, 0, 1], decSub: "Mission concerns, and 1 more after a fix",
   board: { fix: 4, dec: 0, year: 1, ren: 0, also: 1, lines: ["- Mailchimp: Add a second admin.", "Trustee decisions (0):\n- None", "Also to decide, once the fix is done (1):\n- ChatGPT (staff personal accounts): The supplier trains AI on personal data you hold.", "Listed licence costs: £2,106 a year."] },
 };

@@ -191,14 +191,19 @@ function devUnsure(t){return dev(t)&&t.enc!=="No"&&t.enc!=="Some of them"&&t.upd
 // A red Mission light nobody has approved (register column AD blank) is still a decision to make.
 function pendingMission(t){return mission(t)==="Red"&&!(t.approved&&String(t.approved).trim());}
 // Tools grouped in the "only one admin" card. Apps on our computers are not: they have no admins.
+// Two or more tools whose fix is two-step sign-in get one card and one summary line, as one-admin tools do
+// (complexity review, 30 Nov 2026: the same sentence on nine cards). Devices keep their own advice.
+function signinTools(){return state.tools.filter(function(t){return answered(t)&&action(t)==="Fix now"&&safety(t)==="Red"&&!dev(t);});}
+function signinAdvice(list){var dk=list.some(function(t){return t.signin===DK;});
+  return dk?(SOLE()?"Check whether two-step sign-in (MFA) is on for each, and switch it on where it is not.":"Check whether two-step sign-in (MFA) is on for everyone in each, and switch it on where it is not."):(SOLE()?"Switch on two-step sign-in (MFA) for each.":"Switch on two-step sign-in (MFA) for everyone in each.");}
 function soloTools(){return state.tools.filter(function(t){return answered(t)&&t.admins==="One person"&&!app(t);});}
 // The one-admin card and summary line, in device words where devices are among the tools (28 Oct 2026).
 function adminAdvice(list){var nd=list.filter(dev).length;
   return !nd?"Add a second admin to each.":nd===list.length?"Make sure a second person can get into each of them if the user leaves.":"Add a second admin to each tool, and make sure a second person can get into the devices if the user leaves.";}
-function nextStep(t,skipAdmin){
+function nextStep(t,skipAdmin,skipSignin){
   var a=action(t),s=[];
   if(a==="Fix now"){
-    if(safety(t)==="Red")s.push(dev(t)?(devUnsure(t)?"Check encryption (BitLocker or FileVault) and updates on each device.":"Upgrade, encrypt or replace these devices."):t.signin===DK?(SOLE()?"Check whether two-step sign-in (MFA) is on, and switch it on if not.":"Check whether two-step sign-in (MFA) is on for everyone, and switch it on where it is not."):SOLE()?"Switch on two-step sign-in (MFA).":"Switch on two-step sign-in (MFA) for everyone.");
+    if(safety(t)==="Red"&&!(skipSignin&&!dev(t)))s.push(dev(t)?(devUnsure(t)?"Check encryption (BitLocker or FileVault) and updates on each device.":"Upgrade, encrypt or replace these devices."):t.signin===DK?(SOLE()?"Check whether two-step sign-in (MFA) is on, and switch it on if not.":"Check whether two-step sign-in (MFA) is on for everyone, and switch it on where it is not."):SOLE()?"Switch on two-step sign-in (MFA).":"Switch on two-step sign-in (MFA) for everyone.");
     if(!own(t))s.push("Name an owner.");
     if(oneAdmin(t)&&!(skipAdmin&&!app(t)))s.push(app(t)?"Make sure someone else can open the files"+(t.lib==="keepassxc"?", and knows where the master password is kept.":"."):dev(t)?"Make sure a second person can get into them if the user leaves.":"Add a second admin.");
     if(t.account==="Personal"&&personal(t)&&!app(t))s.push(dev(t)?"Agree rules for using personal devices for work, or provide work devices.":SOLE()?"Move it to a business account.":"Move the work to an organisation account.");
@@ -666,15 +671,21 @@ function renderResults(){
   function adminOnly(t){return action(t)==="Fix now"&&safety(t)!=="Red"&&own(t)&&!(t.account==="Personal"&&personal(t))&&oneAdmin(t)&&!app(t);}
   // A tool shown only in the group card keeps its Mission concern visible there.
   var cardMission=grouped?solo.filter(function(t){return adminOnly(t)&&pendingMission(t);}):[];
-  var pri=[];ORDER.forEach(function(o){by(o[0]).forEach(function(t){if(grouped&&adminOnly(t))return;pri.push({t:t,c:o[1],w:o[2]});});});
+  var signs=signinTools(),sGrouped=signs.length>=2;
+  // A tool whose only fix is sign-in is shown in the sign-in card only.
+  function signOnly(t){return sGrouped&&signs.indexOf(t)>=0&&own(t)&&!(t.account==="Personal"&&personal(t))&&!(oneAdmin(t)&&!(grouped&&adminOnly(t)));}
+  var signMission=sGrouped?signs.filter(function(t){return signOnly(t)&&pendingMission(t);}):[];
+  var pri=[];ORDER.forEach(function(o){by(o[0]).forEach(function(t){if(grouped&&adminOnly(t))return;if(signOnly(t))return;pri.push({t:t,c:o[1],w:o[2]});});});
+  var signCard=sGrouped?'<li><span class="when now">Fix now</span><div class="s15 stack"><h3>'+signs.length+' tools need two-step sign-in</h3><p class="small muted">'+esc(signs.map(function(t){return t.name;}).join(", "))+'.</p><p class="small">They hold personal data, and without two-step sign-in one stolen password is enough to get in. <b>'+esc(signinAdvice(signs))+'</b></p>'+
+    signMission.map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+'</div></li>':"";
   var groupCard=grouped?'<li><span class="when '+(SOLE()?"year":"now")+'">'+(SOLE()?"Plan for it":"Fix now")+'</span><div class="s15 stack"><h3>'+(SOLE()?"You are the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s"):solo.length+" tools have only one admin")+'</h3><p class="small muted">'+esc(solo.map(function(t){return t.name;}).join(", "))+'.</p><p class="small"><b>'+(SOLE()?"For each one, write down the recovery codes and keep them somewhere a person you trust can reach if you cannot. Tell them where.":adminAdvice(solo)+" If that is not possible, write down the recovery codes and keep them with "+(BOARD()==="trustees"?"the chair":BOARD()==="team"?"someone else in your team":"the chair of the board")+".")+'</b></p>'+
-    cardMission.map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+'</div></li>':"";
+    cardMission.filter(function(t){return !signOnly(t);}).map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+'</div></li>':"";
   var anyNote=false;
-  var items=pri.map(function(p){var w=why(p.t),r=[].concat(w.safety.filter(function(){return safety(p.t)==="Red";}),w.control.filter(function(x){return !(grouped&&!app(p.t)&&x==="Only one person can manage it.");}),w.exit.filter(function(){return exitL(p.t)==="Red";}),w.mission);
-    return '<li><span class="when '+p.c+'">'+esc(p.w)+'</span><div class="s15 stack"><h3>'+esc(p.t.name)+'</h3>'+(r.length?'<p class="small muted">'+esc(r.join(" "))+'</p>':"")+(function(n){if(!n)return "";anyNote=true;return '<p class="small muted srcnote">'+esc(n)+' <button type="button" class="btn ghost small" data-detail="'+esc(p.t.key)+'">Check it in step 2<span class="vh"> for '+esc(p.t.name)+'</span></button></p>';})(detailNote(p.t,r))+'<p class="small"><b>'+esc(nextStep(p.t,grouped))+(p.c!=="dec"&&pendingMission(p.t)?" "+(SOLE()?"Then decide whether you accept the "+ML()+" concern.":"Then take the "+ML()+" concern to your "+TR()+"."):"")+'</b></p>'+(p.t.next?'<p class="small">Your next step: '+esc(p.t.next)+' '+dueChip(p.t.due)+'</p>':"")+'</div></li>';}).join("");
-  h+='<section class="stack" aria-labelledby="prioH"><div class="s4 stack"><h2 id="prioH">What to do</h2><p class="muted">'+((pri.length||groupCard)?"Everything not listed here can stay as it is. Please review again in 12 months.":"Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool.")+'</p>'+
+  var items=pri.map(function(p){var w=why(p.t),r=[].concat(w.safety.filter(function(){return safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t));}),w.control.filter(function(x){return !(grouped&&!app(p.t)&&x==="Only one person can manage it.");}),w.exit.filter(function(){return exitL(p.t)==="Red";}),w.mission);
+    return '<li><span class="when '+p.c+'">'+esc(p.w)+'</span><div class="s15 stack"><h3>'+esc(p.t.name)+'</h3>'+(r.length?'<p class="small muted">'+esc(r.join(" "))+'</p>':"")+(function(n){if(!n)return "";anyNote=true;return '<p class="small muted srcnote">'+esc(n)+' <button type="button" class="btn ghost small" data-detail="'+esc(p.t.key)+'">Check it in step 2<span class="vh"> for '+esc(p.t.name)+'</span></button></p>';})(detailNote(p.t,r))+'<p class="small"><b>'+esc(nextStep(p.t,grouped,sGrouped))+(p.c!=="dec"&&pendingMission(p.t)?" "+(SOLE()?"Then decide whether you accept the "+ML()+" concern.":"Then take the "+ML()+" concern to your "+TR()+"."):"")+'</b></p>'+(p.t.next?'<p class="small">Your next step: '+esc(p.t.next)+' '+dueChip(p.t.due)+'</p>':"")+'</div></li>';}).join("");
+  h+='<section class="stack" aria-labelledby="prioH"><div class="s4 stack"><h2 id="prioH">What to do</h2><p class="muted">'+((pri.length||groupCard||signCard)?"Everything not listed here can stay as it is. Please review again in 12 months.":"Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool.")+'</p>'+
     (anyNote?'<p class="small muted" id="srcIntro">Some answers were filled in for you from the suppliers\' own pages, or are still blank. Where a step below rests on one, it says so, with a link to check it.</p>':"")+'</div>';
-  if(pri.length||groupCard)h+='<ol class="prio">'+groupCard+items+'</ol>';
+  if(pri.length||groupCard||signCard)h+='<ol class="prio">'+groupCard+signCard+items+'</ol>';
   h+='<p class="small muted"><b>Note:</b> If you are considering moving to a new service, weigh the short-term cost in money and staff time against the benefits in the future. Alternatively, consider how you can reduce your dependency on that service.</p></section>';
 
   // Who does what
@@ -904,7 +915,9 @@ function board(){
   var solo=soloTools(),adminFix=SOLE()?[]:solo.filter(function(t){return action(t)==="Fix now";});
   L.push((me?"2. What I am fixing now (":"2. What we are fixing now (")+fix.length+")");
   var fixLines=L.length;
-  fix.forEach(function(t){var n=nextStep(t,adminFix.length>1);if(n)L.push("- "+t.name+": "+my(n));});
+  var signFix=signinTools();
+  if(signFix.length>1)L.push("- "+(signFix.some(function(t){return t.signin===DK;})?"Check whether two-step sign-in (MFA) is on"+(me?"":" for everyone")+" in these "+signFix.length+" tools, and switch it on where it is not: ":"Switch on two-step sign-in (MFA)"+(me?"":" for everyone")+" in these "+signFix.length+" tools: ")+signFix.map(function(t){return oneLine(t.name);}).join(", ")+".");
+  fix.forEach(function(t){var n=nextStep(t,adminFix.length>1,signFix.length>1);if(n)L.push("- "+t.name+": "+my(n));});
   if(adminFix.length>1)L.push(adminFix.some(dev)?"- Only one person can get into "+adminFix.length+" tools: "+adminFix.map(function(t){return t.name;}).join(", ")+". "+adminAdvice(adminFix):"- Add a second admin to "+adminFix.length+" tools: "+adminFix.map(function(t){return t.name;}).join(", ")+".");
   // "Nothing" only when no line at all was written under this heading.
   if(L.length===fixLines)L.push("- Nothing");
