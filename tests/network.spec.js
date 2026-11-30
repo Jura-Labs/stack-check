@@ -37,6 +37,8 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   await page.click("#addTool");
   const chips = page.locator("button.chip[data-lib]");
   for (let i = 0; i < 4; i++) await chips.nth(i).click();
+  // An AI tool too, so the AI questions (PR #47, 30 Nov 2026) are walked.
+  await page.click('button.chip[data-lib="chatgpt"]');
   await page.fill("#findTool", MARKER).catch(() => {});
 
   // Step 2: every text field on every tool, and one option in every group.
@@ -53,7 +55,9 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
     const groups = await page.$$eval('#view input[type="radio"]', (els) => [...new Set(els.map((e) => e.name))]);
     // Choose in the page, not by a forced click at the radio's position: a hidden radio has no
     // position, and a forced click there can land on a header link and leave the page.
-    for (const g of groups) await page.locator(`#view input[type="radio"][name="${g}"]`).first().evaluate((e) => e.click());
+    // Keep an AI tool an AI tool: the first kind option would turn it into Software and hide its AI questions.
+    const ai = await page.evaluate(() => state.tools[state.cur].kind === "AI tool");
+    for (const g of groups.filter((g) => !(ai && g.startsWith("kind-")))) await page.locator(`#view input[type="radio"][name="${g}"]`).first().evaluate((e) => e.click());
     await page.click("#nextT");
   }
 
@@ -74,6 +78,7 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   const plainStored = stored.replace(/\\/g, "");
   for (const f of ["renewal", "approved"]) expect(plainStored, f).toContain(`"${f}":"${MARKER}`);
   expect(plainStored).toContain('"cost":7');
+  for (const f of ["reads", "act", "keep"]) expect(plainStored, f).toMatch(new RegExp(`"${f}":"[^"]+"`));
   // ...and never in the address bar, which analytics would record.
   expect(page.url()).not.toContain(MARKER);
 

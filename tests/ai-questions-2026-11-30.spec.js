@@ -49,7 +49,7 @@ test("item 2: the summary names the AI tools with the combination", async ({ pag
     { lib: "claude", a: Object.assign({}, BASE, { reads: "Yes", act: "No" }) },
   ]);
   const b = await page.evaluate(() => board());
-  expect(b).toContain("ChatGPT holds personal data, reads content from outside and can act without a person approving.");
+  expect(b).toContain("One AI tool, ChatGPT, holds personal data, reads content from outside and can act without a person approving.");
   expect(b).not.toContain("Claude holds");
 });
 
@@ -92,4 +92,15 @@ test("new answers survive save and open, and an older file without them still op
     return [back.reads, back.act, back.keep, o.name, o.reads || ""];
   });
   expect(r).toEqual(["Yes", "Don't know", "Kept", "ChatGPT", ""]);
+});
+
+test("a hostile tool name is shown as text in the note, and starts no summary line", async ({ page }) => {
+  const name = '=HYPERLINK("http://x.example")\n<img src=x onerror="window.__x=1">';
+  await own(page, "nonprofit", [{ lib: "chatgpt", a: Object.assign({}, BASE, { name, reads: "Yes", act: "Yes" }) }]);
+  await step(page, 2);
+  await expect(page.locator("#aiFlag img")).toHaveCount(0);
+  await expect(page.locator("#aiFlag")).toContainText('<img src=x onerror="window.__x=1">');
+  expect(await page.evaluate(() => window.__x)).toBeUndefined();
+  const lines = (await page.evaluate(() => board())).split("\n");
+  expect(lines.filter((l) => /^[=+\-@<]/.test(l) && !l.startsWith("- "))).toEqual([]);
 });

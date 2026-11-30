@@ -877,13 +877,14 @@ function board(){
   // reaches all of them. Only library tools, grouped by company; only companies with two or more.
   var byCo={};cr.forEach(function(t){var c=companyOf(t);if(c)(byCo[c]=byCo[c]||[]).push(t);});
   Object.keys(byCo).filter(function(c){return byCo[c].length>1;}).forEach(function(c){var ts=byCo[c],l=BYID[c];
-    L.push(ts.length+" of "+our+" "+cr.length+" critical tools come from one company, "+(l?l.name:c)+": "+ts.map(function(t){return t.name;}).join(", ")+". An outage or account problem there can reach all of them.");});
+    L.push(ts.length+" of "+our+" "+cr.length+" critical tools come from one company, "+(l?l.name:c)+": "+ts.map(function(t){return oneLine(t.name);}).join(", ")+". An outage or account problem there can reach all of them.");});
   // AI (Paul, 30 Nov 2026, items 2 and 3). Summary only: the lights and the suggested action are unchanged.
   var ais=d.filter(function(t){return t.kind==="AI tool";});
   if(ais.length){var kt=ais.filter(function(t){return t.keep==="Tested";}).length;
     L.push(ais.length===1?(me?"My ":"Our ")+"AI tool "+(kt?"has":"does not yet have")+" "+our+" knowledge kept outside it, with a move to another assistant tried.":kt+" of "+our+" "+ais.length+" AI tools "+(kt===1?"has":"have")+" "+our+" knowledge kept outside them, with a move to another assistant tried.");}
+  // Names start no line and carry no line break, so a pasted summary cannot turn a name into a spreadsheet formula.
   var risky=ais.filter(aiRisk);
-  if(risky.length)L.push((risky.length===1?risky[0].name+" holds":risky.length+" AI tools ("+risky.map(function(t){return t.name;}).join(", ")+") hold")+" personal data, read"+(risky.length===1?"s":"")+" content from outside and can act without a person approving. Limit what "+(risky.length===1?"it":"each")+" can reach or do, or have a person approve each action.");
+  if(risky.length)L.push((risky.length===1?"One AI tool, "+oneLine(risky[0].name)+", holds":risky.length+" AI tools ("+risky.map(function(t){return oneLine(t.name);}).join(", ")+") hold")+" personal data, read"+(risky.length===1?"s":"")+" content from outside and can act without a person approving. Limit what "+(risky.length===1?"it":"each")+" can reach or do, or have a person approve each action.");
   if(open)L.push(open+" tool"+(open===1?" is":"s are")+" not answered yet and not included below.");
   L.push("");
   // One line for the tools whose only fix is a second admin, not one line each.
