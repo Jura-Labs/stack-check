@@ -16,7 +16,10 @@ test("every AI tool has the new fields, each a value or Unknown", async ({ page 
 // Google). Tools that run several providers' models, or do not say which is the default, stay Unknown.
 test("model licence: Closed for ChatGPT, Claude and Gemini, Unknown for the rest", async ({ page }) => {
   await fresh(page);
-  expect(await page.evaluate((ids) => ids.map((id) => BYID[id].aim), AI)).toEqual(["Closed", "Closed", "Closed", "Unknown", "Unknown", "Unknown", "Unknown"]);
+  const r = await page.evaluate((ids) => ids.map((id) => BYID[id].aim), AI);
+  expect(r.map((v) => v.split(":")[0])).toEqual(["Closed", "Closed", "Closed", "Unknown", "Unknown", "Unknown", "Unknown"]);
+  // Closed is explained where it is shown (audience test, 30 Nov 2026).
+  expect(r[0]).toBe("Closed: the supplier keeps its model private, so no other provider can run it.");
 });
 
 test("export: memory and projects show Unknown where it is not established (Paul, 30 Nov 2026)", async ({ page }) => {
@@ -48,4 +51,11 @@ test("the facts panel and the comparison show the AI fields for an AI tool, and 
     expect(r.ai).toContain(k);
     expect(r.other).not.toContain(k);
   }
+});
+
+test("each AI field has one name in the facts panel and in the comparison (a11y audit, 30 Nov 2026)", async ({ page }) => {
+  const fs = require("fs");
+  const app = fs.readFileSync(require("path").join(__dirname, "..", "assets", "app.js"), "utf8");
+  for (const k of ["How long AI chats and content are kept", "Where AI requests are processed", "Export: chats or transcripts", "Export: memory", "Export: projects and custom assistants", "Model licence"])
+    expect(app.split('"' + k + '"').length - 1, k).toBe(2);
 });

@@ -13,7 +13,7 @@ register v2.2, Stack Check 2.2.x.
   checked a second time in a browser the same day. Export is shown in
   three parts (chats or transcripts, memory, projects and custom
   assistants), each Unknown where not established. The model licence is
-  Closed for ChatGPT, Claude and Gemini, whose suppliers run their own
+  Closed (explained on the page) for ChatGPT, Claude and Gemini, whose suppliers run their own
   models and publish no weights, and Unknown for the rest (Paul,
   30 November 2026). The evidence, with quotes and addresses, is in
   research/ai-fields-check-2026-11-30.csv.
