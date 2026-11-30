@@ -837,7 +837,7 @@ function aiFlag(t){return aiRisk(t)?'<div class="pause" role="note"><b>This comb
 // Library entries that belong to the same company (Paul, 30 Nov 2026, item 4). Kept by hand: the library's company
 // fields name contracting entities, which differ by country. Any other library tool is its own supplier; a tool
 // typed in by hand has no supplier we know, so it is not counted.
-var COMPANY={"microsoft-365":"Microsoft","microsoft-forms":"Microsoft","linkedin-company-page":"Microsoft",
+var COMPANY={"microsoft-365":"Microsoft","microsoft-copilot":"Microsoft","microsoft-forms":"Microsoft","linkedin-company-page":"Microsoft",
   "google-workspace":"Google","google-gemini":"Google","google-analytics-4":"Google","google-forms":"Google","youtube-channel":"Google","google-ads":"Google",
   "whatsapp":"Meta","facebook-page":"Meta","slack":"Salesforce","salesforce-nonprofit-cloud":"Salesforce",
   "mailchimp":"Intuit","quickbooks-online":"Intuit","e-conomic":"Visma","dinero":"Visma",
