@@ -4,7 +4,7 @@
 // request, or if any request goes anywhere but this page's own files and the
 // analytics host. See skills/stack-check-privacy in the Jura Labs brain.
 const { test, expect } = require("@playwright/test");
-const { fresh, step } = require("./helpers");
+const { fresh, step, matters } = require("./helpers");
 
 const MARKER = "SC-MARKER-7f3a";
 const ANALYTICS = "analytics.juralabs.org";
@@ -27,6 +27,25 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   await fresh(page);
   await page.waitForFunction(() => !!window.umami);
   await page.click("#startNew");
+
+  // 3.0: What matters to us (step 1): a high priority, a lower one, one set back, an approach and every How we work answer.
+  await matters(page);
+  await page.locator('[data-prio][data-v="High"]:not([disabled])').first().click();
+  await page.locator('[data-prio][data-v="High"]:not([disabled])').first().click();
+  await page.locator('[data-prio][data-v="Lower"]:not([disabled])').first().click();
+  await page.locator('[data-prio][data-v="Important"]').first().click();
+  await page.locator('#view input[name="pace"]').first().evaluate((e) => e.click());
+  for (const g of await page.$$eval('#view input[type="radio"][name^="how-"]', (els) => [...new Set(els.map((e) => e.name))])) {
+    const n = await page.locator(`#view input[name="${g}"]`).count();
+    for (let k = 0; k < n; k++) await page.locator(`#view input[name="${g}"]`).nth(k).evaluate((e) => e.click());
+  }
+  // How this works, from step 1 and from the footer, and back.
+  await page.click("#toHow");
+  await expect(page.locator("#hwH")).toBeVisible();
+  await page.click("#hwBack");
+  await page.click("#footHow");
+  await expect(page.locator("#hwH")).toBeVisible();
+  await page.click("#hwBack");
   await step(page, 1);
 
   // A custom tool named with the marker, plus library tools.
@@ -52,12 +71,24 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
     for (const input of await page.locator('#view input[type="number"]').all()) {
       if (await input.isVisible() && await input.isEditable()) await input.fill("7");
     }
-    const groups = await page.$$eval('#view input[type="radio"]', (els) => [...new Set(els.map((e) => e.name))]);
     // Choose in the page, not by a forced click at the radio's position: a hidden radio has no
     // position, and a forced click there can land on a header link and leave the page.
     // Keep an AI tool an AI tool: the first kind option would turn it into Software and hide its AI questions.
     const ai = await page.evaluate(() => state.tools[state.cur].kind === "AI tool");
-    for (const g of groups.filter((g) => !(ai && g.startsWith("kind-")))) await page.locator(`#view input[type="radio"][name="${g}"]`).first().evaluate((e) => e.click());
+    // 3.0: Critical first, so the supplier questions show (depend redraws the questions), then every group,
+    // asked again after each pass, with the People fold open.
+    const crit = page.locator('#view input[type="radio"][name^="depend-"][value="Critical"]');
+    if (await crit.count()) await crit.evaluate((e) => e.click());
+    const done = new Set();
+    for (let pass = 0; pass < 3; pass++) {
+      await page.$$eval("details", (ds) => ds.forEach((d) => (d.open = true)));
+      const groups = await page.$$eval('#view input[type="radio"]', (els) => [...new Set(els.map((e) => e.name))]);
+      for (const g of groups.filter((g) => !done.has(g) && !g.startsWith("depend-") && !(ai && g.startsWith("kind-")))) {
+        done.add(g);
+        const r = page.locator(`#view input[type="radio"][name="${g}"]`).first();
+        if (await r.count()) await r.evaluate((e) => e.click());
+      }
+    }
     await page.click("#nextT");
   }
 
@@ -70,6 +101,11 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
     }
   }
   await step(page, 3);
+  // 3.0: How this works from the results too.
+  await page.click("#toHow2");
+  await expect(page.locator("#hwH")).toBeVisible();
+  await page.click("#hwBack");
+  await step(page, 3);
 
   // The marker was really entered: it is in this browser's storage...
   const stored = await page.evaluate(() => JSON.stringify(localStorage));
@@ -79,6 +115,11 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   for (const f of ["renewal", "approved"]) expect(plainStored, f).toContain(`"${f}":"${MARKER}`);
   expect(plainStored).toContain('"cost":7');
   for (const f of ["reads", "act", "keep"]) expect(plainStored, f).toMatch(new RegExp(`"${f}":"[^"]+"`));
+  // 3.0: What matters to us, and the people and supplier questions, are kept too.
+  expect(plainStored, "prio").toMatch(/"prio":\{[^}]*"(High|Lower)"/);
+  expect(plainStored, "pace").toMatch(/"pace":"[a-z]+"/);
+  expect(plainStored, "how").toMatch(/"how":\{"[^}]+\}/);
+  for (const f of ["access", "whyhave", "supc", "notice", "others"]) expect(plainStored, f).toMatch(new RegExp(`"${f}":"[^"]+"`));
   // ...and never in the address bar, which analytics would record.
   expect(page.url()).not.toContain(MARKER);
 
@@ -107,8 +148,11 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   // Clicking "Start your own" was counted as a named event, and nothing else was.
   expect(page.analyticsSent.map((x) => JSON.parse(x.body).payload.name).filter(Boolean)).toContain("start-own");
   // Every element with an analytics event uses a known name and fixed values.
-  for (const s of [1, 2, 3, 4]) {
-    await step(page, s);
+  // 3.0: What matters to us and How this works too.
+  for (const s of ["matters", "how", 1, 2, 3, 4]) {
+    if (s === "matters") await matters(page);
+    else if (s === "how") { await page.click("#footHow"); await expect(page.locator("#hwH")).toBeVisible(); }
+    else await step(page, s);
     const attrs = await page.locator("[data-umami-event]").evaluateAll((els) => els.map((e) => Object.fromEntries([...e.attributes].filter((a) => a.name.startsWith("data-umami-event")).map((a) => [a.name, a.value]))));
     for (const a of attrs) {
       expect(EVENTS).toContain(a["data-umami-event"]);
@@ -142,6 +186,7 @@ test("a saved file's contents are never sent anywhere, whether kept out or opene
   const file = { name: "saved.json", mimeType: "application/json", buffer: Buffer.from(text) };
   // A list in progress, so opening the file asks first.
   await page.click("#startNew");
+  await step(page, 1); // 3.0: the list of tools follows What matters to us
   await page.click('[data-lib="xero"]');
   await page.setInputFiles("#openAny", file);
   await page.click("#replaceNo");

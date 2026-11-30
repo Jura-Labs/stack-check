@@ -112,6 +112,20 @@ function cleanKeys(tools, journeys) {
   return tools;
 }
 
+// 3.0 (Paul, 30 Nov 2026): what matters to us. Only known names and values are kept, within the screen's limits
+// (three high, one lower); anything else is dropped. Used for opened files and for this browser's own copy.
+function cleanMatters(s) {
+  var prio = {}, how = {}, sp = plainObject(s && s.prio), sh = plainObject(s && s.how), hi = 0, lo = 0;
+  THEMES.forEach(function (x) { var v = sp[x[0]]; if (v === "High" && hi < 3) { prio[x[0]] = v; hi++; } else if (v === "Lower" && lo < 1) { prio[x[0]] = v; lo++; } });
+  HOW.forEach(function (x) { if (typeof sh[x[0]] === "string" && x[3].indexOf(sh[x[0]]) >= 0) how[x[0]] = sh[x[0]]; });
+  return { prio: prio, pace: oneOf(s && s.pace, PACE.map(function (p) { return p[0]; }), ""), how: how };
+}
+// The 3.0 per-tool answers must be one of their options, or blank (privacy check, 30 Nov 2026).
+var V3_FIELDS = ["access", "whyhave", "supc", "notice", "others"];
+function cleanToolAnswers(tools) {
+  (tools || []).forEach(function (t) { V3_FIELDS.forEach(function (f) { if (t[f] !== undefined && !(typeof t[f] === "string" && OPT[f].indexOf(t[f]) >= 0)) t[f] = ""; }); });
+}
+
 // Returns a clean state, or throws an Error with a message for the user.
 function stateFromFile(text) {
   var data;
@@ -120,7 +134,7 @@ function stateFromFile(text) {
     throw new Error("This is not a Technology Check file.");
   }
   var s = data.state;
-  if (s.v !== 5 && s.v !== 6) throw new Error("This file was saved by a different version of Technology Check, and cannot be opened here.");
+  if (s.v !== 5 && s.v !== 6 && s.v !== 7) throw new Error("This file was saved by a different version of Technology Check, and cannot be opened here.");
   if (!Array.isArray(s.tools)) throw new Error("This file has no tools in it.");
   if (s.tools.length > FILE_MAX_TOOLS) throw new Error("This file has more tools than Technology Check can open.");
   var tools = s.tools.map(plainObject).filter(function (t) { return typeof t.name === "string" && t.name; });
@@ -132,8 +146,13 @@ function stateFromFile(text) {
   });
   cleanKeys(tools, journeys);
   migrateDevices(tools);
+  var m = cleanMatters(s);
+  cleanToolAnswers(tools);
   return {
-    v: 6,
+    v: 7,
+    prio: m.prio,
+    pace: m.pace,
+    how: m.how,
     showLaw: s.showLaw !== false,
     org: oneOf(s.org, ORGS_ALL.map(function (o) { return o[0]; }), "nonprofit"),
     loc: oneOf(s.loc, LOCS.map(function (l) { return l[0]; }), "UK"),
@@ -142,7 +161,7 @@ function stateFromFile(text) {
     // A currency the person chose themselves stays chosen (28 Oct 2026). Only a real true counts.
     ccyMine: s.ccyMine === true,
     mode: "own",
-    step: 3, cur: 0, jcur: 0,
+    step: 4, cur: 0, jcur: 0,
     tools: tools,
     journeys: journeys
   };

@@ -30,7 +30,7 @@ function announceCount(verb,name){var pc=document.getElementById("pickCount"),nt
 // The offline register templates (register v2.3), the same rules as this tool.
 // Analytics (Paul, 30 Sep 2026, decision 2026-09-30-stack-check-analytics-events): Umami counts clicks on
 // a few buttons and links, with fixed names and values only. Nothing a person types or chooses is sent.
-var DOWNLOADS='<a href="downloads/stay-in-command-register-v2.3.xlsx" download data-umami-event="register-download" data-umami-event-format="xlsx" data-umami-event-place="start">Excel (.xlsx, 92 KB)</a> or <a href="downloads/stay-in-command-register-v2.3.ods" download data-umami-event="register-download" data-umami-event-format="ods" data-umami-event-place="start">LibreOffice (.ods, open format, 108 KB)</a>';
+var DOWNLOADS='<a href="downloads/stay-in-command-register-v2.4.xlsx" download data-umami-event="register-download" data-umami-event-format="xlsx" data-umami-event-place="start">Excel (.xlsx, 95 KB)</a> or <a href="downloads/stay-in-command-register-v2.4.ods" download data-umami-event="register-download" data-umami-event-format="ods" data-umami-event-place="start">LibreOffice (.ods, open format, 110 KB)</a>';
 var GUIDE="https://juralabs.org/updates/stay-in-command-of-your-technology";
 var CARDS={
  documents:{title:"Documents",anchor:"/documents",replaces:"Microsoft Word, Excel and PowerPoint, or Google Docs.",reduce:"Save finished documents as PDF or in open formats (ODF) as well as .docx, and keep templates somewhere you control.",
@@ -233,8 +233,10 @@ var KEY="stackcheck.v5";
 var adopting=false;
 function save(){if(!state||state.mode==="example"||adopting)return;try{var s=state.step===0?Object.assign({},state,{step:RESUME}):state;localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
 function ownSaved(){var s=load();return s&&s.mode!=="example"&&s.tools&&s.tools.length?s:null;}
-function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(!s||!s.tools||(s.v!==5&&s.v!==6))return null;if(s.v===5){s.tools.forEach(function(t){if(t.where==="UK or EU")t.where=EU;});s.v=6;}s.journeys=s.journeys||[];cleanKeys(s.tools,s.journeys);migrateDevices(s.tools);return s;}catch(e){return null;}}
-function blank(){return {v:6,showLaw:true,org:state?state.org:"nonprofit",loc:state?state.loc:"UK",home:state?state.home:"GB",ccy:state?state.ccy:"GBP",mode:"own",step:1,cur:0,jcur:0,tools:[],journeys:[]};}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(!s||!s.tools||(s.v!==5&&s.v!==6&&s.v!==7))return null;if(s.v===5){s.tools.forEach(function(t){if(t.where==="UK or EU")t.where=EU;});s.v=6;}if(s.v===6){s.step=V6STEP[s.step]||0;s.v=7;}var m=cleanMatters(s);s.prio=m.prio;s.how=m.how;s.pace=m.pace;cleanToolAnswers(s.tools);s.journeys=s.journeys||[];cleanKeys(s.tools,s.journeys);migrateDevices(s.tools);return s;}catch(e){return null;}}
+// Version 7 (3.0): step numbers moved up by one for "What matters to us"; old 3 and 4 are both step 4 now.
+var V6STEP={0:0,1:2,2:3,3:4,4:4};
+function blank(){return {v:7,prio:{},pace:"",how:{},showLaw:true,org:state?state.org:"nonprofit",loc:state?state.loc:"UK",home:state?state.home:"GB",ccy:state?state.ccy:"GBP",mode:"own",step:1,cur:0,jcur:0,tools:[],journeys:[]};}
 var state=null;state=load()||example();
 // Every visit starts on the start screen (step 0); Carry on returns to where they were.
 var RESUME=state.step>0?state.step:1;state.step=0;
@@ -410,23 +412,30 @@ function deviceSignin(t){var e=t.enc,u=t.upd;
 function essentialsDone(t){return answered(t)&&!!t.signin&&!!t.copy&&(dev(t)||((app(t)||!!t.account)&&!!t.admins))&&!!t.depend;}
 function stepCounts(){var n=state.tools.length,a=state.tools.filter(essentialsDone).length;
   var s1=document.querySelector("#nav1 .sub"),s2=document.querySelector("#nav2 .sub");
-  if(s1)s1.textContent=n?n+" tool"+(n===1?"":"s")+" chosen":"Tick what you use";
-  if(s2)s2.textContent=n?a+" of "+n+" answered":"For each tool";}
+  // 3.0: step 1 counts the priorities chosen; step 2 the tools chosen and answered.
+  var hp=typeof nPrio==="function"?nPrio("High"):0;
+  if(s1)s1.textContent=hp?hp+" high priorit"+(hp===1?"y":"ies")+" chosen":"Your priorities";
+  if(s2)s2.textContent=n?"Tools: "+n+", "+a+" answered":"Your tools and the questions";}
 function renderStart(){
   var own=state.mode!=="example"&&state.tools.length?state:ownSaved(),n=own?own.tools.length:0,a=own?own.tools.filter(essentialsDone).length:0;
   var h='<section class="panel stack" aria-labelledby="startH"><h2 id="startH">'+(own?"Welcome back":"Start here")+'</h2>'+
     (own?'<p><b>'+a+' of '+n+' tool'+(n===1?"":"s")+' answered</b> in this browser.</p><div class="row"><button type="button" class="btn primary" id="carryOn">Carry on where you left off</button></div>':'')+
     '<p>List every tool your organisation uses, see where your data goes, and get a recommendation on what to do. The essentials take about 3 minutes a tool, '+(own?(n-a?"so the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):"and every tool on your list has them answered"):"so 10 tools take about 30 minutes")+'. You can stop and carry on later.</p>'+
-    '<ol class="startsteps"><li><b>List your tools.</b> Tick what you use.</li><li><b>Answer the questions,</b> one tool at a time.</li><li><b>Decide:</b> five lights and what to do, ready to take to your '+(BOARD()||"records")+'.</li><li><b>Your data:</b> where it lives.</li></ol>'+
+    '<ol class="startsteps"><li><b>What matters to '+(SOLE()?"me":"us")+':</b> choose your priorities, in about five minutes.</li><li><b>Look at '+(SOLE()?"my":"our")+' technology:</b> tick what you use, then answer the questions one tool at a time.</li><li><b>What to do next:</b> five lights, what to do and where your data lives, ready to '+(SOLE()?"keep with your records":"take to your "+BOARD())+'.</li></ol>'+
     '<div class="row">'+(own?'<button type="button" class="btn" id="startNew" data-umami-event="start-own" data-umami-event-place="start-new-list">Start a new list</button>':'<button type="button" class="btn primary" id="startNew" data-umami-event="start-own" data-umami-event-place="start">Start your own</button>')+
     '<button type="button" class="btn" id="seeExample">See the example</button><input type="file" id="openFile0" class="vh" accept=".json,application/json"><label class="btn" for="openFile0">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div>'+
     '<p class="small muted">Prefer to work offline, or in a spreadsheet? The same check as a register template: '+DOWNLOADS+'.</p></section>';
   view.innerHTML=h;
   var co=document.getElementById("carryOn");if(co)co.addEventListener("click",function(){state=own;RESUME=own.step>0?own.step:RESUME;go(RESUME);});
   document.getElementById("startNew").addEventListener("click",function(){if(own)openClear();else{state=blank();state.mode="own";go(1);}});
-  document.getElementById("seeExample").addEventListener("click",function(){state=example();go(3);});
+  document.getElementById("seeExample").addEventListener("click",function(){state=example();go(4);});
   bindOpenFile(document.getElementById("openFile0"),document.getElementById("fileStatus"));
 }
+// Which of the three steps in the bar each screen belongs to.
+var NAVOF={1:1,2:2,3:2,4:3};
+var HOWV=false;
+function renderHow(){view.innerHTML=howWorksHtml();document.getElementById("hwBack").addEventListener("click",function(){HOWV=false;render();window.scrollTo({top:0});focusHeading();});}
+function showHow(){HOWV=true;render();window.scrollTo({top:0});focusHeading("#hwH");}
 function render(){
   document.getElementById("exampleBanner").hidden=state.mode!=="example"||state.step===0;
   var own=state.mode==="example"&&ownSaved(),sb=document.getElementById("startOwn");if(sb)sb.textContent=own?"Back to your list":"Start your own";
@@ -436,11 +445,11 @@ function render(){
   // sentence (claims row 28) always stays (28 Oct 2026).
   if(top)top.classList.toggle("inner",state.step>=1);
   // On step 1 the link goes past "Who is this for?" to the list of tools itself.
-  var sk=document.querySelector("a.skip");if(sk){sk.textContent=["Skip to the start","Skip to your tools","Skip to the questions","Skip to what to do","Skip to your data"][state.step]||"Skip to the questions";sk.setAttribute("href",state.step===1?"#pickH":"#view");}
+  var sk=document.querySelector("a.skip");if(sk){sk.textContent=HOWV?"Skip to How this works":["Skip to the start","Skip to what matters","Skip to your tools","Skip to the questions","Skip to what to do"][state.step]||"Skip to the questions";sk.setAttribute("href",state.step===2&&!HOWV?"#pickH":"#view");}
   var pd=document.getElementById("printDate");if(pd)pd.textContent="Printed "+new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})+" from Technology Check "+document.getElementById("version").textContent+".";
   stepCounts();
-  [1,2,3,4].forEach(function(n){var b=document.getElementById("nav"+n);if(state.step===n)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");});
-  if(state.step===0)renderStart();else if(state.step===1)renderPick();else if(state.step===2)renderAsk();else if(state.step===3)renderResults();else renderJourneys();
+  [1,2,3].forEach(function(n){var b=document.getElementById("nav"+n);if(!HOWV&&NAVOF[state.step]===n)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");});
+  if(HOWV)renderHow();else if(state.step===0)renderStart();else if(state.step===1)renderMatters();else if(state.step===2)renderPick();else if(state.step===3)renderAsk();else renderResults();
   stepTitle();
   save();
   // A redraw (a step change) while the replace question is open cancels it: nothing is opened.
@@ -465,7 +474,7 @@ function relocate(change,focusId){
   var was=ccyDefault(state.loc||"UK",state.home),before=state.ccy;change();
   if(!state.ccyMine&&(!was||state.ccy===was))state.ccy=ccyDefault(state.loc,state.home)||state.ccy;
   save();render();var e=document.getElementById(focusId);if(e)e.focus();
-  var pc=document.getElementById("pickCount");if(pc&&state.ccy!==before)pc.textContent="Currency for costs: "+ccyLabel()+".";
+  var pc=document.getElementById("orgStatus")||document.getElementById("pickCount");if(pc&&state.ccy!==before)pc.textContent="Currency for costs: "+ccyLabel()+".";
 }
 var CCYS=[["GBP","Pound sterling (£)"],["EUR","Euro (€)"],["USD","US dollar (US$)"],["CAD","Canadian dollar (CA$)"],["DKK","Danish krone (DKK)"],["SEK","Swedish krona (SEK)"],["NOK","Norwegian krone (NOK)"],["CHF","Swiss franc (CHF)"]];
 function ccyLabel(){return (CCYS.find(function(o){return o[0]===(state.ccy||"GBP");})||CCYS[0])[1];}
@@ -474,16 +483,7 @@ function renderPick(){
   var chosen={};state.tools.forEach(function(t){if(t.lib)chosen[t.lib]=true;});
   var customs=state.tools.filter(function(t){return !t.lib;});
   var euOpts=PLACE_OPTS.filter(function(c){return c!=="GB"&&c!=="US"&&c!=="OTHER";});
-  var h='<section class="panel stack" aria-labelledby="orgH"><h2 id="orgH">Who is this for?</h2>'+
-    '<fieldset class="q"><legend class="vh">Who is this for?</legend>'+radios("org",ORGS.map(function(o){return o[0];}),state.org,ORGS.map(function(o){return o[1];}))+'</fieldset>'+
-    '<p class="small muted">This changes the words, such as "trustees" or "board". The scoring is the same'+(SOLE()?', except that being the only admin is treated as normal and handled as one item':'')+'.</p>'+
-    '<fieldset class="q"><legend>Where are you based?</legend>'+radios("loc",LOCS.map(function(o){return o[0];}),state.loc||"UK",LOCS.map(function(o){return o[1];}))+'</fieldset>'+
-    (state.loc==="EU"?'<div class="s3 field"><label for="home">Which country? (for the map)</label><select id="home">'+euOpts.map(function(c){return '<option value="'+c+'"'+((state.home||"EU")===c?" selected":"")+'>'+esc(PLACE[c])+'</option>';}).join("")+'</select></div>':"")+
-    OUTSIDE_NOTE();
-  // Step 1 is shorter (28 Oct 2026): the currency is folded, since it follows the location and is used
-  // only for costs; "Open a saved file" is on the start screen; asking the team is folded, and not
-  // shown to sole traders.
-  h+='<details class="facts" data-fold1="ccy"'+(FOLD1.ccy?" open":"")+'><summary id="ccySum">More detail (optional: the currency for costs, now '+esc(ccyLabel())+')</summary><div class="s11 s3 field"><label for="ccy">Currency for costs</label><select id="ccy">'+CCYS.map(function(o){return '<option value="'+o[0]+'"'+((state.ccy||"GBP")===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select><span class="small muted">It follows where you are based. Use one currency for the whole register. The check does not convert between currencies.</span></div></details></section>';
+  var h='';
   if(!SOLE())h+='<details class="fold" data-fold1="ask"'+(FOLD1.ask?" open":"")+'><summary>Before you start, ask your team</summary><div class="stack askfold"><p class="muted">Ask "What tools are you using for work?", not "What software does the organisation use?" People will always find tools to get their work done. Copy this message and send it round.</p>'+
     '<div class="askbox">'+esc(ASK)+'</div><div class="row"><button type="button" class="btn" id="copyAsk">Copy the message</button><span id="copied" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea></div></details>';
   h+='<section class="panel stack" aria-labelledby="pickH"><div class="s5 stack"><h2 id="pickH" tabindex="-1">List every service</h2><p class="muted">Include the free ones, AI tools, and your laptops. The essentials take about 3 minutes a tool. You can always return and add more detail later.</p></div>'+
@@ -504,13 +504,39 @@ function renderPick(){
   h+='</div></section><div class="navrow"><span class="muted small">'+state.tools.length+' tool'+(state.tools.length===1?"":"s")+' listed'+(state.tools.length?", "+timeFor(state.tools.length)+". You can stop and carry on later.":"")+'</span><button type="button" class="btn primary" id="toAsk"'+(state.tools.length?"":" disabled")+'>Next: answer the questions</button></div>';
   view.innerHTML=h+(state.tools.length?SAVE_ROW:OPEN_ROW);
   bindSaveRow();
+  var ca=document.getElementById("copyAsk");if(ca)ca.addEventListener("click",function(){copy(ASK);});
+  bindPick();
+  document.getElementById("toAsk").addEventListener("click",function(){go(3);});
+}
+// Step 1: who this is for (moved from the list of tools, 3.0), then what matters and how we work.
+function renderMatters(){
+  view.querySelectorAll("details[data-fold1]").forEach(function(d){FOLD1[d.dataset.fold1]=d.open;});
+  var euOpts=PLACE_OPTS.filter(function(c){return c!=="GB"&&c!=="US"&&c!=="OTHER";});
+  var h='<section class="panel stack" aria-labelledby="orgH"><h2 id="orgH">Who is this for?</h2>'+
+    '<fieldset class="q"><legend class="vh">Who is this for?</legend>'+radios("org",ORGS.map(function(o){return o[0];}),state.org,ORGS.map(function(o){return o[1];}))+'</fieldset>'+
+    '<p class="small muted">This changes the words, such as "trustees" or "board". The scoring is the same'+(SOLE()?', except that being the only admin is treated as normal and handled as one item':'')+'.</p>'+
+    '<fieldset class="q"><legend>Where are you based?</legend>'+radios("loc",LOCS.map(function(o){return o[0];}),state.loc||"UK",LOCS.map(function(o){return o[1];}))+'</fieldset>'+
+    (state.loc==="EU"?'<div class="s3 field"><label for="home">Which country? (for the map)</label><select id="home">'+euOpts.map(function(c){return '<option value="'+c+'"'+((state.home||"EU")===c?" selected":"")+'>'+esc(PLACE[c])+'</option>';}).join("")+'</select></div>':"")+
+    OUTSIDE_NOTE();
+  // Step 1 is shorter (28 Oct 2026): the currency is folded, since it follows the location and is used
+  // only for costs; "Open a saved file" is on the start screen; asking the team is folded, and not
+  // shown to sole traders.
+  h+='<details class="facts" data-fold1="ccy"'+(FOLD1.ccy?" open":"")+'><summary id="ccySum">More detail (optional: the currency for costs, now '+esc(ccyLabel())+')</summary><div class="s11 s3 field"><label for="ccy">Currency for costs</label><select id="ccy">'+CCYS.map(function(o){return '<option value="'+o[0]+'"'+((state.ccy||"GBP")===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select><span class="small muted">It follows where you are based. Use one currency for the whole register. The check does not convert between currencies.</span></div></details></section>';
+  h+='<p id="orgStatus" class="small" role="status" aria-live="polite"></p>';
+  h+=mattersHtml()+'<div class="navrow"><button type="button" class="btn ghost" id="toHow">How this works</button><button type="button" class="btn primary" id="toPick">Next: look at '+(SOLE()?"my":"our")+' technology</button></div>'+(state.tools.length?SAVE_ROW:OPEN_ROW);
+  view.innerHTML=h;
+  bindSaveRow();bindMatters();
+  document.getElementById("toPick").addEventListener("click",function(){go(2);});
+  document.getElementById("toHow").addEventListener("click",showHow);
   // A currency the person chose stays when they change the location (28 Oct 2026).
-  document.getElementById("ccy").addEventListener("change",function(e){state.ccy=e.target.value;state.ccyMine=true;save();var cs=document.getElementById("ccySum");if(cs)cs.textContent="More detail (optional: the currency for costs, now "+ccyLabel()+")";var pc=document.getElementById("pickCount");if(pc)pc.textContent="Currency for costs: "+ccyLabel()+".";});
+  document.getElementById("ccy").addEventListener("change",function(e){state.ccy=e.target.value;state.ccyMine=true;save();var cs=document.getElementById("ccySum");if(cs)cs.textContent="More detail (optional: the currency for costs, now "+ccyLabel()+")";var pc=document.getElementById("orgStatus")||document.getElementById("pickCount");if(pc)pc.textContent="Currency for costs: "+ccyLabel()+".";});
   // The country is redrawn too: it can change the currency, and the map's office (28 Oct 2026).
   var hm=document.getElementById("home");if(hm)hm.addEventListener("change",function(e){var v=e.target.value;relocate(function(){state.home=v;},"home");});
   view.querySelectorAll('input[name="org"]').forEach(function(r){r.addEventListener("change",function(){state.org=r.value;save();render();var e=document.getElementById(r.id);if(e)e.focus();});});
   view.querySelectorAll('input[name="loc"]').forEach(function(r){r.addEventListener("change",function(){relocate(function(){state.loc=r.value;
     state.home=r.value==="UK"?"GB":r.value==="EU"?(state.home&&PLACE[state.home]&&state.home!=="GB"&&state.home!=="US"?state.home:"EU"):r.value;},r.id);});});
+}
+function bindPick(){
   var ft=document.getElementById("findTool");
   function filterTools(typed){var qv=ft.value.trim().toLowerCase(),hits=0;state.findQ=ft.value;
     view.querySelectorAll(".group").forEach(function(g){var any=false;g.querySelectorAll("[data-lib]").forEach(function(c){var show=qv?c.dataset.find.indexOf(qv)>=0:(!c.dataset.more||c.getAttribute("aria-pressed")==="true");c.hidden=!show;if(show){any=true;hits++;}});g.hidden=qv?!any:false;var gm=g.querySelector(".groupmore");if(gm)gm.hidden=!!qv;});
@@ -521,7 +547,6 @@ function renderPick(){
     if(typed){clearTimeout(FIND_TIMER);FIND_TIMER=setTimeout(function(){var none=document.getElementById("findNone");if(none)none.textContent=msg;FIND_MSG=msg;},500);}
     if(qv&&!hits){var nn=document.getElementById("newName");if(nn&&!nn.value)nn.value=ft.value.trim();}}
   ft.addEventListener("input",function(){filterTools(true);});if(ft.value)filterTools(false);
-  var ca=document.getElementById("copyAsk");if(ca)ca.addEventListener("click",function(){copy(ASK);});
   view.querySelectorAll("[data-lib]").forEach(function(b){b.addEventListener("click",function(){
     var id=b.dataset.lib,idx=state.tools.findIndex(function(t){return t.lib===id;});
     if(idx>=0)state.tools.splice(idx,1);else state.tools.push(fromLib(BYID[id]));
@@ -536,7 +561,6 @@ function renderPick(){
     var n=document.getElementById("newName").value.trim(),nm=document.getElementById("newName");if(!n){nm.setAttribute("aria-invalid","true");nm.setAttribute("aria-describedby","newNameErr");var er=document.getElementById("newNameErr");if(er)er.textContent="Type the tool's name first.";nm.focus();return;}
     state.tools.push(fromLib({name:n,job:document.getElementById("newJob").value.trim()}));leaveExample();render();document.getElementById("newName").focus();announceCount("Added",n);
   });
-  document.getElementById("toAsk").addEventListener("click",function(){go(2);});
 }
 
 // ---------- Step 2 ----------
@@ -551,7 +575,7 @@ function whyList(t){
   return all.length?'<ul class="why">'+all.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>':"";
 }
 function renderAsk(){
-  if(!state.tools.length){go(1);return;}
+  if(!state.tools.length){go(2);return;}
   if(state.cur>=state.tools.length)state.cur=state.tools.length-1;
   view.querySelectorAll("details.kindfold").forEach(function(d){KIND_OPEN[d.id.slice(9)]=d.open;});
   view.querySelectorAll("details.moredetail").forEach(function(d){MORE_OPEN[d.dataset.key]=d.open;});
@@ -619,6 +643,15 @@ function renderAsk(){
   else if(!d)h+='<div class="s13 row small"><button type="button" class="btn" id="askSupplier">Copy an email to ask the supplier</button><span class="muted">Only the questions you are not sure about, plus notice period and sub-processors.</span><span id="copied" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea>';
   // Value
   h+='<div class="sect"><h3>Value (you judge)</h3>'+q("value",t,"Is it worth the money and staff time?","",["Used, and worth it","Overlaps, or the cost keeps rising","Unused, or unaffordable"])+'</div>';
+  // People and suppliers (3.0, register v2.4 columns AM to AQ): optional and unscored.
+  var crit=t.depend==="Critical"&&!d&&!loc,nps=["access","whyhave"].concat(crit?["supc","notice","others"]:[]).filter(function(f){return t[f];}).length;
+  h+='<details class="facts" id="peopleFold"'+(nps?" open":"")+'><summary id="peopleSum">People'+(crit?" and the supplier":"")+' (optional, '+nps+' of '+(crit?5:2)+' answered)</summary><div class="s14 qgrid">'+
+    (d?"":q("access",t,"Can everyone who needs it use it?","Including people using a screen reader, an old phone or another language: "+(sole?"your clients":state.org==="cci"?"staff, volunteers, audiences and artists":"staff, volunteers, supporters and the people you serve")+".",["Yes","Some people cannot","Not sure"]))+
+    q("whyhave",t,sole?"Why do you have it?":"Why do we have it?","")+
+    (crit?q("supc",t,"Do you know who to contact at the supplier?","A named contact or a support route you have used, written down next to the tool.")+
+      q("notice",t,"Do they tell you before they change prices, terms or features?","Check the terms for a notice period.")+
+      q("others",t,"Do you know who else handles your information for them?","Suppliers call these sub-processors, and publish a list. The supplier email above asks for it."):"")+
+    '</div></details>';
   // Mission
   var nm=["ai","rights","env","fits"].filter(function(f){return t[f];}).length;
   h+='<details class="facts"'+(nm?" open":"")+'><summary id="missionSum">'+ML()+' check (optional, '+nm+' of 4 answered)</summary><div class="s14 qgrid">'+
@@ -631,7 +664,7 @@ function renderAsk(){
   h+='<div class="s5 stack"><div class="row small" id="lightsRow">'+lightsRow(t)+'</div><div id="whyBox">'+whyList(t)+'</div></div>';
   h+='</section><div class="navrow"><button type="button" class="btn" id="prevT">'+(i===0?"Back to the list":"Previous tool")+'</button><span class="row">'+(i<n-1?'<button type="button" class="btn ghost" id="toResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="nextT">'+(i===n-1?"See what to do":"Next tool")+'</button></span></div>'+SAVE_ROW;
   view.innerHTML=h;
-  var rerender={kind:1,data:1};
+  var rerender={kind:1,data:1,depend:1};
   Object.keys(OPT).forEach(function(f){view.querySelectorAll('input[name="'+f+'-'+k+'"]').forEach(function(r){r.addEventListener("change",function(){
     t[f]=r.value;leaveExample();
     if(f==="enc"||f==="upd")t.signin=deviceSignin(t);
@@ -644,15 +677,16 @@ function renderAsk(){
   var kf=document.getElementById("kindFold-"+k);if(kf)kf.addEventListener("toggle",function(){KIND_OPEN[k]=kf.open;});
   ["cost","hours","users"].forEach(function(f){var e=document.getElementById(f+"-"+k);if(e)e.addEventListener("input",function(){t[f]=e.value===""?"":Math.max(0,Number(e.value)||0);leaveExample();save();});});
   view.querySelectorAll("[data-jump]").forEach(function(b){b.addEventListener("click",function(){state.cur=+b.dataset.jump;render();focusHeading("#askH");});});
-  document.getElementById("prevT").addEventListener("click",function(){if(i===0)go(1);else{state.cur--;render();window.scrollTo({top:0});focusHeading("#askH");}});
-  var tr=document.getElementById("toResults");if(tr)tr.addEventListener("click",function(){go(3);});
+  document.getElementById("prevT").addEventListener("click",function(){if(i===0)go(2);else{state.cur--;render();window.scrollTo({top:0});focusHeading("#askH");}});
+  var tr=document.getElementById("toResults");if(tr)tr.addEventListener("click",function(){go(4);});
   bindSaveRow();
-  document.getElementById("nextT").addEventListener("click",function(){if(i===n-1)go(3);else{state.cur++;render();window.scrollTo({top:0});focusHeading("#askH");}});
+  document.getElementById("nextT").addEventListener("click",function(){if(i===n-1)go(4);else{state.cur++;render();window.scrollTo({top:0});focusHeading("#askH");}});
   function partial(){
     document.getElementById("lightsRow").innerHTML=lightsRow(t);
     document.getElementById("whyBox").innerHTML=whyList(t);
     // Write the note only when it changes: a live region re-reads a replaced node on every keystroke (a11y audit of PR #47).
     var af=document.getElementById("aiFlag"),fh=aiFlag(t);if(af&&af.innerHTML!==fh)af.innerHTML=fh;
+    var ps=document.getElementById("peopleSum");if(ps){var cr=t.depend==="Critical"&&!dev(t)&&!app(t),fs=["access","whyhave"].concat(cr?["supc","notice","others"]:[]);ps.textContent="People"+(cr?" and the supplier":"")+" (optional, "+fs.filter(function(f){return t[f];}).length+" of "+fs.length+" answered)";}
     var sm=document.getElementById("missionSum");if(sm)sm.textContent=ML()+" check (optional, "+["ai","rights","env","fits"].filter(function(f){return t[f];}).length+" of 4 answered)";
     var dot=view.querySelector('[data-jump="'+i+'"]');if(dot){dot.classList.toggle("done",essentialsDone(t));dot.innerHTML=pdotLabel(t);}stepCounts();
     save();
@@ -687,15 +721,33 @@ function renderResults(){
   var signMission=sGrouped?signs.filter(function(t){return signOnly(t)&&pendingMission(t);}):[];
   var pri=[];ORDER.forEach(function(o){by(o[0]).forEach(function(t){if(grouped&&adminOnly(t))return;if(signOnly(t))return;pri.push({t:t,c:o[1],w:ACT(o[2])});});});
   var signCard=sGrouped?'<li><span class="when now">'+esc(ACT(FIX))+'</span><div class="s15 stack"><h3>'+signs.length+' tools need two-step sign-in</h3><p class="small muted">'+esc(signs.map(function(t){return t.name;}).join(", "))+'.</p><p class="small">They hold personal data, and without two-step sign-in one stolen password is enough to get in. <b>'+esc(signinAdvice(signs))+(SOLE()?"":" Ask each tool's owner to do this.")+'</b></p>'+
-    signMission.map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+'</div></li>':"";
+    signMission.map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+
+    prioLine(["safe","people"])+metaHtml({who:SOLE()?"You":"Whoever looks after your tools day to day, with each tool's owner",when:"Start this week",look:"In four weeks: is it done?"},helpFor(null,"passwords and two-step sign-in"))+'</div></li>':"";
   var groupCard=grouped?'<li><span class="when '+(SOLE()?"year":"now")+'">'+(SOLE()?"Plan for it":FIX)+'</span><div class="s15 stack"><h3>'+(SOLE()?"You are the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s"):solo.length+" tools have only one admin")+'</h3><p class="small muted">'+esc(solo.map(function(t){return t.name;}).join(", "))+'.</p><p class="small"><b>'+(SOLE()?"For each one, write down the recovery codes and keep them somewhere a person you trust can reach if you cannot. Tell them where.":adminAdvice(solo)+" If that is not possible, write down the recovery codes and keep them with "+(BOARD()==="trustees"?"the chair":BOARD()==="team"?"someone else in your team":"the chair of the board")+".")+'</b></p>'+
-    cardMission.filter(function(t){return !signOnly(t);}).map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+'</div></li>':"";
+    cardMission.filter(function(t){return !signOnly(t);}).map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+
+    prioLine(["independence","safe"])+metaHtml(SOLE()?{who:"You",when:"This month",look:"In six months"}:{who:"Whoever looks after your tools day to day, with a second trusted person",when:"Start this week",look:"In four weeks: is it done?"})+'</div></li>':"";
   var anyNote=false;
+  var entries=[];
+  if(groupCard)entries.push({k:SOLE()?2:0,themes:["independence","safe"],html:groupCard});
+  if(signCard)entries.push({k:0,themes:["safe","people"],html:signCard});
   var items=pri.map(function(p){var w=why(p.t),r=[].concat(w.safety.filter(function(){return safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t));}),w.control.filter(function(x){return !(grouped&&!app(p.t)&&x==="Only one person can manage it.");}),w.exit.filter(function(){return exitL(p.t)==="Red";}),w.mission);
-    return '<li><span class="when '+p.c+'">'+esc(p.w)+'</span><div class="s15 stack"><h3>'+esc(p.t.name)+'</h3>'+(r.length?'<p class="small muted">'+esc(r.join(" "))+'</p>':"")+(function(n){if(!n)return "";anyNote=true;return '<p class="small muted srcnote">'+esc(n)+' <button type="button" class="btn ghost small" data-detail="'+esc(p.t.key)+'">Check it in step 2<span class="vh"> for '+esc(p.t.name)+'</span></button></p>';})(detailNote(p.t,r))+'<p class="small"><b>'+esc(nextStep(p.t,grouped,sGrouped))+(p.c!=="dec"&&pendingMission(p.t)?" "+(SOLE()?"Then decide whether you accept the "+ML()+" concern.":"Then take the "+ML()+" concern to your "+TR()+"."):"")+'</b></p>'+(p.t.next?'<p class="small">Your next step: '+esc(p.t.next)+' '+dueChip(p.t.due)+'</p>':"")+'</div></li>';}).join("");
-  h+='<section class="stack" aria-labelledby="prioH"><div class="s4 stack"><h2 id="prioH">What to do</h2><p class="muted">'+((pri.length||groupCard||signCard)?"Everything not listed here can stay as it is. Please review again in 12 months.":"Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool.")+'</p>'+
+    return '<li><span class="when '+p.c+'">'+esc(p.w)+'</span><div class="s15 stack"><h3>'+esc(p.t.name)+'</h3>'+(r.length?'<p class="small muted">'+esc(r.join(" "))+'</p>':"")+(function(n){if(!n)return "";anyNote=true;return '<p class="small muted srcnote">'+esc(n)+' <button type="button" class="btn ghost small" data-detail="'+esc(p.t.key)+'">Check it in step 2<span class="vh"> for '+esc(p.t.name)+'</span></button></p>';})(detailNote(p.t,r))+'<p class="small"><b>'+esc(nextStep(p.t,grouped,sGrouped))+(p.c!=="dec"&&pendingMission(p.t)?" "+(SOLE()?"Then decide whether you accept the "+ML()+" concern.":"Then take the "+ML()+" concern to your "+TR()+"."):"")+'</b></p>'+(p.t.next?'<p class="small">Your next step: '+esc(p.t.next)+' '+dueChip(p.t.due)+'</p>':"")+
+      prioLine(toolThemes(p.t))+(p.t.kind==="AI tool"&&pendingMission(p.t)?aiChoice():"")+metaHtml(cardMeta(p.c,p.t,p.c==="year"&&nextStep(p.t)==="Check whether you still need it, before it next renews."),p.c==="now"?helpFor(null,safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t))?(dev(p.t)?"devices":"passwords and two-step sign-in"):p.t.account==="Personal"&&personal(p.t)?"accounts":""):"")+'</div></li>';});
+  items.forEach(function(html,i){var p=pri[i];entries.push({k:p.c==="now"?0:p.c==="dec"?1:2,themes:toolThemes(p.t),html:html});});
+  var orgs=orgCards(done);orgs.forEach(function(c){entries.push({k:c.kind==="now"?0:2,themes:c.themes,html:orgCardHtml(c),org:1});});
+  // Priorities change the order within one kind of action only (Paul, 30 Nov 2026): never the kind, never what is shown.
+  entries.forEach(function(e,i){e.i=i;e.w=weightOf(e.themes);});
+  entries.sort(function(a,b){return a.k-b.k||b.w-a.w||a.i-b.i;});
+  // Two questions, never added together (mockup v7): the basics are the lights; what matters is the priorities.
+  var slow=prioOf("skills")==="High"||howAns("skills")==="Often";
+  h+='<section class="stack" aria-labelledby="basicsH"><div class="two"><div class="panel stack"><h2 id="basicsH" class="h3">Does '+(SOLE()?"my":"our")+' technology cover the basics?</h2><p class="small">'+esc(basicsLine(done))+'</p></div>'+
+    '<div class="panel stack"><h2 class="h3" id="supportH">Does it support what matters to '+(SOLE()?"me":"us")+'?</h2><ul class="small">'+supportLines(entries).map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+'</ul>'+
+    (paceText()?'<p class="small muted">'+(SOLE()?"My":"Our")+' approach to new technology: '+esc(paceText().charAt(0).toLowerCase()+paceText().slice(1))+'.</p>':"")+
+    '<p class="small muted">'+(SOLE()?"Your":"Your")+' priorities change the order of actions of the same kind. They do not change what we found or hide a serious problem, even one you gave a lower priority.</p></div></div></section>';
+  h+='<section class="stack" aria-labelledby="prioH"><div class="s4 stack"><h2 id="prioH">What to do</h2>'+(slow&&entries.length?'<p class="small">You said skills or time hold you back, so start each action with its first step, and do one at a time.</p>':"")+'<p class="muted">'+(entries.length?"Everything not listed here can stay as it is. Please review again in 12 months.":"Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool.")+'</p>'+
     (anyNote?'<p class="small muted" id="srcIntro">Some answers were filled in for you from the suppliers\' own pages, or are still blank. Where a step below rests on one, it says so, with a link to check it.</p>':"")+'</div>';
-  if(pri.length||groupCard||signCard)h+='<ol class="prio">'+groupCard+signCard+items+'</ol>';
+  if(entries.length)h+='<ol class="prio">'+entries.map(function(e){return e.html;}).join("")+'</ol>';
+  h+=forBoardHtml(done,fix,dec);
   // Register v2.3: tools that stay "Keep" but have one of the new ambers still get their step (audience walk, 30 Nov 2026).
   var worth=done.filter(function(t){return action(t)==="Keep"&&((t.signin==="Not offered"&&safety(t)==="Amber")||((t.recovery==="No"||t.recovery===DK)&&!dev(t)&&!app(t)&&t.signin==="Yes"));});
   var fine=done.filter(function(t){return action(t)==="Keep"&&worth.indexOf(t)<0;});
@@ -718,7 +770,7 @@ function renderResults(){
   if(dupGroups.length){h+='<section class="stack" aria-labelledby="dupH"><div class="s4 stack"><h2 id="dupH">Tools that may be doing a similar job</h2><p class="muted">Can any of these tools be retired?</p></div><ul class="dup">'+dupGroups.map(function(g){var c=g.tools.reduce(function(a,t){return a+(Number(t.cost)||0);},0);return '<li><b>'+esc(g.name.charAt(0).toUpperCase()+g.name.slice(1))+':</b> '+esc(g.tools.map(function(t){return t.name;}).join(", "))+(c?'. <span class="muted">Together: '+money(c)+' a year.</span>':"")+(g.name==="donations, payments and tickets"?' <span class="muted">(Offering donors a choice of how to pay is fine.)</span>':"")+'</li>';}).join("")+'</ul></section>';}
   // Where your data lives: a one-line summary here; the map is on step 4 (Paul, 29 Sep)
   var zc=function(f){return ts.filter(f).length;};
-  h+='<section class="stack" aria-labelledby="whereSumH"><div class="s17 row"><h2 id="whereSumH">Where your data lives</h2><button type="button" class="btn" id="toData">See it on the map</button></div><p class="muted">'+zc(function(t){return !onDevice(t)&&t.where===EU;})+' in the UK, EU or EEA, '+zc(function(t){return !onDevice(t)&&t.where===ELSE;})+' outside, '+zc(function(t){return !onDevice(t)&&(t.where===DK||!t.where);})+' not sure, and '+zc(onDevice)+' on your devices.</p></section>';
+  h+='<section class="stack" aria-labelledby="whereSumH"><div class="s17 row"><h2 id="whereSumH">Where your data lives</h2><button type="button" class="btn" id="toData">See it on the map below</button></div><p class="muted">'+zc(function(t){return !onDevice(t)&&t.where===EU;})+' in the UK, EU or EEA, '+zc(function(t){return !onDevice(t)&&t.where===ELSE;})+' outside, '+zc(function(t){return !onDevice(t)&&(t.where===DK||!t.where);})+' not sure, and '+zc(onDevice)+' on your devices.</p></section>';
 
   // Register table: four columns so it fits the page (Paul, 30 Sep: twelve were too many).
   // The five lights share one column; decision, next step and date stack in the last.
@@ -775,20 +827,22 @@ function renderResults(){
     '</tbody></table></div></section></details>';
 
   h+='</section>';
-  h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><span class="row"><button type="button" class="btn ghost" id="clearAll">Clear everything</button><button type="button" class="btn" id="printDecide">Print or save as PDF</button><button type="button" class="btn primary" id="to4">Next: your data</button></span></div>';
+  h+=whereSection();
+  h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><button type="button" class="btn ghost" id="toHow2">How this works</button><span class="row"><button type="button" class="btn ghost" id="clearAll">Clear everything</button><button type="button" class="btn" id="printDecide">Print or save as PDF</button></span></div>';
   view.innerHTML=h;
 
   bindLaw();
   var co=document.getElementById("copyOwners");if(co)co.addEventListener("click",function(){copy(ownersText());});
-  document.getElementById("to4").addEventListener("click",function(){go(4);});
-  document.getElementById("toData").addEventListener("click",function(){go(4);});
+  // The map is at the end of this step now (3.0): the button scrolls to it.
+  document.getElementById("toData").addEventListener("click",function(){var w=document.getElementById("whereH");if(w){w.setAttribute("tabindex","-1");w.focus({preventScroll:true});w.scrollIntoView({block:"start"});}});
+  document.getElementById("toHow2").addEventListener("click",showHow);
   document.getElementById("printDecide").addEventListener("click",function(){window.print();});
   view.querySelectorAll("details[data-fold]").forEach(function(d){d.addEventListener("toggle",function(){if(d.dataset.fold==="cards")state.foldCards=d.open;else state.foldCmp=d.open;save();});});
   document.getElementById("dlCsv").addEventListener("click",downloadCsv);
   document.getElementById("printIt").addEventListener("click",function(){window.print();});
   document.getElementById("saveFile").addEventListener("click",function(){saveToFile();document.getElementById("fileStatus").textContent="Saved. Look in your downloads folder.";});
   bindOpenFile(document.getElementById("openFile"),document.getElementById("fileStatus"));
-  var f=document.getElementById("finish");if(f)f.addEventListener("click",function(){state.cur=ts.findIndex(function(t){return !answered(t);});go(2);});
+  var f=document.getElementById("finish");if(f)f.addEventListener("click",function(){state.cur=ts.findIndex(function(t){return !answered(t);});go(3);});
   view.querySelectorAll("[data-dec]").forEach(function(s){s.addEventListener("change",function(){var t=ts.find(function(x){return x.key===s.dataset.dec;});t.decision=s.value;leaveExample();render();var e=document.getElementById(s.id);if(e)e.focus();var ds=document.getElementById("decStatus");if(ds&&(s.value==="Replace"||s.value==="Retire"||s.value==="Reduce dependency")&&cardFam(t))ds.textContent="Advice for "+t.name+" is under Thinking of changing a tool, below.";});});
   view.querySelectorAll("[data-next]").forEach(function(s){s.addEventListener("input",function(){var t=ts.find(function(x){return x.key===s.dataset.next;});t.next=s.value;leaveExample();save();});});
   view.querySelectorAll("[data-due]").forEach(function(s){s.addEventListener("change",function(){var t=ts.find(function(x){return x.key===s.dataset.due;});t.due=s.value;leaveExample();render();var e=document.getElementById(s.id);if(e)e.focus();});});
@@ -796,10 +850,10 @@ function renderResults(){
   cA.addEventListener("change",function(){state.cmpA=cA.value;state.cmpB="";render();document.getElementById("cmpA").focus();});
   cB.addEventListener("change",function(){state.cmpB=cB.value;render();document.getElementById("cmpB").focus();});
   view.querySelectorAll("[data-cmpb]").forEach(function(b){b.addEventListener("click",function(){state.cmpB=b.dataset.cmpb;render();var e=view.querySelector('[data-cmpb="'+b.dataset.cmpb+'"]');if(e)e.focus();});});
-  document.getElementById("back2").addEventListener("click",function(){go(2);});
+  document.getElementById("back2").addEventListener("click",function(){go(3);});
   // "Check it in step 2": that tool's questions, with More detail open and focused.
   view.querySelectorAll("[data-detail]").forEach(function(b){b.addEventListener("click",function(){var key=b.dataset.detail,i=ts.findIndex(function(x){return x.key===key;});if(i<0)return;
-    MORE_OPEN[key]=true;state.cur=i;go(2);var s=view.querySelector("details.moredetail>summary");if(s){s.focus({preventScroll:true});s.scrollIntoView({block:"center"});}});});
+    MORE_OPEN[key]=true;state.cur=i;go(3);var s=view.querySelector("details.moredetail>summary");if(s){s.focus({preventScroll:true});s.scrollIntoView({block:"center"});}});});
   document.getElementById("clearAll").addEventListener("click",openClear);
   document.getElementById("copyRows").addEventListener("click",function(){copy(tsv());});
   document.getElementById("copyBoard").addEventListener("click",function(){copy(board());});
@@ -837,7 +891,7 @@ function ownersText(){
 function whereSection(){
   var ts=state.tools,done=ts.filter(answered),h='';
   var zones=[["UK, EU or EEA","",function(t){return !onDevice(t)&&t.where===EU;}],["Outside the UK, EU or EEA","out",function(t){return !onDevice(t)&&t.where===ELSE;}],["Not sure","unk",function(t){return !onDevice(t)&&(t.where===DK||!t.where);}],["On your devices","dev",onDevice]];
-  h+='<section class="stack" aria-labelledby="whereH"><div class="s4 stack"><h2 id="whereH">Where your data lives</h2><p class="muted">Control is not about where a company is based. It is about whether you understand and manage the relationship.</p></div>'+overviewMap(done)+mapLegend()+'<p class="small muted">Tools with a heavy border hold sensitive data.</p><div class="strip">';
+  h+='<section class="stack" aria-labelledby="whereH"><div class="s4 stack"><h2 id="whereH">Where your data lives: the map</h2><p class="muted">Control is not about where a company is based. It is about whether you understand and manage the relationship.</p></div>'+overviewMap(done)+mapLegend()+'<p class="small muted">Tools with a heavy border hold sensitive data.</p><div class="strip">';
   zones.forEach(function(z){var here=ts.filter(z[2]);
     h+='<div class="zone '+z[1]+'"><h3>'+esc(z[0])+' <span class="muted small">('+here.length+')</span></h3><div class="tchips">'+(here.length?here.map(function(t){return '<span class="tchip'+(t.data==="Sensitive"?" sens":t.data==="Personal"?" pers":"")+'">'+esc(t.name)+(t.based===ELSE&&z[1]===""?' <span class="muted">(supplier elsewhere)</span>':"")+'</span>';}).join(""):'<span class="small muted">None</span>')+'</div></div>';});
   h+='</div></section>';
@@ -850,14 +904,7 @@ var OPEN_ANY='<input type="file" id="openAny" class="vh" accept=".json,applicati
 var SAVE_ROW='<div class="row small savebar"><button type="button" class="btn ghost" id="saveAny">Save to a file</button><span class="muted">to carry on later or on another computer.</span>'+OPEN_ANY+'<span id="saveAnyStatus" class="toast" role="status" aria-live="polite"></span></div>';
 var OPEN_ROW='<div class="row small savebar"><span class="muted">Saved your answers to a file before?</span>'+OPEN_ANY+'<span id="saveAnyStatus" class="toast" role="status" aria-live="polite"></span></div>';
 function bindSaveRow(){var b=document.getElementById("saveAny");if(b)b.addEventListener("click",function(){saveToFile();document.getElementById("saveAnyStatus").textContent="Saved. Look in your downloads folder.";});bindOpenFile(document.getElementById("openAny"),document.getElementById("saveAnyStatus"));}
-var DATA_END='<div class="navrow"><button type="button" class="btn" id="back3">Back to Decide</button><button type="button" class="btn" id="printData">Print or save as PDF</button></div>'+SAVE_ROW;
-function bindDataEnd(){bindSaveRow();document.getElementById("back3").addEventListener("click",function(){go(3);});document.getElementById("printData").addEventListener("click",function(){window.print();});bindLaw();}
-// Step 4 is the map only. "Follow one person" was removed (Paul, 30 Sep: it did not add much).
-// Journeys in saved files and in the example are kept as data, so nothing is lost on a round trip.
-function renderJourneys(){
-  view.innerHTML=whereSection()+DATA_END;
-  bindDataEnd();
-}
+// Step 4 (Your data) is now the end of step 3's screen (3.0). Journeys in saved files are kept as data.
 // The combination both pieces of research (20 Nov 2026) name as the danger: one AI tool that holds personal data,
 // reads outside content and can act without a person approving. A note, not a light (Paul, 30 Nov 2026).
 function aiRisk(t){return t.kind==="AI tool"&&personal(t)&&t.reads==="Yes"&&t.act==="Yes";}
@@ -872,11 +919,12 @@ var COMPANY={"microsoft-365":"Microsoft","microsoft-copilot":"Microsoft","micros
   "adobe-creative-cloud":"Adobe","adobe-express":"Adobe","paypal":"PayPal","zettle":"PayPal",
   "sage-accounting":"Sage","sage-payroll":"Sage","proton":"Proton","proton-pass":"Proton","zoom":"Zoom","zoom-ai-companion":"Zoom"};
 function companyOf(t){var l=t.lib&&BYID[t.lib];if(!l||l.k==="Devices"||l.k==="App on our computers")return "";return COMPANY[l.id]||l.id;}
-// Columns in the same order as the register spreadsheet (A to AF)
+// Columns in the same order as the register spreadsheet v2.4 (A to AQ)
+function critTool(t){return t.depend==="Critical"&&!dev(t)&&!app(t);}
 function registerRows(){
-  var H=["Tool","Suggested action","SAFETY","CONTROL","EXIT","VALUE (you judge)","MISSION","Job it does","Kind","Owner (a named role)","Account","Admins","Someone else can get in if the code is lost","Users","Cost per year ("+(state.ccy||"GBP")+")","Staff hours per month","How much we depend on it","Data held","Renewal or notice date","Sign-in protected","Where data is kept","Supplier based in","Open source","Data protection terms in place","Full export in standard format","Own copy, restore tested","Our data trains AI?","Human rights concerns","Environmental concerns","Fits our mission and values","Trade-off approved by","Your decision","Next step","Next renewal date","Next step by","Reads content from outside","Acts without a person approving","Own copy of what we put in"];
+  var H=["Tool","Suggested action","SAFETY","CONTROL","EXIT","VALUE (you judge)","MISSION","Job it does","Kind","Owner (a named role)","Account","Admins","Someone else can get in if the code is lost","Users","Cost per year ("+(state.ccy||"GBP")+")","Staff hours per month","How much we depend on it","Data held","Renewal or notice date","Sign-in protected","Where data is kept","Supplier based in","Open source","Data protection terms in place","Full export in standard format","Own copy, restore tested","Our data trains AI?","Human rights concerns","Environmental concerns","Fits our mission and values","Trade-off approved by","Your decision","Next step","Next renewal date","Next step by","Reads content from outside","Acts without a person approving","Own copy of what we put in","Can everyone who needs it use it","Why we have it","Critical tools: we know who to contact at the supplier","Critical tools: they tell us before changes","Critical tools: we know who else handles our information for them"];
   var KEEPW={Tested:"Tested in another tool",Kept:"Copy kept",No:"No copy",Nothing:"Nothing put in","Don't know":"Don't know"};
-  var rows=state.tools.map(function(t){var a=action(t);return [t.name,a==="Keep"||a===FIX?a:ACT(a),safety(t),control(t),exitL(t),t.value,mission(t),t.job,t.kind,t.owner,t.account,t.admins,dev(t)||app(t)?"":t.recovery,t.users,t.cost,t.hours,t.depend,t.data,t.renewal,t.signin,t.where,t.based,dev(t)?"":t.open,t.terms,t.exp,t.copy,t.ai,t.rights,t.env,t.fits,t.approved,t.decision,t.next,t.renewalDate,t.due,t.kind==="AI tool"?t.reads:"",t.kind==="AI tool"?t.act:"",t.kind==="AI tool"?(KEEPW[t.keep]||""):""]
+  var rows=state.tools.map(function(t){var a=action(t);return [t.name,a==="Keep"||a===FIX?a:ACT(a),safety(t),control(t),exitL(t),t.value,mission(t),t.job,t.kind,t.owner,t.account,t.admins,dev(t)||app(t)?"":t.recovery,t.users,t.cost,t.hours,t.depend,t.data,t.renewal,t.signin,t.where,t.based,dev(t)?"":t.open,t.terms,t.exp,t.copy,t.ai,t.rights,t.env,t.fits,t.approved,t.decision,t.next,t.renewalDate,t.due,t.kind==="AI tool"?t.reads:"",t.kind==="AI tool"?t.act:"",t.kind==="AI tool"?(KEEPW[t.keep]||""):"",dev(t)?"":t.access,t.whyhave,critTool(t)?t.supc:"",critTool(t)?t.notice:"",critTool(t)?t.others:""]
     .map(function(v){return String(v==null?"":v).replace(/[\t\n\r]/g," ");});});
   return [H].concat(rows);
 }
@@ -891,6 +939,13 @@ function board(){
   // A sole trader's summary is written as "I" throughout; everyone else's as "we" (28 Oct 2026).
   var me=SOLE(),my=function(s){return me?s.replace(/\byour\b/g,"my").replace(/\byou (hold|still|can|accept|need)\b/g,"I $1").replace(/\bcheck you can\b/g,"check I can"):s;};
   var L=[(me?"Technology check: summary":"Technology check: summary for our "+TR())+", "+today,""];
+  // What matters to us (3.0): said first, so the reader knows what was weighed. It changes no count below.
+  var hi=highThemes(),lo=THEMES.filter(function(x){return prioOf(x[0])==="Lower";});
+  if(hi.length||lo.length||paceText()){
+    if(hi.length)L.push((me?"My":"Our")+" priorities: "+hi.map(themeName).join("; ")+". "+SAFE_NAME+" is always checked.");
+    if(lo.length)L.push("Lower priority for now: "+themeName(lo[0][0])+".");
+    if(paceText())L.push((me?"My":"Our")+" approach to new technology: "+paceText().charAt(0).toLowerCase()+paceText().slice(1)+".");
+    L.push("");}
   var open=state.tools.length-d.length;
   L.push(me?"1. What I depend on":"1. What we depend on");
   L.push((me?"I use ":"We use ")+state.tools.length+" tools"+(ai?", including "+ai+" AI tool"+(ai===1?"":"s"):"")+". "+crit+" are critical and "+pers+" hold personal or sensitive data."+(cost>0?" Listed licence costs: "+money(cost)+" a year.":""));
@@ -942,11 +997,13 @@ function board(){
   if(me&&solo.length)L.push("Plan for it (1):","- Recovery codes: I am the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s")+" ("+solo.map(function(t){return t.name;}).join(", ")+"). Write down the recovery codes and tell someone I trust where they are.");
   L.push("");
   L.push(me?"3. What I need to decide":"3. What we need you to decide");
-  L.push(DECS()+" ("+dec.length+"):");dec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));});if(!dec.length)L.push("- None");
+  L.push(DECS()+" ("+dec.length+"):");dec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));if(t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});if(!dec.length)L.push("- None");
   // A Mission concern on a tool that also needs a fix is still a decision for the board (review, 30 Sep).
   var alsoDec=fix.filter(pendingMission);
-  if(alsoDec.length){L.push("Also to decide, once the fix is done ("+alsoDec.length+"):");alsoDec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));});}
+  if(alsoDec.length){L.push("Also to decide, once the fix is done ("+alsoDec.length+"):");alsoDec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));if(t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});}
   L.push("");L.push((me?"4. What I will look at this year (":"4. What we will look at this year (")+year.length+")");year.forEach(function(t){L.push("- "+t.name+": "+my(nextStep(t)));});if(!year.length)L.push("- None");
+  // Organisation cards (How we work, costs, access, suppliers): their own lines, never in the counts above.
+  var oc=orgCards(d);if(oc.length){L.push("");L.push(me?"Also on my list:":"Also on our list:");oc.forEach(function(c){L.push("- "+c.title+(c.list?" ("+c.list.map(function(t){return oneLine(t.name);}).join(", ")+")":"")+": "+c.steps[0]);});}
   var cu=comingUp();if(cu.length){L.push("");L.push("Coming up in the next 90 days:");cu.forEach(function(i){L.push("- "+fmtDate(i.d)+": "+i.tool+", "+i.what+(i.who?" ("+i.who+")":""));});}
   L.push("");L.push(me?"Everything else stays as it is. I review the register once a year, and whenever I start using a new tool.":"Everything else stays as it is. We review the register once a year, and whenever someone starts using a new tool.");
   return L.join("\n");
@@ -958,19 +1015,19 @@ function copy(text){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){area.hidden=true;msg.textContent="Copied. Paste it where you need it.";},fallback);}
   else fallback();
 }
-var STEP_NAMES=["List your tools","Answer the questions","Decide","Your data"];
-function stepTitle(){document.title=state.step?"Step "+state.step+" of 4, "+STEP_NAMES[state.step-1]+": Technology Check":"Technology Check by Jura Labs: stay in command of your technology";}
+var STEP_NAMES=["What matters to us","Look at our technology","What to do next"];
+function stepTitle(){document.title=HOWV?"How this works: Technology Check":state.step?"Step "+NAVOF[state.step]+" of 3, "+STEP_NAMES[NAVOF[state.step]-1]+": Technology Check":"Technology Check by Jura Labs: stay in command of your technology";}
 // On a step change, move focus to the new step's first heading, so keyboard and
 // screen-reader users start at the top of the new content (WCAG 2.4.3).
 function focusHeading(sel){var h=document.querySelector(sel||"#view > .banner, #view h2");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}}
-function go(n){state.step=n;render();window.scrollTo({top:0});focusHeading();}
+function go(n){HOWV=false;state.step=n;render();window.scrollTo({top:0});focusHeading();}
 // Keep focused fields clear of the sticky step bar (WCAG 2.2, 2.4.11). A bar taller than a fifth of
 // the screen (large text on a phone) scrolls with the page instead, and then needs no padding (2 Nov 2026).
 // Above phone width the four steps are one row where they fit, otherwise two rows of two, never
 // three and one (a11y audit of PR #35). "half" is set only after measuring the row without it.
 function stepRows(nav){nav.classList.remove("half","full");if(!matchMedia("(min-width:561px)").matches)return;
   function rows(){var t={};[].forEach.call(nav.querySelectorAll("li"),function(l){t[l.offsetTop]=1;});return Object.keys(t).length;}
-  if(rows()===1)return;nav.classList.add("half");if(rows()!==2)nav.classList.replace("half","full");}
+  if(rows()===1)return;nav.classList.add("full");}
 function padForSteps(){var nav=document.querySelector("nav.steps");if(!nav)return;stepRows(nav);var h=nav.offsetHeight;nav.classList.toggle("tall",h>innerHeight/5);
   document.documentElement.style.scrollPaddingTop=getComputedStyle(nav).position==="sticky"?(h+8)+"px":"";}
 window.addEventListener("resize",padForSteps);
@@ -979,12 +1036,13 @@ if(window.ResizeObserver&&document.querySelector("nav.steps"))new ResizeObserver
 
 document.querySelectorAll("nav.steps [data-step]").forEach(function(b){b.addEventListener("click",function(){go(+b.dataset.step);});});
 document.getElementById("startOwn").addEventListener("click",function(){var own=ownSaved();if(own){state=own;go(own.step>0?own.step:1);}else{state=blank();state.mode="own";go(1);}});
+document.getElementById("footHow").addEventListener("click",showHow);
 document.getElementById("exStart").addEventListener("click",function(){document.getElementById("exampleEdit").hidden=true;document.getElementById("startOwn").click();});
 document.getElementById("exKeep").addEventListener("click",function(){document.getElementById("exampleEdit").hidden=true;if(exReturn&&document.getElementById(exReturn))document.getElementById(exReturn).focus();});
 document.getElementById("exampleEdit").addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();document.getElementById("exKeep").click();}});
 // The example is read-only. Changes are stopped in the capture phase, before any handler
 // runs; looking around (steps, folds, compare, the map's law toggle, search) still works.
-var EX_EDIT='input,select,textarea,[data-lib],[data-remove],#addTool';
+var EX_EDIT='input,select,textarea,[data-lib],[data-remove],#addTool,[data-prio]';
 var EX_OK='#findTool,#newName,#newJob,#cmpA,#cmpB,[data-law],[name="org"],[name="loc"],#ccy,#home,[type="file"]';
 var exReturn="";
 function exTarget(el){if(state.mode!=="example"||!el||!el.closest)return null;var c=el.closest(EX_EDIT);return c&&!c.matches(EX_OK)&&view.contains(c)?c:null;}
@@ -1020,7 +1078,7 @@ document.getElementById("clearYes").addEventListener("click",function(){document
 // not save while doing so, or the two tabs could keep resetting each other.
 // "The same list" means the same tools and the same kind of organisation, place and currency, so a
 // clear is noticed even when the list has no tools yet (privacy check, PR #35).
-function listKeys(s){return s&&s.mode!=="example"&&s.tools?[s.org,s.loc,s.home,s.ccy].join("|")+"\n"+s.tools.map(function(t){return t.key;}).sort().join("\n"):"";}
+function listKeys(s){return s&&s.mode!=="example"&&s.tools?[s.org,s.loc,s.home,s.ccy].join("|")+"\n"+JSON.stringify([s.prio||{},s.pace||"",s.how||{}])+"\n"+s.tools.map(function(t){return t.key;}).sort().join("\n"):"";}
 window.addEventListener("storage",function(e){
   if(e.storageArea!==localStorage||(e.key!==KEY&&e.key!==null))return;adoptSaved();});
 // A page brought back with the Back button may have missed the storage event while it was away.

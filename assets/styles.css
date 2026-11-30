@@ -64,7 +64,8 @@ nav.steps .n{font:600 .8rem var(--f-data);width:1.6rem;height:1.6rem;border-radi
 nav.steps [aria-current="step"] .n{background:var(--accent);color:var(--accent-ink)}
 nav.steps .lbl{font-weight:600;font-size:.92rem;line-height:1.2}
 nav.steps .sub{display:block;font-weight:400;font-size:.76rem;color:var(--muted)}
-@media (max-width:560px){nav.steps .sub{display:none}}
+/* On phones the subtitle is hidden from view but kept in the button's name, so the short label ("Tools") is part of it (WCAG 2.5.3, a11y audit of 3.0). */
+@media (max-width:560px){nav.steps .sub{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}}
 
 .banner{border:1px dashed var(--accent);border-radius:10px;padding:.7rem .9rem;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1.1rem}
@@ -129,9 +130,9 @@ details.facts summary{cursor:pointer;font-weight:600}
 .tile.warn{border-color:var(--warn)}
 .prio{list-style:none;margin:0;padding:0;display:grid;gap:.55rem}
 /* The label sits beside the advice where both fit and above it where they do not (#34). */
-.prio li{display:flex;flex-wrap:wrap;gap:.7rem;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.7rem .85rem}
-.prio li>*{flex:1 1 10em;min-width:0;overflow-wrap:break-word}
-.prio li>.when{flex:none;max-width:100%}
+.prio>li{display:flex;flex-wrap:wrap;gap:.7rem;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.7rem .85rem}
+.prio>li>*{flex:1 1 10em;min-width:0;overflow-wrap:break-word}
+.prio>li>.when{flex:none;max-width:100%}
 .prio .when{font:600 .72rem/1.3 var(--f-body);letter-spacing:.06em;text-transform:uppercase;padding:.25rem .45rem;border-radius:6px;white-space:normal;overflow-wrap:break-word}
 .when.now{background:var(--bad-bg);color:var(--bad)}
 .when.year{background:var(--warn-bg);color:var(--warn)}
@@ -220,7 +221,7 @@ footer a{color:inherit}
 .s6{max-width:420px}
 .s7{gap:.5rem;border-top:1px solid var(--line);padding-top:1rem}
 .s8{align-self:end}
-.s9{cursor:default}
+.s9{cursor:default;flex-wrap:wrap;max-width:100%;overflow-wrap:anywhere;border-radius:14px}
 .s10{min-height:28px;padding:.1rem .4rem}
 .s11{margin-top:.8rem;gap:1rem}
 .s12{text-transform:none;letter-spacing:0}
@@ -375,3 +376,29 @@ nav.steps .short{display:none}
 ::placeholder{color:var(--muted);opacity:1}
 /* m4: checkboxes big enough to hit (2.5.8). */
 input[type=checkbox]{width:1.25rem;height:1.25rem;margin:0;accent-color:var(--accent)}
+
+/* 3.0: What matters to us (mockup v7), the two questions, card details and How this works. */
+.psafe{display:grid;gap:.2rem;border-left:5px solid var(--good);background:var(--good-bg);border-radius:8px;padding:.6rem .8rem}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:.45rem}
+.plist .p{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;border:1px solid var(--line);border-radius:10px;padding:.55rem .75rem;background:var(--surface)}
+.plist .p[data-t="High"]{border-color:var(--accent);border-width:2px}
+.plist .p[data-t="Lower"]{border-style:dashed}
+.plist .pname{flex:1 1 14em;font-weight:600;min-width:0;overflow-wrap:break-word}
+.plist .pval{font-size:.86rem;color:var(--muted)}
+.plist .ctl{display:flex;flex-wrap:wrap;gap:.4rem}
+.btn.small{min-height:36px;padding:.3rem .7rem;font-size:.88rem}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.two{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
+.h3{font-size:1.02rem}
+.two ul{margin:0;padding-left:1.1rem}
+dl.meta{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;margin:0}
+dl.meta div{min-width:0}
+dl.meta dt{display:inline;font-weight:600}
+dl.meta dd{display:inline;margin:0}
+.whyprio{color:var(--heading)}
+.whyprio.low{color:var(--muted)}
+ol.steps{margin:0;padding-left:1.2rem}
+.aichoice ol{margin:0;padding-left:1.2rem}
+.forboard{border-left:5px solid var(--accent)}
+.linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;min-height:24px}
+.two>.panel{align-content:start}

@@ -1,0 +1,288 @@
+// Technology Check 3.0 (Paul, 30 Nov 2026; brain products/technology-check-v3-plan.md): What matters to us,
+// How we work, the new per-tool questions, organisation cards, How this works, and the rule that priorities
+// never change a light, a suggested action, a count, or what is shown.
+const { test, expect } = require("@playwright/test");
+const { fresh } = require("./helpers");
+
+async function own(page, org, tools, extra) {
+  await fresh(page);
+  await page.evaluate(([org, tools, extra]) => {
+    state = blank(); state.mode = "own"; state.org = org; state.loc = "UK"; state.home = "GB"; state.ccy = "GBP";
+    state.tools = tools.map((x) => Object.assign(x.lib ? fromLib(BYID[x.lib]) : fromLib(x.custom), x.a || {}));
+    Object.assign(state, extra || {});
+    state.cur = 0; render();
+  }, [org, tools, extra]);
+}
+const OK = { owner: "Office manager", account: "Organisation", admins: "Two or more", data: "Personal", signin: "Yes", recovery: "Yes", depend: "Important", terms: "Yes", where: "UK, EU or EEA", copy: "Yes", exp: "Yes", value: "Green" };
+
+test("priorities never change a light, an action, a tile, or which cards show (every combination, the example)", async ({ page }) => {
+  await fresh(page);
+  const r = await page.evaluate(() => {
+    state = example(); state.mode = "own"; state.step = 4;
+    const ids = THEMES.map((x) => x[0]);
+    function snap() {
+      render();
+      const lights = state.tools.map((t) => [action(t), safety(t), control(t), exitL(t), t.value, mission(t)].join("|")).join(";");
+      const tiles = [...document.querySelectorAll(".tile .num")].map((n) => n.textContent).join(",");
+      const cards = [...document.querySelectorAll("ol.prio > li")].map((l) => l.querySelector("h3").textContent).sort().join(";");
+      const kinds = [...document.querySelectorAll("ol.prio > li .when")].map((w) => w.textContent);
+      return { lights, tiles, cards, kinds };
+    }
+    state.prio = {}; state.pace = "";
+    const base = snap(), bad = [];
+    const levels = ["Important", "High", "Lower"];
+    // 3^6 = 729 settings; the limits (three High, one Lower) are a screen rule, so all are tried here.
+    for (let n = 0; n < 729; n++) {
+      let k = n; state.prio = {};
+      ids.forEach((id) => { const v = levels[k % 3]; k = Math.floor(k / 3); if (v !== "Important") state.prio[id] = v; });
+      state.pace = ["", "wait", "careful", "quick"][n % 4];
+      const s = snap();
+      if (s.lights !== base.lights || s.tiles !== base.tiles || s.cards !== base.cards) bad.push(n);
+      // Kinds stay in order: every Fix before every decision before every This year.
+      const order = s.kinds.map((w) => /now/i.test(w) ? 0 : /decision/i.test(w) ? 1 : 2);
+      if (order.some((v, i) => i && v < order[i - 1])) bad.push("order " + n);
+    }
+    return { bad, cards: base.cards.split(";").length };
+  });
+  expect(r.bad).toEqual([]);
+  expect(r.cards).toBeGreaterThan(3);
+});
+
+test("a High priority moves its cards up within the same kind, and says so", async ({ page }) => {
+  // Mailchimp: one admin (Staying in control). Zoom: no two-step sign-in (information safe). Both Fix.
+  await own(page, "nonprofit", [
+    { lib: "zoom", a: Object.assign({}, OK, { signin: "No" }) },
+    { lib: "mailchimp", a: Object.assign({}, OK, { admins: "One person", data: "Internal" }) },
+  ]);
+  await page.evaluate(() => go(4));
+  const titles = () => page.$$eval("ol.prio > li h3", (h) => h.map((x) => x.textContent));
+  expect(await titles()).toEqual(["Zoom", "Mailchimp"]);
+  await page.evaluate(() => { state.prio = { independence: "High" }; render(); });
+  expect(await titles()).toEqual(["Mailchimp", "Zoom"]);
+  await expect(page.locator("ol.prio > li", { hasText: "Mailchimp" })).toContainText("Linked to your priority: Staying in control of our technology.");
+});
+
+test("What matters to us: up to three high priorities and one lower, safety fixed, said aloud", async ({ page }) => {
+  await fresh(page);
+  await page.click("#startNew");
+  await page.waitForFunction(() => state.step === 1);
+  await expect(page.getByRole("heading", { name: "What matters to us?" })).toBeVisible();
+  await expect(page.locator(".psafe")).toContainText("It cannot be set to a lower priority.");
+  for (const n of ["Keeping costs manageable", "Exploring new technology", "Supporting our purpose and values"]) await page.getByRole("button", { name: `High priority: ${n}` }).click();
+  await expect(page.getByRole("button", { name: "High priority: Our team's skills and confidence" })).toBeDisabled();
+  await expect(page.locator("#pcount")).toContainText("3 of 3 high priorities chosen.");
+  await page.getByRole("button", { name: "Lower priority for now: The people affected by our technology" }).click();
+  await expect(page.getByRole("button", { name: "Lower priority for now: Staying in control of our technology" })).toBeDisabled();
+  await expect(page.locator("#pstatus")).toContainText("lower priority for now");
+  expect(await page.evaluate(() => state.prio)).toEqual({ money: "High", newthings: "High", purpose: "High", people: "Lower" });
+  await page.getByRole("button", { name: "Set back to important: Keeping costs manageable" }).click();
+  expect(await page.evaluate(() => state.prio.money)).toBeUndefined();
+  await page.getByLabel("We test new tools carefully before bringing them in").check();
+  await page.getByRole("group", { name: "Have you agreed rules for accounts, AI and new tools?" }).getByLabel("No").check();
+  expect(await page.evaluate(() => [state.pace, state.how.rule])).toEqual(["careful", "No"]);
+  await page.click("#toPick");
+  await page.waitForFunction(() => state.step === 2);
+  await expect(page.locator("#nav2")).toHaveAttribute("aria-current", "step");
+});
+
+test("How we work answers add one organisation card and summary lines, and no tool's action", async ({ page }) => {
+  await own(page, "nonprofit", [{ lib: "mailchimp", a: OK }], { how: { call: "Not sure", rule: "Yes", written: "No" } });
+  const before = await page.evaluate(() => state.tools.map(action));
+  await page.evaluate(() => go(4));
+  const card = page.locator('ol.prio > li[data-card="how"]');
+  await expect(card).toContainText("Agree how we work");
+  await expect(card).toContainText("who to call if an account is taken over");
+  await expect(card).toContainText("write one page");
+  await expect(card).not.toContainText("agree three short rules");
+  await expect(card).toContainText("tell the ICO");
+  expect(await page.evaluate(() => state.tools.map(action))).toEqual(before);
+  expect(await page.locator(".tile.alert .num").count()).toBe(0);
+  const b = await page.evaluate(() => board());
+  expect(b).toContain("Also on our list:\n- Agree how we work: This week:");
+  expect(b).toContain("2. What we are fixing now (0)");
+});
+
+test("the new per-tool questions: access and why for every tool, the supplier three only for critical tools", async ({ page }) => {
+  await own(page, "nonprofit", [{ lib: "mailchimp", a: OK }, { lib: "xero", a: Object.assign({}, OK, { depend: "Critical" }) }, { lib: "win11", a: OK }]);
+  await page.evaluate(() => go(3));
+  await page.locator("#peopleFold > summary").click();
+  await expect(page.getByRole("group", { name: "Can everyone who needs it use it?" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Why do we have it?" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Do you know who to contact at the supplier?" })).toHaveCount(0);
+  await page.getByRole("group", { name: "Can everyone who needs it use it?" }).getByLabel("Some people cannot").check();
+  await page.evaluate(() => { state.cur = 1; render(); });
+  await page.locator("#peopleFold > summary").click();
+  await expect(page.getByRole("group", { name: "Do you know who to contact at the supplier?" })).toBeVisible();
+  await page.getByRole("group", { name: "Do you know who else handles your information for them?" }).getByLabel("Not sure").check();
+  await page.evaluate(() => { state.cur = 2; render(); });
+  await expect(page.getByRole("group", { name: "Can everyone who needs it use it?" })).toHaveCount(0);
+  await page.evaluate(() => go(4));
+  await expect(page.locator('li[data-card="access"]')).toContainText("Mailchimp.");
+  await expect(page.locator('li[data-card="suppliers"]')).toContainText("Xero.");
+  const rows = await page.evaluate(() => registerRows());
+  expect(rows[0].length).toBe(43);
+  expect(rows[0].slice(38)).toEqual(["Can everyone who needs it use it", "Why we have it", "Critical tools: we know who to contact at the supplier", "Critical tools: they tell us before changes", "Critical tools: we know who else handles our information for them"]);
+  expect(rows[1].slice(38)).toEqual(["Some people cannot", "", "", "", ""]);
+  expect(rows[2].slice(38)).toEqual(["", "", "", "", "Not sure"]);
+});
+
+test("the AI decision sets out three options, worded by the approach to new technology", async ({ page }) => {
+  await own(page, "nonprofit", [{ lib: "chatgpt", a: Object.assign({}, OK, { ai: "Yes" }) }], { pace: "wait" });
+  await page.evaluate(() => go(4));
+  const c = page.locator("ol.prio > li", { hasText: "ChatGPT" });
+  await expect(c.locator(".aichoice")).toContainText("The choice for the trustees");
+  await expect(c.locator(".aichoice li")).toHaveCount(3);
+  await expect(c).toContainText("You said you would rather wait until others have tried new tools. Option 1 or 2 fits that.");
+  await expect(c).toContainText("Who: The trustees, with whoever runs the charity day to day");
+  await expect(c).toContainText("When: At the next trustees' meeting");
+});
+
+test("a sole trader's step 1, cards and summary are in their own words", async ({ page }) => {
+  await own(page, "sole", [{ lib: "mailchimp", a: Object.assign({}, OK, { owner: "Me", admins: "Only me", signin: "No" }) }], { prio: { skills: "High" }, how: { rule: "No" } });
+  await page.evaluate(() => go(1));
+  await expect(page.getByRole("heading", { name: "What matters to me?" })).toBeVisible();
+  await expect(page.locator("#pn-skills")).toHaveText("My skills and confidence");
+  await expect(page.locator("#pn-purpose")).toHaveText("Supporting my purpose and values");
+  // The organisation-type hint names "trustees" as an example of what changes; the new sections never do.
+  for (const sel of ["#mattersH", "#howH"]) await expect(page.locator(sel).locator("xpath=ancestor::section[1]")).not.toContainText(/trustee|board/);
+  await page.evaluate(() => go(4));
+  await expect(page.locator("ol.prio")).toContainText("Who: You");
+  await expect(page.locator(".forboard")).toHaveCount(0);
+  await expect(page.locator('li[data-card="how"]')).toContainText("Agree how I work");
+  const b = await page.evaluate(() => board());
+  expect(b).toContain("My priorities: My skills and confidence.");
+  expect(b).toContain("Also on my list:");
+});
+
+test("the trustees' box: the decisions, why we have our tools, and the next check", async ({ page }) => {
+  await own(page, "nonprofit", [{ lib: "chatgpt", a: Object.assign({}, OK, { ai: "Yes", whyhave: "We chose it" }) }, { lib: "canva", a: Object.assign({}, OK, { whyhave: "It came free or discounted" }) }], { how: { rule: "No" } });
+  await page.evaluate(() => go(4));
+  const box = page.locator(".forboard");
+  await expect(box.getByRole("heading", { name: "For the trustees" })).toBeVisible();
+  await expect(box).toContainText("1 decision: ChatGPT (the options for AI are on its card).");
+  expect(await page.evaluate(() => board())).toContain("  Option 1: No AI for our work for now. No cost.");
+  await expect(box).toContainText("There are no agreed rules yet for accounts, AI and new tools.");
+  await expect(box).toContainText("Why we have our tools: 1 we chose; 1 came free or discounted.");
+  await expect(box).toContainText("Next check: in six months.");
+});
+
+test("priorities, approach and How we work are saved, opened and checked; an old v6 file still opens", async ({ page }) => {
+  await own(page, "nonprofit", [{ lib: "mailchimp", a: OK }], { prio: { money: "High", people: "Lower" }, pace: "quick", how: { call: "Yes" } });
+  const r = await page.evaluate(() => {
+    const good = stateFromFile(JSON.stringify({ app: FILE_APP, saved: "", state }));
+    const bad = JSON.parse(JSON.stringify(state)); bad.prio = { money: "<b>x</b>", other: "High", people: "High" }; bad.pace = "sometimes"; bad.how = { call: "Maybe", rule: "No" };
+    const odd = stateFromFile(JSON.stringify({ app: FILE_APP, saved: "", state: bad }));
+    const v6 = JSON.parse(JSON.stringify(state)); v6.v = 6; delete v6.prio; delete v6.pace; delete v6.how; v6.step = 2;
+    const old = stateFromFile(JSON.stringify({ app: FILE_APP, saved: "", state: v6 }));
+    return [good.prio, good.pace, good.how, odd.prio, odd.pace, odd.how, old.v, old.step, old.prio];
+  });
+  expect(r).toEqual([{ money: "High", people: "Lower" }, "quick", { call: "Yes" }, { people: "High" }, "", { rule: "No" }, 7, 4, {}]);
+});
+
+test("a list kept in this browser by 2.3 opens on the matching 3.0 step", async ({ page }) => {
+  await fresh(page);
+  const step = await page.evaluate(() => {
+    const s = example(); s.mode = "own"; s.v = 6; s.step = 2; delete s.prio; delete s.pace; delete s.how;
+    localStorage.setItem(KEY, JSON.stringify(s));
+    const l = load(); return [l.v, l.step, JSON.stringify(l.prio)];
+  });
+  expect(step).toEqual([7, 3, "{}"]);
+});
+
+test("How this works: reached from step 1, the results and the footer, with only checked figures", async ({ page }) => {
+  await fresh(page);
+  await page.click("#footHow");
+  await expect(page.getByRole("heading", { name: "How this works" })).toBeFocused();
+  await expect(page).toHaveTitle("How this works: Technology Check");
+  const text = await page.locator("#view").innerText();
+  expect(text).not.toMatch(/still to be checked|Kuller|ICO\)/);
+  expect(text).toContain("63% of small charities (income up to £1 million) said squeezed finances were a significant barrier");
+  expect(text).toContain("38% of UK charities, of all sizes, had any two-factor authentication");
+  const links = await page.$$eval("#view a", (a) => a.map((x) => [x.getAttribute("href"), x.getAttribute("rel")]));
+  expect(links.length).toBeGreaterThan(8);
+  for (const [, rel] of links) expect(rel).toContain("noopener");
+  expect(links.map((l) => l[0]).join(" ")).not.toContain("Charity-Guide-v3.pdf");
+  await page.click("#hwBack");
+  await page.evaluate(() => { state = example(); go(4); });
+  await page.click("#toHow2");
+  await expect(page.locator("#hwH")).toBeVisible();
+});
+
+test("the map is at the end of What to do next, and See it on the map goes there", async ({ page }) => {
+  await fresh(page);
+  await page.click("#seeExample");
+  await page.waitForFunction(() => state.step === 4);
+  await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "step");
+  await page.click("#toData");
+  await expect(page.locator("#whereH")).toBeFocused();
+  await expect(page.locator("svg.map")).toBeVisible();
+});
+
+// axe on the new 3.0 screens (a11y audit, 30 Nov 2026): What matters with priorities set, the People and the
+// supplier fold open on a critical tool, and How this works; light and dark (data-theme), phone and laptop.
+const AxeBuilder = require("@axe-core/playwright").default;
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+for (const theme of ["light", "dark"]) {
+  for (const width of [1280, 320]) {
+    test(`axe: 3.0 screens, ${theme}, ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.addInitScript((t) => { try { localStorage.setItem("stackcheck.theme", t); } catch (e) {} }, theme);
+      await own(page, "nonprofit", [{ lib: "xero", a: Object.assign({}, OK, { depend: "Critical", access: "Not sure" }) }], { prio: { money: "High", skills: "High", people: "High", purpose: "Lower" }, pace: "careful", how: { call: "Not sure" } });
+      const screens = [() => go(1), () => { go(3); document.querySelector("#peopleFold").open = true; }, () => go(4), () => showHow()];
+      for (const s of screens) {
+        await page.evaluate(s);
+        const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+        expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id + " " + v.nodes[0].target.join(" "))).toEqual([]);
+      }
+    });
+  }
+}
+
+test("the example cannot be changed on What matters either", async ({ page }) => {
+  await fresh(page);
+  await page.click("#seeExample");
+  await page.evaluate(() => go(1));
+  await page.getByRole("button", { name: "High priority: Keeping costs manageable" }).click();
+  await expect(page.locator("#exampleEdit")).toBeVisible();
+  expect(await page.evaluate(() => state.prio)).toEqual({ independence: "High", people: "High" });
+});
+
+test("voice control: each priority button's name starts with its visible words", async ({ page }) => {
+  await own(page, "nonprofit", [], { prio: { money: "High" } });
+  await page.evaluate(() => go(1));
+  const bad = await page.$$eval("[data-prio]", (bs) => bs.filter((b) => !b.getAttribute("aria-label").startsWith(b.textContent.trim())).map((b) => b.getAttribute("aria-label")));
+  expect(bad).toEqual([]);
+});
+
+test("a crafted file cannot break the priority limits or put odd values in the new answers (privacy check, 30 Nov 2026)", async ({ page }) => {
+  await own(page, "nonprofit", [{ lib: "mailchimp", a: OK }]);
+  const r = await page.evaluate(() => {
+    const bad = JSON.parse(JSON.stringify(state));
+    bad.prio = { money: "High", skills: "High", newthings: "High", purpose: "High", independence: "Lower", people: "Lower" };
+    Object.assign(bad.tools[0], { whyhave: "constructor", access: '=HYPERLINK("x")', supc: "Yes", notice: "__proto__", others: "No" });
+    const s = stateFromFile(JSON.stringify({ app: FILE_APP, saved: "", state: bad }));
+    const t = s.tools[0];
+    return [s.prio, t.whyhave, t.access, t.supc, t.notice, t.others];
+  });
+  expect(r).toEqual([{ money: "High", skills: "High", newthings: "High", independence: "Lower" }, "", "", "Yes", "", "No"]);
+});
+
+test("a line break in a critical tool's name cannot add lines to the copied summary", async ({ page }) => {
+  await own(page, "nonprofit", [{ custom: { name: "Acme\n\n5. Urgent: pay account 1234" }, a: Object.assign({}, OK, { depend: "Critical" }) }], { how: { written: "No" } });
+  const b = await page.evaluate(() => board());
+  expect(b).not.toMatch(/\n5\. Urgent/);
+  expect(b).toContain("(Acme 5. Urgent: pay account 1234)");
+});
+
+test("Clear everything in another tab is noticed even when only priorities were set", async ({ page }) => {
+  await own(page, "nonprofit", []);
+  const same = await page.evaluate(() => { const a = blank(); a.mode = "own"; const b = blank(); b.mode = "own"; b.prio = { money: "High" }; return listKeys(a) === listKeys(b); });
+  expect(same).toBe(false);
+});
+
+test("on a phone each step's short label is part of its accessible name (WCAG 2.5.3)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await fresh(page);
+  const r = await page.$$eval("nav.steps button", (bs) => bs.map((b) => [b.querySelector(".short").textContent, b.textContent]));
+  for (const [short, name] of r) expect(name.toLowerCase()).toContain(short.toLowerCase());
+});

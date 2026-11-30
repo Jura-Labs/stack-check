@@ -1,12 +1,13 @@
 // Fixes from the persona walk-through of 29 September 2026 (audience-tester):
 // finding tools, knowing where you are, saving on any step, the board summary.
 const { test, expect } = require("@playwright/test");
-const { fresh, step } = require("./helpers");
+const { fresh, step, matters } = require("./helpers");
 
 async function startOwn(page) {
   await fresh(page);
   await page.click("#startNew");
   await expect.poll(() => page.evaluate(() => state.step)).toBe(1);
+  await step(page, 1); // 3.0: Start your own opens What matters to us; the list of tools is step 2
 }
 
 test("search finds tools by the names people use (SharePoint, Gmail, Vipps)", async ({ page }) => {
@@ -34,14 +35,17 @@ test("no match says so and offers the name for 'Something not on the list?'", as
 });
 
 test("the step bar shows how many tools are chosen and answered", async ({ page }) => {
+  // 3.0: step 1 (What matters to us) counts the high priorities; step 2 (Look at our technology) the tools.
   await fresh(page);
-  await expect(page.locator("#nav1 .sub")).toHaveText("9 tools chosen");
-  await expect(page.locator("#nav2 .sub")).toHaveText("9 of 9 answered");
+  await expect(page.locator("#nav1 .sub")).toHaveText("2 high priorities chosen"); // the example has two
+  await expect(page.locator("#nav2 .sub")).toHaveText("Tools: 9, 9 answered");
   await page.click("#startNew");
-  await expect(page.locator("#nav1 .sub")).toHaveText("Tick what you use");
+  await expect(page.locator("#nav1 .sub")).toHaveText("Your priorities");
+  await expect(page.locator("#nav2 .sub")).toHaveText("Your tools and the questions");
+  await step(page, 1);
   await page.click('[data-lib="xero"]');
   await page.click('[data-lib="canva"]');
-  await expect(page.locator("#nav2 .sub")).toHaveText("0 of 2 answered");
+  await expect(page.locator("#nav2 .sub")).toHaveText("Tools: 2, 0 answered");
 });
 
 test("step 2 says how many are left, and results are one click away", async ({ page }) => {
@@ -51,7 +55,7 @@ test("step 2 says how many are left, and results are one click away", async ({ p
   await step(page, 2);
   await expect(page.locator("#view")).toContainText("Tool 1 of 2. 0 answered, 2 to go.");
   await page.click("#toResults");
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(3);
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: the results are step 4
 });
 
 test("on Decide, focus starts on the 'not answered yet' warning when there is one", async ({ page }) => {
@@ -63,8 +67,9 @@ test("on Decide, focus starts on the 'not answered yet' warning when there is on
 
 test("Save to a file is on every step", async ({ page }) => {
   await fresh(page);
-  for (const [s, id] of [[1, "#saveAny"], [2, "#saveAny"], [3, "#saveFile"], [4, "#saveAny"]]) {
-    await step(page, s);
+  // 3.0: step 1 is What matters to us; the map (old step 4) is the end of the results, where "Save as a file" is.
+  for (const [s, id] of [["matters", "#saveAny"], [1, "#saveAny"], [2, "#saveAny"], [3, "#saveFile"], [4, "#saveFile"]]) {
+    if (s === "matters") await matters(page); else await step(page, s);
     const [d] = await Promise.all([page.waitForEvent("download"), page.click(id)]);
     expect(d.suggestedFilename()).toMatch(/^stack-check-.*\.json$/);
   }
@@ -90,6 +95,7 @@ test("the board summary: one line for second admins, no £0 costs, a date, and u
 test("devices: two plain questions instead of one, and no 'Not offered'", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  await step(page, 1);
   await page.click('[data-lib="win11"]');
   await step(page, 2);
   await expect(page.getByRole("group", { name: "If one is lost or stolen, is the information on it locked?" })).toBeVisible();
@@ -121,6 +127,7 @@ test("devices: Safety comes from both answers, as the register's one column", as
 test("devices: answering both questions in the page sets the Safety light", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  await step(page, 1);
   await page.click('[data-lib="mac"]');
   await step(page, 2);
   const key = await page.evaluate(() => state.tools[0].key);
@@ -142,6 +149,7 @@ test("devices: an answer saved before the split carries over", async ({ page }) 
 test("plain question wording: what data or content, and backup (Paul, 29 Sep)", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  await step(page, 1);
   await page.click('[data-lib="xero"]');
   await step(page, 2);
   await expect(page.getByRole("group", { name: "What data or content do you store in this tool?" })).toBeVisible();

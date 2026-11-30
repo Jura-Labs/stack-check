@@ -40,9 +40,20 @@ async function fresh(page) {
   await page.waitForFunction(() => typeof render === "function" && !!document.querySelector("#view").children.length);
 }
 
+// 3.0 has three steps in the bar. Tests name the screens as before 3.0: 1 the list of tools, 2 the
+// questions, 3 the results, 4 the data (now the end of the results screen). matters() opens What matters.
+const SCREEN = { 1: 2, 2: 3, 3: 4, 4: 4 };
 async function step(page, n) {
-  await page.click(`#nav${n}`);
-  await page.waitForFunction((n) => state.step === n, n);
+  const m = SCREEN[n];
+  if (m === 2) await page.click("#nav2");
+  else if (m === 4) await page.click("#nav3");
+  else await page.evaluate((m) => go(m), m);
+  await page.waitForFunction((m) => state.step === m, m);
+  if (n === 4) await page.evaluate(() => document.getElementById("whereH").scrollIntoView());
+}
+async function matters(page) {
+  await page.click("#nav1");
+  await page.waitForFunction(() => state.step === 1);
 }
 
-module.exports = { watchErrors, fresh, step, stubAnalytics };
+module.exports = { watchErrors, fresh, step, matters, stubAnalytics };

@@ -2,8 +2,10 @@
 // read-only; a one-line privacy box after step 1; "your team" for small
 // businesses; a print button on Decide.
 const { test, expect } = require("@playwright/test");
+const fs = require("node:fs");
+const path = require("node:path");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { watchErrors, fresh, step } = require("./helpers");
+const { watchErrors, fresh, step, matters } = require("./helpers");
 
 test("first visit opens on a start screen, not on the example's results", async ({ page }) => {
   await fresh(page);
@@ -17,16 +19,19 @@ test("first visit opens on a start screen, not on the example's results", async 
 test("start screen: See the example, and Start your own", async ({ page }) => {
   await fresh(page);
   await page.click("#seeExample");
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(3);
+  // 3.0: the results are step 4; Start your own opens What matters to us (step 1).
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(4);
   await expect(page.locator("#exampleBanner")).toBeVisible();
   await page.reload();
   await page.click("#startNew");
   await expect.poll(() => page.evaluate(() => [state.step, state.mode, state.tools.length])).toEqual([1, "own", 0]);
+  await expect(page.locator("#mattersH")).toBeVisible();
 });
 
 test("coming back: Welcome back with progress, and Carry on returns to where they were", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  await step(page, 1);
   await page.click('[data-lib="xero"]');
   await page.click('[data-lib="canva"]');
   await step(page, 2);
@@ -34,12 +39,14 @@ test("coming back: Welcome back with progress, and Carry on returns to where the
   await expect(page.locator("#startH")).toHaveText("Welcome back");
   await expect(page.locator("#view")).toContainText("0 of 2 tools answered");
   await page.click("#carryOn");
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(2);
+  // 3.0: the questions are state.step 3.
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(3);
 });
 
 test("Start a new list with work in progress asks first", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  await step(page, 1);
   await page.click('[data-lib="xero"]');
   await page.reload();
   await page.click("#startNew");
@@ -82,7 +89,8 @@ test("the example can still be explored: steps, compare, the map's toggle, organ
   await step(page, 4);
   await page.locator("[data-law]").first().click();
   await expect(page.locator("#exampleEdit")).toBeHidden();
-  await step(page, 1);
+  // 3.0: the organisation type is on What matters to us (step 1).
+  await matters(page);
   await page.locator('label[for="org-1"]').click();
   await expect(page.locator("#exampleEdit")).toBeHidden();
   expect(await page.evaluate(() => state.org)).toBe("cci");
@@ -91,6 +99,7 @@ test("the example can still be explored: steps, compare, the map's toggle, organ
 test("Start your own from the prompt; and looking at the example never overwrites your list", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  await step(page, 1);
   await page.click('[data-lib="xero"]');
   await page.reload();
   await page.click("#seeExample");
@@ -106,6 +115,7 @@ test("after step 1 the privacy box is one line, the claims row 28 sentence", asy
   await fresh(page);
   await page.click("#startNew");
   await expect(page.locator(".privacy .pmore")).toBeVisible();
+  await step(page, 1);
   await page.click('[data-lib="xero"]');
   await step(page, 2);
   await expect(page.locator(".privacy .pmore")).toBeHidden();
@@ -161,7 +171,7 @@ test("Decide tiles: no Critical tile; Personal data says 'tools hold this data';
 
 test("not-for-profits only: no business option in the picker; a saved business list still opens (Paul, 30 Sep)", async ({ page }) => {
   await fresh(page);
-  await page.click("#startNew");
+  await page.click("#startNew"); // 3.0: the organisation type is on step 1, What matters to us
   await expect(page.locator('input[name="org"]')).toHaveCount(3);
   await expect(page.locator("#view")).not.toContainText("A small or medium business");
   const opened = await page.evaluate(() => stateFromFile(JSON.stringify({ app: "stack-check", state: { v: 6, org: "business", tools: [{ name: "Xero", data: "Internal" }] } })).org);
@@ -177,18 +187,22 @@ test("card links go to the card's own page under the guide", async ({ page }) =>
   expect(href).toBe("https://juralabs.org/updates/stay-in-command-of-your-technology/files");
 });
 
+// 3.0: register v2.4.
 // Paul, 30 Sep: the offline register templates are offered on the page, not only without JavaScript.
 test("the register templates can be downloaded from the start screen and the footer", async ({ page, request }) => {
   await fresh(page);
   for (const where of ["#view", "footer"]) {
     for (const ext of ["xlsx", "ods"]) {
-      const link = page.locator(`${where} a[href="downloads/stay-in-command-register-v2.3.${ext}"]`);
+      const link = page.locator(`${where} a[href="downloads/stay-in-command-register-v2.4.${ext}"]`);
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute("download", "");
+      // 3.0: the size shown is the file's own, in KB.
+      const kb = Math.round(fs.statSync(path.join(__dirname, "..", "downloads", `stay-in-command-register-v2.4.${ext}`)).size / 1024);
+      await expect(link, `${where} ${ext} size`).toContainText(`${kb} KB`);
     }
   }
   for (const ext of ["xlsx", "ods"]) {
-    const res = await request.get(`/downloads/stay-in-command-register-v2.3.${ext}`);
+    const res = await request.get(`/downloads/stay-in-command-register-v2.4.${ext}`);
     expect(res.status()).toBe(200);
     expect((await res.body()).length).toBeGreaterThan(50000);
   }

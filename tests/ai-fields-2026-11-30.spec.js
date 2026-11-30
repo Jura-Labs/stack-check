@@ -2,7 +2,7 @@
 // fields in the library (retention, processing, export, model licence) for the seven AI tools, from the suppliers' own
 // pages, read and checked in a browser on 30 November 2026, and the corrections found on the way.
 const { test, expect } = require("@playwright/test");
-const { fresh } = require("./helpers");
+const { fresh, step } = require("./helpers");
 
 const AI = ["chatgpt", "claude", "google-gemini", "mistral-le-chat", "otter-ai", "fireflies-ai", "zoom-ai-companion", "microsoft-copilot"];
 
@@ -67,6 +67,7 @@ test("Copilot is its own AI tool, gets the AI questions, and the old merged id s
   const r = await page.evaluate(() => ({ k: BYID["microsoft-copilot"].k, old: BYID["microsoft-365-copilot"].id, chip: !!document.querySelector('[data-lib="microsoft-copilot"]') || SEARCH_ONLY["microsoft-copilot"] === undefined }));
   expect(r).toEqual({ k: "AI tool", old: "microsoft-365", chip: true });
   await page.click("#startNew");
+  await step(page, 1); // 3.0: the list of tools follows What matters to us
   await page.fill("#findTool", "Copilot");
   await expect(page.locator('button.chip[data-lib="microsoft-copilot"]')).toBeVisible();
 });

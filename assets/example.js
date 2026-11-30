@@ -34,7 +34,8 @@ function example(){
   // Register v2.3: the example answers Yes to account recovery where two people can manage the tool (as the spreadsheet).
   tools.forEach(function(t){if(t.admins==="Two or more"&&t.kind!=="Devices"&&t.kind!=="App on our computers")t.recovery="Yes";});
   var k=function(i){return tools[i].key;};
-  return {v:6,showLaw:true,org:"nonprofit",loc:"UK",home:"GB",ccy:"GBP",mode:"example",step:3,cur:0,jcur:0,tools:tools,journeys:[
+  // 3.0: the example's priorities and how it works (made up, like the rest of the example).
+  return {v:7,prio:{independence:"High",people:"High"},pace:"careful",how:{written:"Some of them",rule:"No",call:"Not sure",skills:"Sometimes"},showLaw:true,org:"nonprofit",loc:"UK",home:"GB",ccy:"GBP",mode:"example",step:4,cur:0,jcur:0,tools:tools,journeys:[
    {title:"A supporter signs up at an event",who:"Supporter",stops:[
     {ref:"x:paper",how:""},{ref:k(5),how:"Typed in by hand"},{ref:k(1),how:"Automatic connection"},
     {ref:k(3),how:"Saved or exported as a file"},{ref:k(0),how:"Sent by email"},{ref:k(7),how:"Downloaded to a device"}]},

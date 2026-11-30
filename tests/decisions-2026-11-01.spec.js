@@ -64,6 +64,7 @@ test("11a: no '2-hour' anywhere, and one time statement of about 3 minutes a too
   await expect(page.locator("body")).not.toContainText("2-hour");
   await expect(page.locator("#view")).toContainText("The essentials take about 3 minutes a tool, so 10 tools take about 30 minutes.");
   await page.click("#startNew");
+  await step(page, 1); // 3.0: the list of tools follows What matters to us
   // Step 1 uses the start screen's words (fix round 1).
   await expect(page.locator("#view")).toContainText("The essentials take about 3 minutes a tool.");
 });
