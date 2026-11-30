@@ -38,14 +38,14 @@ test("the step bar shows how many tools are chosen and answered", async ({ page 
   // 3.0: step 1 (What matters to us) counts the high priorities; step 2 (Look at our technology) the tools.
   await fresh(page);
   await expect(page.locator("#nav1 .sub")).toHaveText("2 high priorities chosen"); // the example has two
-  await expect(page.locator("#nav2 .sub")).toHaveText("9 tools, 9 answered");
+  await expect(page.locator("#nav2 .sub")).toHaveText("Tools: 9, 9 answered");
   await page.click("#startNew");
   await expect(page.locator("#nav1 .sub")).toHaveText("Your priorities");
   await expect(page.locator("#nav2 .sub")).toHaveText("Your tools and the questions");
   await step(page, 1);
   await page.click('[data-lib="xero"]');
   await page.click('[data-lib="canva"]');
-  await expect(page.locator("#nav2 .sub")).toHaveText("2 tools, 0 answered");
+  await expect(page.locator("#nav2 .sub")).toHaveText("Tools: 2, 0 answered");
 });
 
 test("step 2 says how many are left, and results are one click away", async ({ page }) => {

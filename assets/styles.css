@@ -64,7 +64,8 @@ nav.steps .n{font:600 .8rem var(--f-data);width:1.6rem;height:1.6rem;border-radi
 nav.steps [aria-current="step"] .n{background:var(--accent);color:var(--accent-ink)}
 nav.steps .lbl{font-weight:600;font-size:.92rem;line-height:1.2}
 nav.steps .sub{display:block;font-weight:400;font-size:.76rem;color:var(--muted)}
-@media (max-width:560px){nav.steps .sub{display:none}}
+/* On phones the subtitle is hidden from view but kept in the button's name, so the short label ("Tools") is part of it (WCAG 2.5.3, a11y audit of 3.0). */
+@media (max-width:560px){nav.steps .sub{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}}
 
 .banner{border:1px dashed var(--accent);border-radius:10px;padding:.7rem .9rem;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1.1rem}

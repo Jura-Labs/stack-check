@@ -279,3 +279,10 @@ test("Clear everything in another tab is noticed even when only priorities were 
   const same = await page.evaluate(() => { const a = blank(); a.mode = "own"; const b = blank(); b.mode = "own"; b.prio = { money: "High" }; return listKeys(a) === listKeys(b); });
   expect(same).toBe(false);
 });
+
+test("on a phone each step's short label is part of its accessible name (WCAG 2.5.3)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await fresh(page);
+  const r = await page.$$eval("nav.steps button", (bs) => bs.map((b) => [b.querySelector(".short").textContent, b.textContent]));
+  for (const [short, name] of r) expect(name.toLowerCase()).toContain(short.toLowerCase());
+});

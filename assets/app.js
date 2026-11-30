@@ -415,7 +415,7 @@ function stepCounts(){var n=state.tools.length,a=state.tools.filter(essentialsDo
   // 3.0: step 1 counts the priorities chosen; step 2 the tools chosen and answered.
   var hp=typeof nPrio==="function"?nPrio("High"):0;
   if(s1)s1.textContent=hp?hp+" high priorit"+(hp===1?"y":"ies")+" chosen":"Your priorities";
-  if(s2)s2.textContent=n?n+" tool"+(n===1?"":"s")+", "+a+" answered":"Your tools and the questions";}
+  if(s2)s2.textContent=n?"Tools: "+n+", "+a+" answered":"Your tools and the questions";}
 function renderStart(){
   var own=state.mode!=="example"&&state.tools.length?state:ownSaved(),n=own?own.tools.length:0,a=own?own.tools.filter(essentialsDone).length:0;
   var h='<section class="panel stack" aria-labelledby="startH"><h2 id="startH">'+(own?"Welcome back":"Start here")+'</h2>'+

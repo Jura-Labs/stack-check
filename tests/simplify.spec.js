@@ -254,7 +254,7 @@ test("6: on a 320px phone each step name in the bar is on one line", async ({ pa
   await fresh(page);
   await step(page, 2);
   const lines = await page.$$eval("nav.steps .short", (els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return [e.textContent, r.getClientRects().length]; }));
-  expect(lines).toEqual([["Matters", 1], ["Technology", 1], ["Next", 1]]); // 3.0: three steps
+  expect(lines).toEqual([["Matters", 1], ["Tools", 1], ["Next", 1]]); // 3.0: three steps
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
