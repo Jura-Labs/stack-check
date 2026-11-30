@@ -1,9 +1,44 @@
 # Changelog
 
 Stack Check's version follows the guide and the register it implements:
-register v2.2, Stack Check 2.2.x.
+register v2.3, Technology Check 2.3.x.
 
 ## Unreleased
+
+- **Register v2.3** (Paul, 30 November 2026), in the tool and in the
+  spreadsheet together (`downloads/stay-in-command-register-v2.3.*`):
+  - Three kinds of action: "Fix it ourselves, now", "A decision for the
+    trustees" ("the board" or "the team" elsewhere, "Your decision" for
+    sole traders) and "This year". v2.2's "Review at renewal" (two or
+    more reds) is now part of "This year", with its own step: look at
+    whether you still need it before it renews. "Keep" is unchanged.
+  - Two-step sign-in "Not offered" on a tool that holds personal data
+    is now amber on Safety, with a reason and a step. It does not make
+    the tool a fix. Apps on your own computers stay green.
+  - A new question after Admins: if the person with the sign-in code
+    leaves or loses their phone, can someone else still get in? "No" or
+    "Not sure" keeps Control at amber. Not asked for devices or apps on
+    your own computers. Lists saved before v2.3 have no answer, which
+    changes nothing.
+  - The register gains three optional AI columns at the end (content
+    from outside, acting without a person approving, own copy), which do
+    not change any light. The register export has 38 columns.
+  - Lights that change for saved lists: a tool holding personal data
+    with "Not offered" sign-in moves from green to amber on Safety. No
+    suggested action changes because of it.
+  - The v2.2 spreadsheets stay downloadable until March 2027 for older
+    links.
+  - "Keep" stays in the register; the tool shows those tools under
+    "Working well". Tools that stay "Working well" but have one of the
+    new ambers are listed under "Worth a look", with their step.
+  - The summary for trustees has a fourth section, "What we will look
+    at this year".
+  - The account-recovery question comes straight after the two-step
+    sign-in question, and every new reason says what to do. Wording
+    from a plain-language review and a simulated walk (30 Nov 2026).
+  - Parity: the worked example, 63 rule cases and 300 answer sets
+    recalculated in LibreOffice match `scoring.js` in both the .ods and
+    the .xlsx.
 
 - "What to do" groups repeated fixes: when two or more tools need two-step
   sign-in, they share one card ("4 tools need two-step sign-in") and one

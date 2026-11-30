@@ -33,8 +33,8 @@ Four steps:
    about each supplier are filled in from the supplier's own pages, and you
    can edit them.
 3. **Decide.** Five lights for each tool (Safety, Control, Exit, Value, and
-   Mission or Values) and a suggested action: Fix now, Trustee or board
-   decision, Review this year, Review at renewal, or Keep.
+   Mission or Values) and a suggested action: Fix it ourselves, now; a
+   decision for the trustees (or the board); This year; or Keep.
 4. **Your data.** See on a map where each tool keeps your data.
 
 The scoring is the same as the register spreadsheet, rule for rule. The
@@ -67,9 +67,10 @@ npm run serve     # http://localhost:8080
 | `assets/example.js` | The worked example: a fictional 12-person charity |
 | `assets/scoring.js` | The five lights and the suggested action |
 | `assets/app.js` | Screens and interaction |
-| `downloads/` | The register spreadsheet v2.2 (.ods and .xlsx) |
+| `downloads/` | The register spreadsheet v2.3 (.ods and .xlsx); v2.2 stays until March 2027 for older links |
 | `research/` | Every library fact and its source, as CSV (`node tools/export-research.js`) |
 | `tests/` | Scoring parity, browser, no-egress and accessibility tests |
+| `tools/parity/` | The LibreOffice scripts that built register v2.3 and check it against `scoring.js` |
 | `prototype/` | The original single-file prototype, kept as the reference |
 
 The scripts are classic scripts, not ES modules, so the page still works

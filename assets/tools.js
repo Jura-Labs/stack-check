@@ -24,10 +24,13 @@ var OPT={
  fits:["Yes","Needs discussion","No"],
  decision:["Keep","Reduce dependency","Replace","Retire"],
  // AI tools only (Paul, 30 Nov 2026, decisions/2026-11-30-technology-check-ai-questions.md). Summary only:
- // none of these changes a light or the suggested action, and the register v2.2 has no column for them.
+ // none of these changes a light or the suggested action; register v2.3 has optional, unscored columns for them.
  reads:["Yes","No","Don't know"],
  act:["Yes","No","Don't know"],
- keep:["Tested","Kept","No","Nothing","Don't know"]
+ keep:["Tested","Kept","No","Nothing","Don't know"],
+ // Register v2.3 (Paul, 30 Nov 2026): can someone else get in if the person with the sign-in code leaves or
+ // loses their phone? Not asked for devices or apps on our computers. Blank is neutral.
+ recovery:["Yes","No","Don't know"]
 };
 var EU="UK, EU or EEA",EUR="UK or Europe",ELSE="Elsewhere",DK="Don't know";
 // When each entry was last checked on the supplier's own pages: the `checked` field on each
@@ -69,4 +72,4 @@ var BYID={};LIB.forEach(function(g){g.items.forEach(function(t){t.group=g.g;BYID
 // entry: cleanKeys (files.js) rewrites the tool's lib id, and BYID answers the old id as well.
 var LIB_ALIAS={"microsoft-teams":"microsoft-365","microsoft-365-copilot":"microsoft-365","whatsapp-business":"whatsapp","instagram-professional":"facebook-page","meta-business-suite":"facebook-page"};
 Object.keys(LIB_ALIAS).forEach(function(a){BYID[a]=BYID[LIB_ALIAS[a]];});
-var FIELDS=["name","job","kind","owner","account","admins","cost","hours","depend","data","renewal","signin","enc","upd","where","based","open","terms","exp","copy","ai","rights","env","fits","approved","value","decision","next","due","renewalDate","loc","hq","users"];
+var FIELDS=["name","job","kind","owner","account","admins","recovery","cost","hours","depend","data","renewal","signin","enc","upd","where","based","open","terms","exp","copy","ai","rights","env","fits","approved","value","decision","next","due","renewalDate","loc","hq","users"];

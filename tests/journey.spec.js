@@ -183,7 +183,7 @@ test("desktop apps: on your devices, no supplier email, and no red from pre-fill
   expect(r.control).not.toBe("Red");
   expect(r.exit).not.toBe("Red");
   expect(r.place).toBe("OFFICE");
-  expect(r.action).not.toBe("Review at renewal");
+  expect(r.action).not.toBe("This year");
   await step(page, 2);
   await expect(page.locator("#askSupplier")).toHaveCount(0);
   await expect(page.locator("#view")).toContainText("There is no supplier holding your data");
@@ -198,7 +198,7 @@ test("a Mission concern on a tool that needs a fix still reaches the trustees", 
     state.mode = "own"; state.tools = [t];
     return { action: action(t), board: board() };
   });
-  expect(text.action).toBe("Fix now");
+  expect(text.action).toBe("Fix it ourselves, now");
   expect(text.board).toContain("Also to decide, once the fix is done (1):");
   expect(text.board).toContain("Stripe");
 });
