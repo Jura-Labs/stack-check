@@ -7,14 +7,16 @@ register v2.2, Stack Check 2.2.x.
 
 - Library: four AI facts for the seven AI tools (ChatGPT, Claude, Google
   Gemini, Mistral Vibe, Otter.ai, Fireflies.ai, Zoom AI Companion), read
-  on the suppliers' own pages and checked a second time in a browser on
-  30 November 2026: how long AI chats and content are kept, where AI
-  requests are processed, what you can export, and the model licence. A
-  licence is shown only where the supplier states it (Mistral); the rest
-  say Unknown (Paul, 30 November 2026).
+  on the suppliers' own pages on 30 November 2026: how long AI chats and
+  content are kept, where AI requests are processed, what you can export,
+  and the model licence. 16 of them, and the corrections below, were
+  checked a second time in a browser the same day. No AI tool's own page
+  states the licence of the model it runs, so the licence shows Unknown
+  for all seven. The evidence, with quotes and addresses, is in
+  research/ai-fields-check-2026-11-30.csv.
 - Library corrections found on the way, same dates:
   - Google Gemini: the personal-account settings are now History and
-    Chat content, on by default for adults; with them off, chats are
+    Chat content, on by default for adults; with History off, chats are
     kept for around two months, not 72 hours. On Workspace Business
     Standard and Plus, Gemini prompts and responses follow the data
     region for storage at rest.

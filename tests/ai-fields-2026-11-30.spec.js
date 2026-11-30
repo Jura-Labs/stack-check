@@ -12,11 +12,9 @@ test("every AI tool has the four new fields", async ({ page }) => {
   for (const row of r) expect(row.slice(1), row[0]).toEqual([true, true, true, true]);
 });
 
-test("a model licence is never guessed: only Mistral's is stated, and it is not called Apache-2.0", async ({ page }) => {
+test("a model licence is never guessed: no AI tool's own page states the licence of the model it runs", async ({ page }) => {
   await fresh(page);
-  const r = await page.evaluate((ids) => ids.map((id) => BYID[id].aim), AI);
-  expect(r.filter((v) => v !== "Unknown")).toHaveLength(1);
-  expect(r[3]).toContain("Mistral Ecosystem Open-Weight licence, which is not Apache-2.0");
+  expect(await page.evaluate((ids) => ids.map((id) => BYID[id].aim), AI)).toEqual(AI.map(() => "Unknown"));
 });
 
 test("the corrected facts: Gemini History, Mistral Team, ChatGPT Business, Otter Enterprise", async ({ page }) => {
@@ -27,7 +25,8 @@ test("the corrected facts: Gemini History, Mistral Team, ChatGPT Business, Otter
   expect(r.g.note).not.toContain("Keep Activity");
   expect(r.m.aid).toContain("Free, Pro, Team and Student: chats are used for training by default");
   expect(r.c.store).not.toContain("ChatGPT Business have no data residency option");
-  expect(r.c.plans).toContain("ChatGPT Business");
+  expect(r.c.plans).not.toContain("Not ChatGPT Business");
+  expect(r.c.store).toContain("A new ChatGPT Business workspace can choose where its content is stored");
   expect(r.o.ai).toBe("depends-on-plan");
   expect(r.o.note).not.toContain("only Enterprise customers can opt out");
 });
