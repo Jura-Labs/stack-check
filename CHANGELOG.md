@@ -1,7 +1,7 @@
 # Changelog
 
 Stack Check's version follows the guide and the register it implements:
-register v2.2, Stack Check 2.2.x.
+register v2.3, Technology Check 2.3.x.
 
 ## Unreleased
 
@@ -28,6 +28,14 @@ register v2.2, Stack Check 2.2.x.
     suggested action changes because of it.
   - The v2.2 spreadsheets stay downloadable until March 2027 for older
     links.
+  - "Keep" stays in the register; the tool shows those tools under
+    "Working well". Tools that stay "Working well" but have one of the
+    new ambers are listed under "Worth a look", with their step.
+  - The summary for trustees has a fourth section, "What we will look
+    at this year".
+  - The account-recovery question comes straight after the two-step
+    sign-in question, and every new reason says what to do. Wording
+    from a plain-language review and a simulated walk (30 Nov 2026).
   - Parity: the worked example, 63 rule cases and 300 answer sets
     recalculated in LibreOffice match `scoring.js` in both the .ods and
     the .xlsx.

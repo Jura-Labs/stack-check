@@ -16,7 +16,7 @@ const OK = { owner: "Office manager", account: "Organisation", admins: "Two or m
 test("the recovery question is asked for software, not for devices or apps on our computers", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "mailchimp", a: OK }, { lib: "win11", a: OK }, { lib: "keepassxc", a: OK }]);
   await step(page, 2);
-  const q = "If the person with the sign-in code leaves or loses their phone, can someone else still get in?";
+  const q = "If the person who signs in leaves or loses their phone, could someone else still get into the account?";
   await expect(page.getByRole("group", { name: q })).toBeVisible();
   for (const i of [1, 2]) {
     await page.evaluate((i) => { state.cur = i; render(); }, i);
@@ -44,7 +44,7 @@ test("No or Not sure on recovery makes Control amber with a reason; the action i
 test("'Not offered' with personal data is amber with a reason, and is not a fix", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "mailchimp", a: Object.assign({}, OK, { signin: "Not offered" }) }]);
   const r = await page.evaluate(() => { const t = state.tools[0]; return [safety(t), action(t), why(t).safety.join(" ")]; });
-  expect(r).toEqual(["Amber", "Keep", "It holds personal data, and it offers no two-step sign-in. Use a strong, unique password, keep less in it, or plan to move."]);
+  expect(r).toEqual(["Amber", "Keep", "It holds personal data, and it offers no two-step sign-in. Use a password you use nowhere else, keep less personal information in it, and ask the supplier whether two-step sign-in is coming."]);
 });
 
 test("recovery is saved and opened, and an older file without it keeps its light", async ({ page }) => {

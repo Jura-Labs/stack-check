@@ -30,7 +30,7 @@ function announceCount(verb,name){var pc=document.getElementById("pickCount"),nt
 // The offline register templates (register v2.3), the same rules as this tool.
 // Analytics (Paul, 30 Sep 2026, decision 2026-09-30-stack-check-analytics-events): Umami counts clicks on
 // a few buttons and links, with fixed names and values only. Nothing a person types or chooses is sent.
-var DOWNLOADS='<a href="downloads/stay-in-command-register-v2.3.xlsx" download data-umami-event="register-download" data-umami-event-format="xlsx" data-umami-event-place="start">Excel (.xlsx, 90 KB)</a> or <a href="downloads/stay-in-command-register-v2.3.ods" download data-umami-event="register-download" data-umami-event-format="ods" data-umami-event-place="start">LibreOffice (.ods, open format, 105 KB)</a>';
+var DOWNLOADS='<a href="downloads/stay-in-command-register-v2.3.xlsx" download data-umami-event="register-download" data-umami-event-format="xlsx" data-umami-event-place="start">Excel (.xlsx, 92 KB)</a> or <a href="downloads/stay-in-command-register-v2.3.ods" download data-umami-event="register-download" data-umami-event-format="ods" data-umami-event-place="start">LibreOffice (.ods, open format, 108 KB)</a>';
 var GUIDE="https://juralabs.org/updates/stay-in-command-of-your-technology";
 var CARDS={
  documents:{title:"Documents",anchor:"/documents",replaces:"Microsoft Word, Excel and PowerPoint, or Google Docs.",reduce:"Save finished documents as PDF or in open formats (ODF) as well as .docx, and keep templates somewhere you control.",
@@ -132,7 +132,7 @@ function why(t){
   if(!answered(t))return w;
   if(safety(t)==="Red")w.safety.push(dev(t)?(devUnsure(t)?"You are not sure the devices are encrypted and still get security updates.":"The devices are not encrypted, or no longer get security updates."):"It holds "+t.data.toLowerCase()+" data, and sign-in is not "+(t.signin===DK?"known to be ":"")+"protected.");
   // Register v2.3: a tool holding personal data that offers no two-step sign-in is Amber (Paul, 30 Nov 2026).
-  if(safety(t)==="Amber")w.safety.push(t.signin==="Not offered"?"It holds "+t.data.toLowerCase()+" data, and it offers no two-step sign-in. Use a strong, unique password, keep less in it, or plan to move.":"Sign-in is not protected, but it holds no personal data.");
+  if(safety(t)==="Amber")w.safety.push(t.signin==="Not offered"?"It holds "+t.data.toLowerCase()+" data, and it offers no two-step sign-in. Use a password you use nowhere else, keep less personal information in it, and ask the supplier whether two-step sign-in is coming.":"Sign-in is not protected, but it holds no personal data.");
   if(!own(t))w.control.push("Nobody owns it.");
   if(t.account==="Personal"&&!app(t))w.control.push(dev(t)?"They are staff's own devices.":SOLE()?"It is on a personal account.":"It is on someone's personal account.");
   if(oneAdmin(t))w.control.push(app(t)?"Only one person can open the files.":"Only one person can manage it.");
@@ -145,7 +145,7 @@ function why(t){
     if(t.data==="Sensitive"&&(t.where===ELSE||t.based===ELSE)){w.control.push(sx);w.from[sx]=t.where===ELSE?"where":"based";}
     else if(t.data==="Personal"&&t.where===ELSE){w.control.push(px);w.from[px]="where";}
     // Register v2.3: account recovery.
-    if((t.recovery==="No"||t.recovery===DK)&&!dev(t)&&!app(t))w.control.push(t.recovery==="No"?(SOLE()?"If you lost your phone or sign-in code, nobody else could get in. Keep recovery codes somewhere someone you trust can reach.":"If the person with the sign-in code left or lost their phone, nobody else could get in. Keep recovery codes where a second person can reach them."):"You are not sure whether someone else could get in if the sign-in code is lost.");
+    if((t.recovery==="No"||t.recovery===DK)&&!dev(t)&&!app(t))w.control.push(t.recovery==="No"?(SOLE()?"If you lost your phone or sign-in code, nobody else could get in. Keep recovery codes somewhere someone you trust can reach.":"If the person with the sign-in code left or lost their phone, nobody else could get in. Keep recovery codes where a second person can reach them."):(SOLE()?"You are not sure whether someone else could get in if you lose your sign-in code. Check, and keep recovery codes somewhere someone you trust can reach.":"You are not sure whether someone else could get in if the sign-in code is lost. Ask the owner to check, and keep recovery codes where a second person can reach them."));
   }
   var e=exitL(t);
   if(e&&e!=="Green"){
@@ -188,7 +188,8 @@ function OUTSIDE_NOTE(){return (state.loc==="CA"||state.loc==="US"||state.loc===
 function SYM(){return CCY[state.ccy]||"£";}
 function money(n){return SYM()+Number(n||0).toLocaleString("en-GB");}
 function TR(){return BOARD()||"records";}
-function ACT(a){if(a!==DECIDE)return a;return SOLE()?"Your decision":BOARD()==="trustees"?DECIDE:BOARD()==="team"?"A decision for the team":"A decision for the board";}
+// The register says "Keep"; the tool says "Working well" (Paul, 30 Nov 2026, register v2.3 plan choice C).
+function ACT(a){if(a==="Keep")return "Working well";if(a!==DECIDE)return a;return SOLE()?"Your decision":BOARD()==="trustees"?DECIDE:BOARD()==="team"?"A decision for the team":"A decision for the board";}
 // The heading over those decisions in the summary.
 function DECS(){return SOLE()?"My decisions":BOARD()==="trustees"?"Decisions for the trustees":BOARD()==="team"?"Decisions for the team":"Decisions for the board";}
 // Devices answered "Not sure" (and nothing answered No) are unknown, not failed.
@@ -217,7 +218,7 @@ function nextStep(t,skipAdmin,skipSignin){
   if(a===DECIDE)return SOLE()?"Decide whether you accept this "+ML()+" concern, and write down your decision.":"Take the "+ML()+" concern to your "+TR()+". Record who approved the trade-off, or plan a change.";
   if(a===YEAR){
     // Two or more reds without a specific risk (v2.2's "Review at renewal"): look again before it renews.
-    if(!((personal(t)&&(control(t)==="Red"||exitL(t)==="Red"))||(t.depend==="Critical"&&exitL(t)==="Red")))return "Look at whether you still need it before it renews.";
+    if(!((personal(t)&&(control(t)==="Red"||exitL(t)==="Red"))||(t.depend==="Critical"&&exitL(t)==="Red")))return "Check whether you still need it, before it next renews.";
     if(exitL(t)==="Red")s.push(dev(t)?"Back up what is on them, and test a restore.":app(t)?"Copy the files somewhere else, and check you can open the copy.":"Keep your own copy of the data, and test that you can restore it.");
     if(control(t)==="Red")s.push(t.where===DK?"Find out where the data is kept. Send the supplier the data questions.":"Sort out who controls the account.");
     return s.join(" ");
@@ -542,7 +543,7 @@ function pdotLabel(x){return (essentialsDone(x)?'<span aria-hidden="true">✓ </
 function lightsRow(t){
   var a=action(t);
   return '<span class="muted">So far:</span>'+light(safety(t),"Safety")+light(control(t),"Control")+light(exitL(t),"Exit")+light(t.value,"Value")+light(mission(t),ML())+
-    (a?'<span class="small"><b>Suggested: '+esc(ACT(a))+'</b></span>':"");
+    (a?'<span class="small"><b>'+(a==="Keep"?"Working well":"Suggested: "+esc(ACT(a)))+'</b></span>':"");
 }
 function whyList(t){
   var w=why(t),all=[].concat(w.safety,w.control,w.exit,w.mission);
@@ -567,13 +568,13 @@ function renderAsk(){
     txt("owner",t,"Who owns it?",sole?"Usually you. Write \"Me\" if so.":"Name a role, not a team, such as Treasurer or Office manager. Leave it blank if nobody owns it: naming someone is the first fix.",sole?"Me":"For example: Treasurer")+
     (loc?"":d?q("account",t,"Whose devices are they?",sole?"Are they business devices, or your own personal ones that you also use for work?":"Does the organisation own them, or are they staff's own?",sole?["Business","Personal"]:["The organisation's","Staff's own"]):q("account",t,"Whose account is it?",plat?"Is the page or account owned by the "+(sole?"business":"organisation")+" (for example in a Business Portfolio), not tied to one person's own profile?":sole?"Is it a business account, or a personal one you also use for work?":"Is it an organisation account, or someone's personal account?",sole?["Business","Personal"]:null))+
     q("admins",t,sole?"Can anyone else get in?":d?"Who can get into them if the user leaves?":loc?"Can someone else open the files?":"Who can manage it?",d?(sole?"If you were ill for a month, could someone you trust get into them?":"If someone leaves, can two or more people get into their laptop or phone and the work on it?"):loc?"If the person who uses it left, could someone else open the files"+(t.lib==="keepassxc"?" and the password file (they need the master password)":"")+"? If so, answer "+(sole?"Yes, someone else can":"Two or more")+".":plat?(sole?"If you were ill for a month, could someone you trust get full control of it?":"Can two or more people get full control of the page or account?"):sole?"If you were ill for a month, could someone you trust get into it?":"Can two or more people manage it?",sole?["Yes, someone else can","Only me","Not sure"]:d?["Two or more people","Only one person","Not sure"]:["Two or more","One person","Not sure"])+
-    // Register v2.3: account recovery (Paul, 30 Nov 2026). Not for devices or apps on our computers.
-    (loc||d?"":q("recovery",t,sole?"If you lose your phone or your sign-in code, could you or someone you trust still get in?":"If the person with the sign-in code leaves or loses their phone, can someone else still get in?",sole?"For example, recovery codes kept somewhere safe that someone you trust knows about.":"For example, a second person who can manage it, or recovery codes kept where someone you trust can find them.",["Yes","No","Not sure"]))+
     q("depend",t,"How much do you depend on it?","Critical: you would struggle to work for a week without it.")+
     q("data",t,"What data or content do you store in this tool?",DATAHINT())+
     (d?q("enc",t,"If one is lost or stolen, is the information on it locked?","This is called encryption. On Windows look for BitLocker or Device encryption in Settings; on a Mac, FileVault. Not sure? Ask whoever set them up.",["Yes, all of them","Only some","No","Not sure"])+
        q("upd",t,"Do they still get security updates?","Windows 10 stopped getting free security updates in October 2025. Windows 11, and recent Mac, iPhone and Android versions, still get them.",["Yes","No","Not sure"])
-      :q("signin",t,"Two-step sign-in on for everyone?","Two-step sign-in (also called MFA or 2FA) asks for a code from a phone app, a text message or a security key as well as the password. \"Not offered\" means the tool has no two-step sign-in at all.",["Yes","No","Not offered","Not sure"]))+
+      :q("signin",t,"Two-step sign-in on for everyone?","Two-step sign-in (also called MFA or 2FA) asks for a code from a phone app, a text message or a security key as well as the password. \"Not offered\" means the tool has no two-step sign-in at all.",["Yes","No","Not offered","Not sure"])+
+       // Register v2.3: account recovery (Paul, 30 Nov 2026), straight after sign-in. Not for apps on our computers.
+       (loc?"":q("recovery",t,sole?"If you lose your phone or your sign-in code, could you or someone you trust still get in?":"If the person who signs in leaves or loses their phone, could someone else still get into the account?",sole?"For example, recovery codes kept somewhere safe, and someone you trust knows where they are.":"Yes, if a second person can manage it, or recovery codes are kept where someone you trust can find them.",["Yes","No","Not sure"])))+
     q("copy",t,"Do you have a backup of this data?",records?"Do you download and keep your own records (such as statements"+(state.loc==="UK"?", Gift Aid schedules or payslips":" or payslips")+") somewhere else, and have you checked you can open them? If so, answer Yes.":loc?"Are the files copied somewhere else, such as a backup drive or shared folder, and have you checked you can open the copy?":'Do you hold a recent copy of the data separately, and have you tried restoring from it? "The supplier backs it up" only counts if you know how to get it back.',["Yes, tested","No","Not sure"])+
     '</div>';
   if(personal(t))h+='<div class="pause" role="note"><b>If it holds personal data, pause.</b><span>Some information can cause real damage or harm if it is lost or leaked. Are we comfortable putting personal information here? You need a written contract with the supplier, and you may need a data protection impact assessment (DPIA).</span></div>';
@@ -674,7 +675,7 @@ function renderResults(){
    '<div class="tile"><span class="eyebrow">Personal data</span><span class="num">'+pers+'</span><span class="small muted">tools hold this data</span></div>'+
    '<div class="tile'+(fix.length?" alert":"")+'"><span class="eyebrow">'+FIX+'</span><span class="num">'+fix.length+'</span></div>'+
    '<div class="tile'+(dec.length||later.length?" warn":"")+'"><span class="eyebrow">'+esc(ACT(DECIDE))+'</span><span class="num">'+dec.length+'</span><span class="small muted">'+ML()+' concerns'+(later.length?', and '+later.length+' more after a fix':'')+'</span></div>'+
-   '<div class="tile'+(year.length?" warn":"")+'"><span class="eyebrow">'+YEAR+'</span><span class="num">'+year.length+'</span><span class="small muted">personal or critical tools, or several reds</span></div></div>';
+   '<div class="tile'+(year.length?" warn":"")+'"><span class="eyebrow">'+YEAR+'</span><span class="num">'+year.length+'</span><span class="small muted">tools that hold personal data, critical tools, or tools with several problems</span></div></div>';
   var solo=soloTools(),grouped=solo.length>=(SOLE()?1:2);
   function adminOnly(t){return action(t)===FIX&&safety(t)!=="Red"&&own(t)&&!(t.account==="Personal"&&personal(t))&&oneAdmin(t)&&!app(t);}
   // A tool shown only in the group card keeps its Mission concern visible there.
@@ -684,7 +685,7 @@ function renderResults(){
   function signOnly(t){return sGrouped&&signs.indexOf(t)>=0&&own(t)&&!(t.account==="Personal"&&personal(t))&&!(oneAdmin(t)&&!(grouped&&adminOnly(t)));}
   var signMission=sGrouped?signs.filter(function(t){return signOnly(t)&&pendingMission(t);}):[];
   var pri=[];ORDER.forEach(function(o){by(o[0]).forEach(function(t){if(grouped&&adminOnly(t))return;if(signOnly(t))return;pri.push({t:t,c:o[1],w:ACT(o[2])});});});
-  var signCard=sGrouped?'<li><span class="when now">'+FIX+'</span><div class="s15 stack"><h3>'+signs.length+' tools need two-step sign-in</h3><p class="small muted">'+esc(signs.map(function(t){return t.name;}).join(", "))+'.</p><p class="small">They hold personal data, and without two-step sign-in one stolen password is enough to get in. <b>'+esc(signinAdvice(signs))+'</b></p>'+
+  var signCard=sGrouped?'<li><span class="when now">'+FIX+'</span><div class="s15 stack"><h3>'+signs.length+' tools need two-step sign-in</h3><p class="small muted">'+esc(signs.map(function(t){return t.name;}).join(", "))+'.</p><p class="small">They hold personal data, and without two-step sign-in one stolen password is enough to get in. <b>'+esc(signinAdvice(signs))+(SOLE()?"":" Ask each tool's owner to do this.")+'</b></p>'+
     signMission.map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+'</div></li>':"";
   var groupCard=grouped?'<li><span class="when '+(SOLE()?"year":"now")+'">'+(SOLE()?"Plan for it":FIX)+'</span><div class="s15 stack"><h3>'+(SOLE()?"You are the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s"):solo.length+" tools have only one admin")+'</h3><p class="small muted">'+esc(solo.map(function(t){return t.name;}).join(", "))+'.</p><p class="small"><b>'+(SOLE()?"For each one, write down the recovery codes and keep them somewhere a person you trust can reach if you cannot. Tell them where.":adminAdvice(solo)+" If that is not possible, write down the recovery codes and keep them with "+(BOARD()==="trustees"?"the chair":BOARD()==="team"?"someone else in your team":"the chair of the board")+".")+'</b></p>'+
     cardMission.filter(function(t){return !signOnly(t);}).map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+'</div></li>':"";
@@ -694,6 +695,11 @@ function renderResults(){
   h+='<section class="stack" aria-labelledby="prioH"><div class="s4 stack"><h2 id="prioH">What to do</h2><p class="muted">'+((pri.length||groupCard||signCard)?"Everything not listed here can stay as it is. Please review again in 12 months.":"Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool.")+'</p>'+
     (anyNote?'<p class="small muted" id="srcIntro">Some answers were filled in for you from the suppliers\' own pages, or are still blank. Where a step below rests on one, it says so, with a link to check it.</p>':"")+'</div>';
   if(pri.length||groupCard||signCard)h+='<ol class="prio">'+groupCard+signCard+items+'</ol>';
+  // Register v2.3: tools that stay "Keep" but have one of the new ambers still get their step (audience walk, 30 Nov 2026).
+  var worth=done.filter(function(t){return action(t)==="Keep"&&((t.signin==="Not offered"&&safety(t)==="Amber")||((t.recovery==="No"||t.recovery===DK)&&!dev(t)&&!app(t)));});
+  var fine=done.filter(function(t){return action(t)==="Keep"&&worth.indexOf(t)<0;});
+  if(worth.length)h+='<div class="s4 stack"><h3>Worth a look</h3><p class="small muted">Nothing urgent, but these have one thing to improve.</p><ul class="small">'+worth.map(function(t){var w=why(t);return '<li><b>'+esc(t.name)+':</b> '+esc([].concat(w.safety.filter(function(){return t.signin==="Not offered";}),w.control.filter(function(x){return /get in|sign-in code/.test(x);})).join(" "))+'</li>';}).join("")+'</ul></div>';
+  if(fine.length)h+='<div class="s4 stack"><h3>Working well</h3><p class="small">'+esc(fine.map(function(t){return t.name;}).join(", "))+'. Nothing to do: look again in 12 months.</p></div>';
   h+='<p class="small muted"><b>Note:</b> If you are considering moving to a new service, weigh the short-term cost in money and staff time against the benefits in the future. Alternatively, consider how you can reduce your dependency on that service.</p></section>';
 
   // Who does what
@@ -869,7 +875,7 @@ function companyOf(t){var l=t.lib&&BYID[t.lib];if(!l||l.k==="Devices"||l.k==="Ap
 function registerRows(){
   var H=["Tool","Suggested action","SAFETY","CONTROL","EXIT","VALUE (you judge)","MISSION","Job it does","Kind","Owner (a named role)","Account","Admins","Someone else can get in if the code is lost","Users","Cost per year ("+(state.ccy||"GBP")+")","Staff hours per month","How much we depend on it","Data held","Renewal or notice date","Sign-in protected","Where data is kept","Supplier based in","Open source","Data protection terms in place","Full export in standard format","Own copy, restore tested","Our data trains AI?","Human rights concerns","Environmental concerns","Fits our mission and values","Trade-off approved by","Your decision","Next step","Next renewal date","Next step by","Reads content from outside","Acts without a person approving","Own copy of what we put in"];
   var KEEPW={Tested:"Tested in another tool",Kept:"Copy kept",No:"No copy",Nothing:"Nothing put in","Don't know":"Don't know"};
-  var rows=state.tools.map(function(t){return [t.name,ACT(action(t)),safety(t),control(t),exitL(t),t.value,mission(t),t.job,t.kind,t.owner,t.account,t.admins,dev(t)||app(t)?"":t.recovery,t.users,t.cost,t.hours,t.depend,t.data,t.renewal,t.signin,t.where,t.based,dev(t)?"":t.open,t.terms,t.exp,t.copy,t.ai,t.rights,t.env,t.fits,t.approved,t.decision,t.next,t.renewalDate,t.due,t.kind==="AI tool"?t.reads:"",t.kind==="AI tool"?t.act:"",t.kind==="AI tool"?(KEEPW[t.keep]||""):""]
+  var rows=state.tools.map(function(t){var a=action(t);return [t.name,a==="Keep"?"Keep":ACT(a),safety(t),control(t),exitL(t),t.value,mission(t),t.job,t.kind,t.owner,t.account,t.admins,dev(t)||app(t)?"":t.recovery,t.users,t.cost,t.hours,t.depend,t.data,t.renewal,t.signin,t.where,t.based,dev(t)?"":t.open,t.terms,t.exp,t.copy,t.ai,t.rights,t.env,t.fits,t.approved,t.decision,t.next,t.renewalDate,t.due,t.kind==="AI tool"?t.reads:"",t.kind==="AI tool"?t.act:"",t.kind==="AI tool"?(KEEPW[t.keep]||""):""]
     .map(function(v){return String(v==null?"":v).replace(/[\t\n\r]/g," ");});});
   return [H].concat(rows);
 }
@@ -939,7 +945,7 @@ function board(){
   // A Mission concern on a tool that also needs a fix is still a decision for the board (review, 30 Sep).
   var alsoDec=fix.filter(pendingMission);
   if(alsoDec.length){L.push("Also to decide, once the fix is done ("+alsoDec.length+"):");alsoDec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));});}
-  L.push((me?"This year, I will look at (":"This year, we will look at (")+year.length+"):");year.forEach(function(t){L.push("- "+t.name+": "+my(nextStep(t)));});if(!year.length)L.push("- None");
+  L.push("");L.push((me?"4. What I will look at this year (":"4. What we will look at this year (")+year.length+")");year.forEach(function(t){L.push("- "+t.name+": "+my(nextStep(t)));});if(!year.length)L.push("- None");
   var cu=comingUp();if(cu.length){L.push("");L.push("Coming up in the next 90 days:");cu.forEach(function(i){L.push("- "+fmtDate(i.d)+": "+i.tool+", "+i.what+(i.who?" ("+i.who+")":""));});}
   L.push("");L.push(me?"Everything else stays as it is. I review the register once a year, and whenever I start using a new tool.":"Everything else stays as it is. We review the register once a year, and whenever someone starts using a new tool.");
   return L.join("\n");

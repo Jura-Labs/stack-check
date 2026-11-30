@@ -148,7 +148,7 @@ async function run(page, sc) {
     const labels = ["Safety", "Control", "Exit", "Value", ml];
     const want = labels.map((l, k) => { const c = t.L[k]; return "GAR".includes(c) ? l + " " + WORD[c] : l + ": " + WORD[c]; });
     soft(s2.lights, `step 2 lights for ${t.name}`).toEqual(want);
-    soft(s2.suggested, `step 2 Suggested for ${t.name}`).toBe(t.act ? "Suggested: " + t.act : null);
+    soft(s2.suggested, `step 2 Suggested for ${t.name}`).toBe(t.act ? (t.act === "Keep" ? "Working well" : "Suggested: " + t.act) : null);
     // Reasons agree with the lights: no reason for a light that is not raised.
     const has = (list) => s2.why.filter((w) => list.some((r) => w.includes(r)));
     if (t.L[0] === "G") soft(has(SAFETY_REASONS), `step 2: no Safety reason for green Safety (${t.name})`).toEqual([]);
@@ -252,7 +252,7 @@ async function run(page, sc) {
     const r = s3.reg.find((x) => x.name === t.name);
     if (!r) continue;
     soft(r.minis, `register lights for ${t.name}`).toEqual(["Safety", "Control", "Exit", "Value", ml].map((l, k) => l + ": " + WORD[t.L[k]]));
-    soft(r.act, `register action for ${t.name}`).toBe(t.act || "–");
+    soft(r.act, `register action for ${t.name}`).toBe(t.act === "Keep" ? "Working well" : t.act || "–");
   }
 
   // 8. board(): counts match the tiles and the literals.
@@ -267,7 +267,7 @@ async function run(page, sc) {
   const sec2Items = (sec2End < 0 ? sec2Lines : sec2Lines.slice(0, sec2End)).filter((l) => l !== "- Nothing");
   soft(sec2.includes("- Nothing"), "board: Nothing only when section 2 is empty").toBe(sec2Items.length === 0);
   // Register v2.3: "Review at renewal" (two or more reds) is part of "This year".
-  soft(b, "board: this year").toContain(`This year, ${sc.org === "sole" ? "I" : "we"} will look at (${sc.board.year + (sc.board.ren || 0)}):`);
+  soft(b, "board: this year").toContain(`4. What ${sc.org === "sole" ? "I" : "we"} will look at this year (${sc.board.year + (sc.board.ren || 0)})`);
   soft(b, "board: no separate renewal list").not.toContain("at renewal (");
   if (sc.board.also) soft(b, "board: also to decide").toContain(`Also to decide, once the fix is done (${sc.board.also}):`);
   else if (sc.board.also === 0) soft(b, "board: nothing else to decide").not.toContain("Also to decide");
@@ -448,14 +448,14 @@ S.ukRenewal = {
   org: "nonprofit", loc: "UK", home: "GB", ccy: "GBP", ml: "Mission", decLabel: "A decision for the trustees", tr: "trustees",
   tools: [
     { lib: "squarespace", name: "Squarespace", a: g({ value: "Red", exp: "No", copy: "No", where: ELSE, based: ELSE }), L: "GGRRN", act: "This year", zone: "out", map: "United States", owner: "Office manager",
-      step: ["Look at whether you still need it before it renews."] },
+      step: ["Check whether you still need it, before it next renews."] },
     { lib: "calendly", name: "Calendly", a: g({ data: "None", signin: "No", value: "Red", where: ELSE, based: ELSE }), L: "AGGRN", act: "Keep", zone: "out", map: "United States", owner: null,
       why2: ["Sign-in is not protected, but it holds no personal data."] },
     { lib: "surveymonkey", name: "SurveyMonkey", a: g({ signin: "No", exp: DK, copy: DK, value: "Red", where: ELSE, based: ELSE }), L: "AGRRN", act: "This year", zone: "out", map: "United States", owner: "Office manager",
-      step: ["Look at whether you still need it before it renews."] },
+      step: ["Check whether you still need it, before it next renews."] },
   ],
   tiles: { tools: 3, pers: 0, fix: 0, dec: 0, year: 0 }, zones: [0, 3, 0, 0],
-  board: { fix: 0, dec: 0, year: 0, ren: 2, also: 0, lines: ["This year, we will look at (2):\n- Squarespace: Look at whether you still need it before it renews.\n- SurveyMonkey: Look at whether you still need it before it renews."] },
+  board: { fix: 0, dec: 0, year: 0, ren: 2, also: 0, lines: ["4. What we will look at this year (2)\n- Squarespace: Check whether you still need it, before it next renews.\n- SurveyMonkey: Check whether you still need it, before it next renews."] },
 };
 
 S.ukPlatforms = {
@@ -671,7 +671,7 @@ test("platform with location 'Don't know' or blank is amber; Software with 'Don'
   // Facebook Page: platform, Don't know: amber. Forum: Software, Don't know: red.
   // X: platform, blank: counts like Don't know, amber (change 2). Rota app: Software, blank: neutral, green.
   soft(reg.map((r) => r.minis[1])).toEqual(["Control: Amber", "Control: Red", "Control: Amber", "Control: Green"]);
-  soft(reg.map((r) => r.act)).toEqual(["Keep", "Keep", "Keep", "Keep"]); // internal data, not critical, at most one red
+  soft(reg.map((r) => r.act)).toEqual(["Working well", "Working well", "Working well", "Working well"]); // internal data, not critical, at most one red
   await step(page, 2);
   soft((await readStep2(page, 2)).why, "X with a blank location").toContain("The platform does not publish where it keeps data.");
   soft((await readStep2(page, 3)).why, "Software with a blank location").toEqual([]);
