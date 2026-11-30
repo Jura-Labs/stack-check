@@ -37,7 +37,7 @@ test("item 2: the flag shows only for personal data, outside content and acting,
   await expect(flag).toBeEmpty();
   await page.getByRole("group", { name: /without a person approving/ }).getByLabel("Yes").check();
   await expect(flag).toContainText("This combination needs care.");
-  await expect(flag).toContainText("cannot be fully prevented");
+  await expect(flag).toContainText("no setting fully prevents this");
   expect(await lights(page)).toEqual(before);
   await page.evaluate(() => { state.tools[0].data = "Internal"; render(); });
   await expect(page.locator("#aiFlag")).toBeEmpty();
@@ -53,6 +53,13 @@ test("item 2: the summary names the AI tools with the combination", async ({ pag
   expect(b).not.toContain("Claude holds");
 });
 
+test("item 2: Not sure whether it can act gives a line to check, not the warning", async ({ page }) => {
+  await own(page, "nonprofit", [{ lib: "otter-ai", a: Object.assign({}, BASE, { reads: "Yes", act: "Don't know" }) }]);
+  const b = await page.evaluate(() => board());
+  expect(b).toContain("Check whether Otter.ai can act without a person approving: it holds personal data and reads content from outside.");
+  expect(b).not.toContain("One AI tool");
+});
+
 test("item 3: the summary counts AI tools with knowledge kept outside and a move tried, in both voices", async ({ page }) => {
   await own(page, "nonprofit", [
     { lib: "chatgpt", a: Object.assign({}, BASE, { keep: "Tested" }) },
@@ -60,9 +67,9 @@ test("item 3: the summary counts AI tools with knowledge kept outside and a move
     { lib: "mistral-le-chat", a: BASE },
   ]);
   // The third tool did not answer: it is left out of the count, not counted as a no.
-  expect(await page.evaluate(() => board())).toContain("1 of our 2 AI tools has our knowledge kept outside them, with a move to another assistant tried.");
+  expect(await page.evaluate(() => board())).toContain("We have tried moving our knowledge out of 1 of our 2 AI tools. 1 more is kept outside, but not tried.");
   await own(page, "sole", [{ lib: "claude", a: Object.assign({}, BASE, { owner: "Me", keep: "No" }) }]);
-  expect(await page.evaluate(() => board())).toContain("My AI tool does not yet have my knowledge kept outside it, with a move to another assistant tried.");
+  expect(await page.evaluate(() => board())).toContain("My knowledge is not kept outside my AI tool.");
 });
 
 test("item 4: critical tools from one company get one line; minor ones and hand-typed tools are not counted", async ({ page }) => {
@@ -107,9 +114,9 @@ test("a hostile tool name is shown as text in the note, and starts no summary li
   expect(lines.filter((l) => /^[=+\-@<]/.test(l) && !l.startsWith("- "))).toEqual([]);
 });
 
-test("item 3: no AI exit line when no AI tool has answered the question", async ({ page }) => {
-  await own(page, "nonprofit", [{ lib: "chatgpt", a: BASE }]);
-  expect(await page.evaluate(() => board())).not.toContain("knowledge kept outside");
+test("item 3: no AI exit line when no AI tool has a clear answer; Not sure is left out", async ({ page }) => {
+  await own(page, "nonprofit", [{ lib: "chatgpt", a: BASE }, { lib: "claude", a: Object.assign({}, BASE, { keep: "Don't know" }) }]);
+  expect(await page.evaluate(() => board())).not.toMatch(/knowledge/);
 });
 
 test("a11y: the note is not rewritten while it stays the same, so it is announced once", async ({ page }) => {

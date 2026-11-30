@@ -565,9 +565,9 @@ function renderAsk(){
   h+='</div>';
   // AI questions (Paul, 30 Nov 2026): optional, AI tools only, and summary only: the lights are unchanged.
   if(t.kind==="AI tool")h+='<div class="sect"><h3>AI (optional)</h3><div class="qgrid">'+
-    q("reads",t,"Does it read content from outside, such as email, web pages or shared documents?","Content from outside can carry hidden instructions to the AI.",["Yes","No","Not sure"])+
-    q("act",t,"Can it send, change or delete things without a person approving?","For example sending email, editing files, posting, or changing settings in another tool. Answer No if a person approves each action first, or if it cannot act at all.",["Yes","No","Not sure"])+
-    q("keep",t,"Is your knowledge kept outside the assistant, and have you tried leaving?","Your knowledge is what you have put into it: instructions, documents, saved prompts and memory. Keep a copy somewhere you control, and try setting it up in another assistant.",["Yes, and we have tried moving it","Kept outside, not tried","No","Not sure"])+
+    q("reads",t,"Does it read content from outside, such as email, web pages, shared documents or meetings?","Content from outside can carry hidden instructions to the AI.",["Yes","No","Not sure"])+
+    q("act",t,"Can it send, change or delete things without a person approving?","For example sending email, editing files, posting, sharing a meeting summary, joining a meeting by itself, or changing settings in another tool. Answer No if a person approves each action first, or if it cannot act at all.",["Yes","No","Not sure"])+
+    q("keep",t,"Is your knowledge kept outside the assistant, and have you tried leaving?","Your knowledge is what you have put into it: instructions, documents, saved prompts and memory. Keep a copy somewhere you control, and try setting it up in another assistant.",["Yes, and tried moving it","Kept outside, not tried","No","Not sure"])+
     '</div><div id="aiFlag" aria-live="polite">'+aiFlag(t)+'</div></div>';
   // More detail
   // Not opened by itself, for custom tools too (28 Oct 2026): the essentials come first. What is
@@ -833,7 +833,7 @@ function renderJourneys(){
 // The combination both pieces of research (20 Nov 2026) name as the danger: one AI tool that holds personal data,
 // reads outside content and can act without a person approving. A note, not a light (Paul, 30 Nov 2026).
 function aiRisk(t){return t.kind==="AI tool"&&personal(t)&&t.reads==="Yes"&&t.act==="Yes";}
-function aiFlag(t){return aiRisk(t)?'<div class="pause" role="note"><b>This combination needs care.</b><span>'+esc(t.name)+' holds personal data, reads content from outside and can act without a person approving. Content it reads can carry hidden instructions, and that cannot be fully prevented. Limit what it can reach or do, or have a person approve each action.</span></div>':"";}
+function aiFlag(t){return aiRisk(t)?'<div class="pause" role="note"><b>This combination needs care.</b><span>You said '+esc(t.name)+' holds personal data, reads content from outside and can act without a person approving. Someone could hide instructions in an email, page or document it reads, and it might follow them; no setting fully prevents this. To lower the risk, limit what it can reach (such as email or a shared drive) or what it can do, or have a person approve each action.</span></div>':"";}
 // Library entries that belong to the same company (Paul, 30 Nov 2026, item 4). Kept by hand: the library's company
 // fields name contracting entities, which differ by country. Any other library tool is its own supplier; a tool
 // typed in by hand has no supplier we know, so it is not counted.
@@ -884,12 +884,16 @@ function board(){
   // AI (Paul, 30 Nov 2026, items 2 and 3). Summary only: the lights and the suggested action are unchanged.
   var ais=d.filter(function(t){return t.kind==="AI tool";});
   // Only AI tools where the question was answered: it is optional, so a blank is not a "no".
-  var aisA=ais.filter(function(t){return !!t.keep;});
-  if(aisA.length){var kt=aisA.filter(function(t){return t.keep==="Tested";}).length;
-    L.push(aisA.length===1?(me?"My ":"Our ")+"AI tool "+(kt?"has":"does not yet have")+" "+our+" knowledge kept outside it, with a move to another assistant tried.":kt+" of "+our+" "+aisA.length+" AI tools "+(kt===1?"has":"have")+" "+our+" knowledge kept outside them, with a move to another assistant tried.");}
+  // Only clear answers count: the question is optional, and "Not sure" is neither a yes nor a no (audience test, 30 Nov).
+  var aisA=ais.filter(function(t){return t.keep==="Tested"||t.keep==="Kept"||t.keep==="No";});
+  if(aisA.length){var kt=aisA.filter(function(t){return t.keep==="Tested";}).length,kk=aisA.filter(function(t){return t.keep==="Kept";}).length,We=me?"I":"We",ourC=me?"My":"Our";
+    if(aisA.length===1)L.push(kt?We+" have tried moving "+our+" knowledge out of "+our+" AI tool.":kk?ourC+" knowledge is kept outside "+our+" AI tool, but "+(me?"I have":"we have")+" not tried moving it.":ourC+" knowledge is not kept outside "+our+" AI tool.");
+    else L.push(We+" have tried moving "+our+" knowledge out of "+kt+" of "+our+" "+aisA.length+" AI tools."+(kk?" "+kk+" more "+(kk===1?"is":"are")+" kept outside, but not tried.":""));}
   // Names start no line and carry no line break, so a pasted summary cannot turn a name into a spreadsheet formula.
   var risky=ais.filter(aiRisk);
   if(risky.length)L.push((risky.length===1?"One AI tool, "+oneLine(risky[0].name)+", holds":risky.length+" AI tools ("+risky.map(function(t){return oneLine(t.name);}).join(", ")+") hold")+" personal data, read"+(risky.length===1?"s":"")+" content from outside and can act without a person approving. Limit what "+(risky.length===1?"it":"each")+" can reach or do, or have a person approve each action.");
+  // Not sure whether it can act, with the other two parts true: a line to check, not a warning (audience test, 30 Nov).
+  ais.filter(function(t){return personal(t)&&t.reads==="Yes"&&t.act==="Don't know";}).forEach(function(t){L.push("Check whether "+oneLine(t.name)+" can act without a person approving: it holds personal data and reads content from outside.");});
   if(open)L.push(open+" tool"+(open===1?" is":"s are")+" not answered yet and not included below.");
   L.push("");
   // One line for the tools whose only fix is a second admin, not one line each.
