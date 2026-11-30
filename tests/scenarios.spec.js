@@ -37,7 +37,9 @@ const WORD = { G: "Green", A: "Amber", R: "Red", N: "not checked", "-": "not ans
 // Register v2.3: the badge on each "What to do" item is the action itself (the decision words follow the organisation).
 const LISTED = new Proxy({}, { get: (o, a) => (!a || a === "Keep" ? null : a) });
 const NOBODY = "Nobody yet: name an owner";
-const ORDER = ["Fix it ourselves, now", "A decision for the trustees", "A decision for the board", "A decision for the team", "Your decision", "This year"];
+const ORDER = ["Fix it ourselves, now", "Fix now", "A decision for the trustees", "A decision for the board", "A decision for the team", "A decision for you", "This year"];
+// What the tool shows: a sole trader reads "Fix now" (Paul, 30 Nov 2026); the CSV keeps the register's words.
+const SHOW = (sc, a) => (sc.org === "sole" && a === "Fix it ourselves, now" ? "Fix now" : a === "Keep" ? "Working well" : a);
 const CONTROL_REASONS = ["Nobody owns it.", "It is on someone's personal account.", "Only one person can manage it.", "You are not sure who can manage it.", "You are not sure where the data is stored.", "The platform does not publish where it keeps data.", "No data protection terms recorded.", "Sensitive data with a supplier or storage outside", "Personal data stored outside"];
 const SAFETY_REASONS = ["sign-in is not", "The devices are not encrypted", "Sign-in is not protected"];
 const EXIT_REASONS = ["You can only export some of the data.", "You may not be able to get the data out.", "No tested copy of your own"];
@@ -148,7 +150,7 @@ async function run(page, sc) {
     const labels = ["Safety", "Control", "Exit", "Value", ml];
     const want = labels.map((l, k) => { const c = t.L[k]; return "GAR".includes(c) ? l + " " + WORD[c] : l + ": " + WORD[c]; });
     soft(s2.lights, `step 2 lights for ${t.name}`).toEqual(want);
-    soft(s2.suggested, `step 2 Suggested for ${t.name}`).toBe(t.act ? (t.act === "Keep" ? "Working well" : "Suggested: " + t.act) : null);
+    soft(s2.suggested, `step 2 Suggested for ${t.name}`).toBe(t.act ? (t.act === "Keep" ? "Working well" : "Suggested: " + SHOW(sc, t.act)) : null);
     // Reasons agree with the lights: no reason for a light that is not raised.
     const has = (list) => s2.why.filter((w) => list.some((r) => w.includes(r)));
     if (t.L[0] === "G") soft(has(SAFETY_REASONS), `step 2: no Safety reason for green Safety (${t.name})`).toEqual([]);
@@ -165,7 +167,7 @@ async function run(page, sc) {
   await step(page, 3);
   const s3 = await readStep3(page);
   const tile = (i) => s3.tiles[i] || {};
-  soft(s3.tiles.map((x) => x.label), "tile labels").toEqual(["Tools", "Personal data", "Fix it ourselves, now", sc.decLabel, "This year"]);
+  soft(s3.tiles.map((x) => x.label), "tile labels").toEqual(["Tools", "Personal data", SHOW(sc, "Fix it ourselves, now"), sc.decLabel, "This year"]);
   soft(s3.tiles.map((x) => x.num), "tile numbers").toEqual([sc.tiles.tools, sc.tiles.pers, sc.tiles.fix, sc.tiles.dec, sc.tiles.year + (sc.board.ren || 0)]);
   soft(tile(3).sub, "decision tile sub-label").toBe(sc.decSub || ml + " concerns");
   if (sc.costLine) soft(tile(0).sub, "tools tile cost").toBe(sc.costLine);
@@ -199,7 +201,7 @@ async function run(page, sc) {
   } else soft(groupItem, "no grouped admin card").toBeUndefined();
   if (groupItem) soft(s3.items.indexOf(groupItem), "group card comes first").toBe(0);
   const wantList = [];
-  ORDER.forEach((w) => T.forEach((t) => { if (!t.group && !t.signGroup && LISTED[t.act] === w) wantList.push([t.name, w]); }));
+  ORDER.forEach((w) => T.forEach((t) => { if (!t.group && !t.signGroup && LISTED[t.act] && SHOW(sc, t.act) === w) wantList.push([t.name, w]); }));
   soft(single.map((x) => [x.title, x.when]), "What to do: tools, labels and order").toEqual(wantList);
   soft(s3.intro, "What to do intro").toBe(sc.nothing ? "Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool." : "Everything not listed here can stay as it is. Please review again in 12 months.");
   for (const t of T) {
@@ -227,7 +229,7 @@ async function run(page, sc) {
     // pendingMission: Mission red and not approved. Only a Fix-now tool can carry one outside Decide.
     const pending = t.L[4] === "R" && !(t.a && t.a.approved);
     if (it.when !== "Decide" && !pending) soft(bold, `no Mission hand-off without a pending Mission (${t.name})`).not.toMatch(/Then (take|decide)/);
-    if (!["A decision for the trustees", "A decision for the board", "A decision for the team", "Your decision"].includes(it.when) && pending) soft(bold, `Mission red on a ${it.when} tool (${t.name})`).toContain(sc.org === "sole" ? `Then decide whether you accept the ${ml} concern.` : `Then take the ${ml} concern to your ${sc.tr}.`);
+    if (!["A decision for the trustees", "A decision for the board", "A decision for the team", "A decision for you"].includes(it.when) && pending) soft(bold, `Mission red on a ${it.when} tool (${t.name})`).toContain(sc.org === "sole" ? `Then decide whether you accept the ${ml} concern.` : `Then take the ${ml} concern to your ${sc.tr}.`);
     if (t.L[4] !== "R") soft(bold, `no Mission hand-off without a red Mission (${t.name})`).not.toContain("concern");
     if (t.L[0] !== "R") soft(why, `no Safety reason in the list (${t.name})`).not.toMatch(/sign-in is not|devices are not encrypted/);
   }
@@ -252,7 +254,7 @@ async function run(page, sc) {
     const r = s3.reg.find((x) => x.name === t.name);
     if (!r) continue;
     soft(r.minis, `register lights for ${t.name}`).toEqual(["Safety", "Control", "Exit", "Value", ml].map((l, k) => l + ": " + WORD[t.L[k]]));
-    soft(r.act, `register action for ${t.name}`).toBe(t.act === "Keep" ? "Working well" : t.act || "–");
+    soft(r.act, `register action for ${t.name}`).toBe(t.act ? SHOW(sc, t.act) : "–");
   }
 
   // 8. board(): counts match the tiles and the literals.
@@ -371,7 +373,7 @@ S.ukGrouped = {
 
 S.soleCodes = {
   title: "Sole trader: 'Only me' is not a fix; one recovery-codes card",
-  org: "sole", loc: "UK", home: "GB", ccy: "GBP", ml: "Values", decLabel: "Your decision", tr: "records",
+  org: "sole", loc: "UK", home: "GB", ccy: "GBP", ml: "Values", decLabel: "A decision for you", tr: "records",
   tools: [
     { lib: "xero", name: "Xero", a: g({ owner: "", admins: "One person", data: "Personal", where: ELSE, based: ELSE }), L: "GAGGN", act: "Keep", zone: "out", map: "United States", owner: null,
       why2: ["Personal data stored outside the UK, EU or EEA. Understand and document it."], noWhy2: ["Only one person can manage it.", "Nobody owns it."] },
@@ -385,9 +387,9 @@ S.soleCodes = {
 
 S.soleValues = {
   title: "Sole trader: Your decision, and a Values red on a tool that also needs a fix",
-  org: "sole", loc: "UK", home: "GB", ccy: "GBP", ml: "Values", decLabel: "Your decision", tr: "records",
+  org: "sole", loc: "UK", home: "GB", ccy: "GBP", ml: "Values", decLabel: "A decision for you", tr: "records",
   tools: [
-    { lib: "chatgpt", name: "ChatGPT", a: g({ owner: "Me", data: "Personal", where: ELSE, based: ELSE, exp: "Partial", copy: "No", ai: "Yes", fits: "Yes", value: "Amber" }), L: "GAAAR", act: "Your decision", zone: "out", map: "United States", owner: "You",
+    { lib: "chatgpt", name: "ChatGPT", a: g({ owner: "Me", data: "Personal", where: ELSE, based: ELSE, exp: "Partial", copy: "No", ai: "Yes", fits: "Yes", value: "Amber" }), L: "GAAAR", act: "A decision for you", zone: "out", map: "United States", owner: "You",
       step: ["Decide whether you accept this Values concern, and write down your decision."], reasons: ["The supplier trains AI on personal data you hold."] },
     { lib: "canva", name: "Canva", a: g({ owner: "Me", data: "Personal", signin: "No", where: ELSE, based: ELSE, fits: "No" }), L: "RAGGR", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: ["Me", "You"],
       ownerTask: ["You", "After the fix, decide whether you accept the Values concern. It does not fit your values."],
