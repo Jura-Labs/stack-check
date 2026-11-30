@@ -5,6 +5,13 @@ register v2.2, Stack Check 2.2.x.
 
 ## Unreleased
 
+- "What to do" groups repeated fixes: when two or more tools need two-step
+  sign-in, they share one card ("4 tools need two-step sign-in") and one
+  line in the summary, as tools with only one admin already did. A tool
+  with other fixes too keeps its own card for those. Devices keep their
+  own advice. The Fix now count, the lights and the suggested actions are
+  unchanged.
+
 - Library: Microsoft Copilot (formerly Microsoft 365 Copilot) is back as
   its own AI tool, covering Copilot Chat, which comes with Microsoft 365,
   and the paid add-on, with a work account (Paul, 30 November 2026). It
