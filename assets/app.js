@@ -563,6 +563,12 @@ function renderAsk(){
     '</div>';
   if(personal(t))h+='<div class="pause" role="note"><b>If it holds personal data, pause.</b><span>Some information can cause real damage or harm if it is lost or leaked. Are we comfortable putting personal information here? You need a written contract with the supplier, and you may need a data protection impact assessment (DPIA).</span></div>';
   h+='</div>';
+  // AI questions (Paul, 30 Nov 2026): optional, AI tools only, and summary only: the lights are unchanged.
+  if(t.kind==="AI tool")h+='<div class="sect"><h3>AI (optional)</h3><div class="qgrid">'+
+    q("reads",t,"Does it read content from outside, such as email, web pages or shared documents?","Content from outside can carry hidden instructions to the AI.",["Yes","No","Not sure"])+
+    q("act",t,"Can it send, change or delete things without a person approving?","For example sending email, editing files, posting, or changing settings in another tool. Answer No if a person approves each action first, or if it cannot act at all.",["Yes","No","Not sure"])+
+    q("keep",t,"Is your knowledge kept outside the assistant, and have you tried leaving?","Your knowledge is what you have put into it: instructions, documents, saved prompts and memory. Keep a copy somewhere you control, and try setting it up in another assistant.",["Yes, and we have tried moving it","Kept outside, not tried","No","Not sure"])+
+    '</div><div id="aiFlag">'+aiFlag(t)+'</div></div>';
   // More detail
   // Not opened by itself, for custom tools too (28 Oct 2026): the essentials come first. What is
   // pre-filled from our research is said here, outside the fold, so it is seen.
@@ -628,6 +634,7 @@ function renderAsk(){
   function partial(){
     document.getElementById("lightsRow").innerHTML=lightsRow(t);
     document.getElementById("whyBox").innerHTML=whyList(t);
+    var af=document.getElementById("aiFlag");if(af)af.innerHTML=aiFlag(t);
     var sm=document.getElementById("missionSum");if(sm)sm.textContent=ML()+" check (optional, "+["ai","rights","env","fits"].filter(function(f){return t[f];}).length+" of 4 answered)";
     var dot=view.querySelector('[data-jump="'+i+'"]');if(dot){dot.classList.toggle("done",essentialsDone(t));dot.innerHTML=pdotLabel(t);}stepCounts();
     save();
@@ -822,6 +829,20 @@ function renderJourneys(){
   view.innerHTML=whereSection()+DATA_END;
   bindDataEnd();
 }
+// The combination both pieces of research (20 Nov 2026) name as the danger: one AI tool that holds personal data,
+// reads outside content and can act without a person approving. A note, not a light (Paul, 30 Nov 2026).
+function aiRisk(t){return t.kind==="AI tool"&&personal(t)&&t.reads==="Yes"&&t.act==="Yes";}
+function aiFlag(t){return aiRisk(t)?'<div class="pause" role="note"><b>This combination needs care.</b><span>'+esc(t.name)+' holds personal data, reads content from outside and can act without a person approving. Content it reads can carry hidden instructions, and that cannot be fully prevented. Limit what it can reach or do, or have a person approve each action.</span></div>':"";}
+// Library entries that belong to the same company (Paul, 30 Nov 2026, item 4). Kept by hand: the library's company
+// fields name contracting entities, which differ by country. Any other library tool is its own supplier; a tool
+// typed in by hand has no supplier we know, so it is not counted.
+var COMPANY={"microsoft-365":"Microsoft","microsoft-forms":"Microsoft","linkedin-company-page":"Microsoft",
+  "google-workspace":"Google","google-gemini":"Google","google-analytics-4":"Google","google-forms":"Google","youtube-channel":"Google","google-ads":"Google",
+  "whatsapp":"Meta","facebook-page":"Meta","slack":"Salesforce","salesforce-nonprofit-cloud":"Salesforce",
+  "mailchimp":"Intuit","quickbooks-online":"Intuit","e-conomic":"Visma","dinero":"Visma",
+  "adobe-creative-cloud":"Adobe","adobe-express":"Adobe","paypal":"PayPal","zettle":"PayPal",
+  "sage-accounting":"Sage","sage-payroll":"Sage","proton":"Proton","proton-pass":"Proton","zoom":"Zoom","zoom-ai-companion":"Zoom"};
+function companyOf(t){var l=t.lib&&BYID[t.lib];if(!l||l.k==="Devices"||l.k==="App on our computers")return "";return COMPANY[l.id]||l.id;}
 // Columns in the same order as the register spreadsheet (A to AF)
 function registerRows(){
   var H=["Tool","Suggested action","SAFETY","CONTROL","EXIT","VALUE (you judge)","MISSION","Job it does","Kind","Owner (a named role)","Account","Admins","Users","Cost per year ("+(state.ccy||"GBP")+")","Staff hours per month","How much we depend on it","Data held","Renewal or notice date","Sign-in protected","Where data is kept","Supplier based in","Open source","Data protection terms in place","Full export in standard format","Own copy, restore tested","Our data trains AI?","Human rights concerns","Environmental concerns","Fits our mission and values","Trade-off approved by","Your decision","Next step","Next renewal date","Next step by"];
@@ -852,6 +873,17 @@ function board(){
     L.push(list.length===1?(me?"My ":"Our ")+"critical "+noun+(g?" "+has[0]:" "+has[1])+".":g+" of "+our+" "+list.length+" critical "+nouns+" "+(g===1?has[0]:has[2])+".");}
   exitLine(cr.filter(function(t){return !dev(t)&&!app(t);}),"tool","tools",["has a full export and a tested copy","does not yet have a full export and a tested copy","have a full export and a tested copy"]);
   exitLine(cr.filter(function(t){return dev(t)||app(t);}),"device or desktop app","devices or desktop apps",["has a tested backup","does not yet have a tested backup","have a tested backup"]);
+  // One company behind several critical tools (Paul, 30 Nov 2026, item 4): one outage or one account problem then
+  // reaches all of them. Only library tools, grouped by company; only companies with two or more.
+  var byCo={};cr.forEach(function(t){var c=companyOf(t);if(c)(byCo[c]=byCo[c]||[]).push(t);});
+  Object.keys(byCo).filter(function(c){return byCo[c].length>1;}).forEach(function(c){var ts=byCo[c],l=BYID[c];
+    L.push(ts.length+" of "+our+" "+cr.length+" critical tools come from one company, "+(l?l.name:c)+": "+ts.map(function(t){return t.name;}).join(", ")+". An outage or account problem there can reach all of them.");});
+  // AI (Paul, 30 Nov 2026, items 2 and 3). Summary only: the lights and the suggested action are unchanged.
+  var ais=d.filter(function(t){return t.kind==="AI tool";});
+  if(ais.length){var kt=ais.filter(function(t){return t.keep==="Tested";}).length;
+    L.push(ais.length===1?(me?"My ":"Our ")+"AI tool "+(kt?"has":"does not yet have")+" "+our+" knowledge kept outside it, with a move to another assistant tried.":kt+" of "+our+" "+ais.length+" AI tools "+(kt===1?"has":"have")+" "+our+" knowledge kept outside them, with a move to another assistant tried.");}
+  var risky=ais.filter(aiRisk);
+  if(risky.length)L.push((risky.length===1?risky[0].name+" holds":risky.length+" AI tools ("+risky.map(function(t){return t.name;}).join(", ")+") hold")+" personal data, read"+(risky.length===1?"s":"")+" content from outside and can act without a person approving. Limit what "+(risky.length===1?"it":"each")+" can reach or do, or have a person approve each action.");
   if(open)L.push(open+" tool"+(open===1?" is":"s are")+" not answered yet and not included below.");
   L.push("");
   // One line for the tools whose only fix is a second admin, not one line each.
