@@ -3,6 +3,13 @@
 Stack Check's version follows the guide and the register it implements:
 register v2.3, Technology Check 2.3.x.
 
+## 2.3.1 (30 November 2026)
+
+- A new version number only, so that browsers which opened 2.3.0 earlier
+  on 30 November load the changes made after Paul's review (the
+  sole-trader labels, and the account-recovery question only when
+  two-step sign-in is on). Nothing else changes.
+
 ## 2.3.0 (30 November 2026)
 
 - After Paul's review of 2.3.0 (30 November 2026):
