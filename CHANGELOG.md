@@ -5,6 +5,33 @@ register v2.2, Stack Check 2.2.x.
 
 ## Unreleased
 
+- Library: four AI facts for the seven AI tools (ChatGPT, Claude, Google
+  Gemini, Mistral Vibe, Otter.ai, Fireflies.ai, Zoom AI Companion), read
+  on the suppliers' own pages and checked a second time in a browser on
+  30 November 2026: how long AI chats and content are kept, where AI
+  requests are processed, what you can export, and the model licence. A
+  licence is shown only where the supplier states it (Mistral); the rest
+  say Unknown (Paul, 30 November 2026).
+- Library corrections found on the way, same dates:
+  - Google Gemini: the personal-account settings are now History and
+    Chat content, on by default for adults; with them off, chats are
+    kept for around two months, not 72 hours. On Workspace Business
+    Standard and Plus, Gemini prompts and responses follow the data
+    region for storage at rest.
+  - Mistral Vibe: Free, Pro, Team and Student are trained on by default;
+    Enterprise is opted out.
+  - ChatGPT Business: a new workspace can choose where its content is
+    stored at checkout (storage only, not processing).
+  - Otter.ai: Enterprise workspaces are opted out of AI training by
+    default; the training answer is now "depends on the plan".
+  - Zoom AI Companion: ZM+ is Zoom-Hosted Models Plus, used by accounts
+    hosted in the EU or Australia.
+  - Google Workspace: the EU data region on Business Standard and above
+    covers data at rest; in-region processing needs Enterprise Data
+    Regions or Assured Controls.
+- research/tool-facts.csv gains four columns: ai_retention,
+  ai_processing, ai_export, ai_model_licence.
+
 - Library: the open-source fact re-checked on the suppliers' own pages
   for the other 90 library entries, 16 November 2026. 86 stay "No"; the
   evidence is in research/open-source-check-2026-11-16.csv. For
