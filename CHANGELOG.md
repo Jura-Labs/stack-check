@@ -1,7 +1,56 @@
 # Changelog
 
 Stack Check's version follows the guide and the register it implements:
-register v2.3, Technology Check 2.3.x.
+register v2.4, Technology Check 3.0.x.
+
+## 3.0.0 (30 November 2026)
+
+The "What matters to us" design (Paul, 30 November 2026), with register
+v2.4. No light and no suggested action changes: the same answers give
+the same results as 2.3.1.
+
+- **Three steps instead of four.** 1. What matters to us. 2. Look at our
+  technology (tick your tools, then the questions). 3. What to do next,
+  with where your data lives at the end of the same page. Lists saved in
+  this browser or in a file by 2.x open on the matching step.
+- **What matters to us.** Choose up to three high priorities and one
+  lower priority among six: keeping costs manageable, our team's skills
+  and confidence, exploring new technology, supporting our purpose and
+  values, staying in control of our technology, and the people affected
+  by our technology. Keeping people's information safe is always
+  checked. Then how you approach new technology, and four questions
+  about how you work (asked once).
+- **Priorities change the order, never the findings.** Within each kind
+  of action, actions linked to a high priority come first and say so.
+  No priority moves an action to another kind, hides it, or changes a
+  count (a test tries every combination).
+- **What to do next** starts with two questions: does our technology
+  cover the basics (the lights, as before), and does it support what
+  matters to us. Each action now says who, when, and when to look again,
+  with free help where there is some.
+- **New cards about the organisation, not one tool:** agree how we work
+  (who to call if an account is taken over, short rules, one page per
+  critical tool), tools not worth what they cost, whether everyone can
+  use a tool, and where you stand with critical suppliers. They never
+  change a tool's suggested action or the counts.
+- **The AI decision** sets out three options with their costs, worded by
+  your approach to new technology.
+- **For the trustees** (or the board): one box with the decisions, what
+  is worth knowing, why you have your tools, and the next check.
+- **New optional questions on each tool:** can everyone who needs it use
+  it, why you have it, and, for critical tools, the supplier contact,
+  notice of changes and who else handles your information. Unscored.
+- **How this works:** why these priorities, the guidance it draws on,
+  how the results work, what it cannot tell you, and where the evidence
+  is thin. Every figure was checked against the full report on
+  30 November 2026.
+- **Register v2.4** (`downloads/stay-in-command-register-v2.4.*`): a What
+  matters to us tab and five optional, unscored columns (AM to AQ). The
+  copy and CSV exports have the same 43 columns. Formulas unchanged:
+  300 of 300 random answer sets match `scoring.js` in both formats.
+  v2.3 and v2.2 stay for older links.
+- Free help now links to the NCSC small organisations guide: the Small
+  Charity Guide link no longer works.
 
 ## 2.3.1 (30 November 2026)
 
