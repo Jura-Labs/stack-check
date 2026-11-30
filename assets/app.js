@@ -568,7 +568,7 @@ function renderAsk(){
     q("reads",t,"Does it read content from outside, such as email, web pages or shared documents?","Content from outside can carry hidden instructions to the AI.",["Yes","No","Not sure"])+
     q("act",t,"Can it send, change or delete things without a person approving?","For example sending email, editing files, posting, or changing settings in another tool. Answer No if a person approves each action first, or if it cannot act at all.",["Yes","No","Not sure"])+
     q("keep",t,"Is your knowledge kept outside the assistant, and have you tried leaving?","Your knowledge is what you have put into it: instructions, documents, saved prompts and memory. Keep a copy somewhere you control, and try setting it up in another assistant.",["Yes, and we have tried moving it","Kept outside, not tried","No","Not sure"])+
-    '</div><div id="aiFlag">'+aiFlag(t)+'</div></div>';
+    '</div><div id="aiFlag" aria-live="polite">'+aiFlag(t)+'</div></div>';
   // More detail
   // Not opened by itself, for custom tools too (28 Oct 2026): the essentials come first. What is
   // pre-filled from our research is said here, outside the fold, so it is seen.
@@ -876,12 +876,16 @@ function board(){
   // One company behind several critical tools (Paul, 30 Nov 2026, item 4): one outage or one account problem then
   // reaches all of them. Only library tools, grouped by company; only companies with two or more.
   var byCo={};cr.forEach(function(t){var c=companyOf(t);if(c)(byCo[c]=byCo[c]||[]).push(t);});
-  Object.keys(byCo).filter(function(c){return byCo[c].length>1;}).forEach(function(c){var ts=byCo[c],l=BYID[c];
+  var many=Object.keys(byCo).filter(function(c){return byCo[c].length>1;});
+  many.forEach(function(c){var ts=byCo[c],l=BYID[c];
     L.push(ts.length+" of "+our+" "+cr.length+" critical tools come from one company, "+(l?l.name:c)+": "+ts.map(function(t){return oneLine(t.name);}).join(", ")+". An outage or account problem there can reach all of them.");});
+  if(many.length&&cr.some(function(t){return !companyOf(t)&&!dev(t)&&!app(t);}))L.push("Tools typed in by hand are not counted in this, because their company is not known.");
   // AI (Paul, 30 Nov 2026, items 2 and 3). Summary only: the lights and the suggested action are unchanged.
   var ais=d.filter(function(t){return t.kind==="AI tool";});
-  if(ais.length){var kt=ais.filter(function(t){return t.keep==="Tested";}).length;
-    L.push(ais.length===1?(me?"My ":"Our ")+"AI tool "+(kt?"has":"does not yet have")+" "+our+" knowledge kept outside it, with a move to another assistant tried.":kt+" of "+our+" "+ais.length+" AI tools "+(kt===1?"has":"have")+" "+our+" knowledge kept outside them, with a move to another assistant tried.");}
+  // Only AI tools where the question was answered: it is optional, so a blank is not a "no".
+  var aisA=ais.filter(function(t){return !!t.keep;});
+  if(aisA.length){var kt=aisA.filter(function(t){return t.keep==="Tested";}).length;
+    L.push(aisA.length===1?(me?"My ":"Our ")+"AI tool "+(kt?"has":"does not yet have")+" "+our+" knowledge kept outside it, with a move to another assistant tried.":kt+" of "+our+" "+aisA.length+" AI tools "+(kt===1?"has":"have")+" "+our+" knowledge kept outside them, with a move to another assistant tried.");}
   // Names start no line and carry no line break, so a pasted summary cannot turn a name into a spreadsheet formula.
   var risky=ais.filter(aiRisk);
   if(risky.length)L.push((risky.length===1?"One AI tool, "+oneLine(risky[0].name)+", holds":risky.length+" AI tools ("+risky.map(function(t){return oneLine(t.name);}).join(", ")+") hold")+" personal data, read"+(risky.length===1?"s":"")+" content from outside and can act without a person approving. Limit what "+(risky.length===1?"it":"each")+" can reach or do, or have a person approve each action.");

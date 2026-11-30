@@ -59,7 +59,8 @@ test("item 3: the summary counts AI tools with knowledge kept outside and a move
     { lib: "claude", a: Object.assign({}, BASE, { keep: "Kept" }) },
     { lib: "mistral-le-chat", a: BASE },
   ]);
-  expect(await page.evaluate(() => board())).toContain("1 of our 3 AI tools has our knowledge kept outside them, with a move to another assistant tried.");
+  // The third tool did not answer: it is left out of the count, not counted as a no.
+  expect(await page.evaluate(() => board())).toContain("1 of our 2 AI tools has our knowledge kept outside them, with a move to another assistant tried.");
   await own(page, "sole", [{ lib: "claude", a: Object.assign({}, BASE, { owner: "Me", keep: "No" }) }]);
   expect(await page.evaluate(() => board())).toContain("My AI tool does not yet have my knowledge kept outside it, with a move to another assistant tried.");
 });
@@ -74,6 +75,7 @@ test("item 4: critical tools from one company get one line; minor ones and hand-
   ]);
   const b = await page.evaluate(() => board());
   expect(b).toContain("2 of our 4 critical tools come from one company, Microsoft: Microsoft 365, LinkedIn Company Page. An outage or account problem there can reach all of them.");
+  expect(b).toContain("Tools typed in by hand are not counted in this, because their company is not known.");
   expect(b).not.toContain("company, Google");
 });
 
@@ -103,4 +105,9 @@ test("a hostile tool name is shown as text in the note, and starts no summary li
   expect(await page.evaluate(() => window.__x)).toBeUndefined();
   const lines = (await page.evaluate(() => board())).split("\n");
   expect(lines.filter((l) => /^[=+\-@<]/.test(l) && !l.startsWith("- "))).toEqual([]);
+});
+
+test("item 3: no AI exit line when no AI tool has answered the question", async ({ page }) => {
+  await own(page, "nonprofit", [{ lib: "chatgpt", a: BASE }]);
+  expect(await page.evaluate(() => board())).not.toContain("knowledge kept outside");
 });
