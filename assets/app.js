@@ -27,10 +27,10 @@ function timeFor(n){var m=n*MIN_PER_TOOL;if(m>30)m=Math.round(m/5)*5;if(m===60)r
 // The count and the estimate, announced once in #pickCount after a tool is added or removed.
 function announceCount(verb,name){var pc=document.getElementById("pickCount"),nt=state.tools.length;
   if(pc)pc.textContent=verb+" "+name+". "+nt+" tool"+(nt===1?"":"s")+" chosen"+(nt?": "+timeFor(nt)+".":".");}
-// The offline register templates (register v2.2), the same rules as this tool.
+// The offline register templates (register v2.3), the same rules as this tool.
 // Analytics (Paul, 30 Sep 2026, decision 2026-09-30-stack-check-analytics-events): Umami counts clicks on
 // a few buttons and links, with fixed names and values only. Nothing a person types or chooses is sent.
-var DOWNLOADS='<a href="downloads/stay-in-command-register-v2.2.xlsx" download data-umami-event="register-download" data-umami-event-format="xlsx" data-umami-event-place="start">Excel (.xlsx, 90 KB)</a> or <a href="downloads/stay-in-command-register-v2.2.ods" download data-umami-event="register-download" data-umami-event-format="ods" data-umami-event-place="start">LibreOffice (.ods, open format, 105 KB)</a>';
+var DOWNLOADS='<a href="downloads/stay-in-command-register-v2.3.xlsx" download data-umami-event="register-download" data-umami-event-format="xlsx" data-umami-event-place="start">Excel (.xlsx, 90 KB)</a> or <a href="downloads/stay-in-command-register-v2.3.ods" download data-umami-event="register-download" data-umami-event-format="ods" data-umami-event-place="start">LibreOffice (.ods, open format, 105 KB)</a>';
 var GUIDE="https://juralabs.org/updates/stay-in-command-of-your-technology";
 var CARDS={
  documents:{title:"Documents",anchor:"/documents",replaces:"Microsoft Word, Excel and PowerPoint, or Google Docs.",reduce:"Save finished documents as PDF or in open formats (ODF) as well as .docx, and keep templates somewhere you control.",
@@ -404,7 +404,7 @@ function deviceSignin(t){var e=t.enc,u=t.upd;
   if(e==="Yes"&&u==="Yes")return "Yes";
   if(e&&u)return "Don't know";
   return "";}
-// An app on our computers has no account to ask about (register v2.2).
+// An app on our computers has no account to ask about (register v2.2, kept in v2.3).
 function essentialsDone(t){return answered(t)&&!!t.signin&&!!t.copy&&(dev(t)||((app(t)||!!t.account)&&!!t.admins))&&!!t.depend;}
 function stepCounts(){var n=state.tools.length,a=state.tools.filter(essentialsDone).length;
   var s1=document.querySelector("#nav1 .sub"),s2=document.querySelector("#nav2 .sub");

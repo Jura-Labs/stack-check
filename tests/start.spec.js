@@ -182,13 +182,13 @@ test("the register templates can be downloaded from the start screen and the foo
   await fresh(page);
   for (const where of ["#view", "footer"]) {
     for (const ext of ["xlsx", "ods"]) {
-      const link = page.locator(`${where} a[href="downloads/stay-in-command-register-v2.2.${ext}"]`);
+      const link = page.locator(`${where} a[href="downloads/stay-in-command-register-v2.3.${ext}"]`);
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute("download", "");
     }
   }
   for (const ext of ["xlsx", "ods"]) {
-    const res = await request.get(`/downloads/stay-in-command-register-v2.2.${ext}`);
+    const res = await request.get(`/downloads/stay-in-command-register-v2.3.${ext}`);
     expect(res.status()).toBe(200);
     expect((await res.body()).length).toBeGreaterThan(50000);
   }

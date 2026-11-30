@@ -24,7 +24,7 @@ var OPT={
  fits:["Yes","Needs discussion","No"],
  decision:["Keep","Reduce dependency","Replace","Retire"],
  // AI tools only (Paul, 30 Nov 2026, decisions/2026-11-30-technology-check-ai-questions.md). Summary only:
- // none of these changes a light or the suggested action, and the register v2.2 has no column for them.
+ // none of these changes a light or the suggested action; register v2.3 has optional, unscored columns for them.
  reads:["Yes","No","Don't know"],
  act:["Yes","No","Don't know"],
  keep:["Tested","Kept","No","Nothing","Don't know"],
