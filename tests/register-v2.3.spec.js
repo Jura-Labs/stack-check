@@ -13,6 +13,18 @@ async function own(page, org, tools) {
 }
 const OK = { owner: "Office manager", account: "Organisation", admins: "Two or more", data: "Personal", signin: "Yes", depend: "Important", terms: "Yes", where: "UK, EU or EEA" };
 
+test("the recovery question is asked only when two-step sign-in is on (Paul, 30 Nov 2026)", async ({ page }) => {
+  await own(page, "nonprofit", [{ lib: "mailchimp", a: Object.assign({}, OK, { signin: "No", recovery: "No" }) }]);
+  await step(page, 2);
+  await expect(page.getByRole("group", { name: "If the person who signs in leaves or loses their phone, could someone else still get into the account?" })).toHaveCount(0);
+  expect(await page.evaluate(() => control(state.tools[0]))).toBe("Green");
+});
+
+test("a sole trader reads Fix now, and Your decision appears only as the column", async ({ page }) => {
+  await own(page, "sole", [{ lib: "mailchimp", a: Object.assign({}, OK, { owner: "Me", admins: "Only me", signin: "No" }) }]);
+  expect(await page.evaluate(() => ACT(action(state.tools[0])))).toBe("Fix now");
+});
+
 test("the recovery question is asked for software, not for devices or apps on our computers", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "mailchimp", a: OK }, { lib: "win11", a: OK }, { lib: "keepassxc", a: OK }]);
   await step(page, 2);
@@ -79,5 +91,5 @@ test("the three kinds of action read in the organisation's words", async ({ page
     await own(page, org, [{ lib: "mailchimp", a: Object.assign({}, OK, { fits: "No", owner: org === "sole" ? "Me" : "Office manager" }) }]);
     words[org + loc] = await page.evaluate((loc) => { state.loc = loc; return ACT(action(state.tools[0])); }, loc);
   }
-  expect(words).toEqual({ nonprofitUK: "A decision for the trustees", nonprofitEU: "A decision for the board", soleUK: "Your decision" });
+  expect(words).toEqual({ nonprofitUK: "A decision for the trustees", nonprofitEU: "A decision for the board", soleUK: "A decision for you" });
 });

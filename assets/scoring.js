@@ -30,7 +30,8 @@ function control(t){ // column D
   // A platform with no location answer counts as not sure (decision 2026-09-30): amber, as the map shows.
   var held=!app(t)&&((t.data==="Sensitive"&&(t.where===ELSE||t.based===ELSE))||(t.data==="Personal"&&t.where===ELSE)||t.where===DK||(platform(t)&&!t.where)||
     // Register v2.3 (Paul, 30 Nov 2026): nobody else could get in if the sign-in code is lost, or not sure: Amber.
-    ((t.recovery==="No"||t.recovery===DK)&&!dev(t)));
+    // Asked only when two-step sign-in is on (Paul, 30 Nov 2026: "remove it if not clear with a 2 step").
+    ((t.recovery==="No"||t.recovery===DK)&&!dev(t)&&t.signin==="Yes"));
   return ok&&!held?"Green":"Amber";
 }
 function exitL(t){ // column E

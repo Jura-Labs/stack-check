@@ -5,6 +5,14 @@ register v2.3, Technology Check 2.3.x.
 
 ## Unreleased
 
+- After Paul's review of 2.3.0 (30 November 2026):
+  - The account-recovery question is asked only when two-step sign-in is
+    on, and only then can it keep Control at amber (in the spreadsheet
+    too).
+  - A sole trader reads "Fix now" and "A decision for you", so "Your
+    decision" appears only once on Decide, as the column of decision
+    words. "Plan for it" stays.
+
 - **Register v2.3** (Paul, 30 November 2026), in the tool and in the
   spreadsheet together (`downloads/stay-in-command-register-v2.3.*`):
   - Three kinds of action: "Fix it ourselves, now", "A decision for the

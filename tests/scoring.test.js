@@ -75,6 +75,8 @@ const CASES = [
   ["control: account recovery yes stays green", { recovery: "Yes" }, { control: "Green" }],
   ["control: account recovery blank stays green (saved lists keep their light)", { recovery: "" }, { control: "Green" }],
   ["control: a device's recovery answer does not count", { kind: "Devices", recovery: "No" }, { control: "Green" }],
+  ["control: recovery only counts when two-step sign-in is on", { recovery: "No", signin: "No" }, { control: "Green" }],
+  ["control: recovery with sign-in not offered does not count", { recovery: "Don't know", signin: "Not offered" }, { control: "Green" }],
   ["control: recovery no with personal data and red exit is still This year", { recovery: "No", data: "Personal", exp: "No", copy: "No" }, { control: "Amber", exit: "Red", action: "This year" }],
   // Exit
   ["exit: export but no own copy is amber", { copy: "No" }, { exit: "Amber" }],

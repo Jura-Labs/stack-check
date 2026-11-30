@@ -127,7 +127,7 @@ test("small businesses see 'your team'; UK charities 'trustees'; others 'board'"
     "nonprofit-UK": ["trustees", "A decision for the trustees"],
     "nonprofit-EU": ["board", "A decision for the board"],
     "cci-UK": ["board", "A decision for the board"],
-    "sole-UK": ["", "Your decision"],
+    "sole-UK": ["", "A decision for you"],
   });
 });
 
