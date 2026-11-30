@@ -131,10 +131,9 @@ details.facts summary{cursor:pointer;font-weight:600}
 .prio li{display:flex;flex-wrap:wrap;gap:.7rem;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.7rem .85rem}
 .prio li>*{flex:1 1 10em;min-width:0;overflow-wrap:break-word}
 .prio li>.when{flex:none;max-width:100%}
-.prio .when{font:600 .72rem/1.3 var(--f-body);letter-spacing:.06em;text-transform:uppercase;padding:.25rem .45rem;border-radius:6px;white-space:nowrap}
+.prio .when{font:600 .72rem/1.3 var(--f-body);letter-spacing:.06em;text-transform:uppercase;padding:.25rem .45rem;border-radius:6px;white-space:normal;overflow-wrap:break-word}
 .when.now{background:var(--bad-bg);color:var(--bad)}
 .when.year{background:var(--warn-bg);color:var(--warn)}
-.when.ren{background:var(--tint);color:var(--muted)}
 .ladder{display:grid;gap:.45rem}
 .rung{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:.7rem;align-items:center;border-radius:10px;padding:.55rem .7rem;background:var(--surface);border:1px solid var(--line)}
 @media (max-width:620px){.rung{grid-template-columns:1fr}}

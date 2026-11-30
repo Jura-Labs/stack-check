@@ -135,9 +135,9 @@ test("fix 7: the owner hint names a role and says what a blank means", async ({ 
 
 test("fix 8: a sole trader's review lines are in the I voice too", async ({ page }) => {
   await own(page, "sole", "UK", [{ lib: "xero", a: Object.assign({}, ANSWERED, { owner: "Me", exp: "No", copy: "No" }) }]);
-  expect(await page.evaluate(() => action(state.tools[0]))).toBe("Review this year");
+  expect(await page.evaluate(() => action(state.tools[0]))).toBe("This year");
   const b = await page.evaluate(() => board());
-  expect(b).toContain("Reviews this year (1):\n- Xero: Keep my own copy of the data, and test that I can restore it.");
+  expect(b).toContain("This year, I will look at (1):\n- Xero: Keep my own copy of the data, and test that I can restore it.");
   expect(b).not.toMatch(/\byour\b|\byou\b/);
 });
 

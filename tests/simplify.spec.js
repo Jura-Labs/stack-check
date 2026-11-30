@@ -63,7 +63,7 @@ test("B2: a sole trader's summary is in one voice, and has no 'Nothing' above th
   await own(page, "nonprofit", "UK", [{ lib: "xero", a: Object.assign({}, ANSWERED, { data: "Internal", copy: "Yes", exp: "Yes" }) }]);
   const c = await page.evaluate(() => board());
   expect(c).toContain("2. What we are fixing now (0)\n- Nothing");
-  expect(c).toContain("Trustee decisions (0):");
+  expect(c).toContain("Decisions for the trustees (0):");
   await step(page, 3);
   await expect(page.locator("#outH").locator("xpath=..")).toContainText("what we depend on, what we are fixing now, and what we need you to decide");
 });
@@ -262,8 +262,8 @@ test("6: print leaves out the copy and save buttons and 'Thinking of changing', 
 test("6: when two-step sign-in is 'Not sure', the step is to check it first; scoring is unchanged", async ({ page }) => {
   await own(page, "nonprofit", "UK", [{ lib: "dropbox", a: Object.assign({}, ANSWERED, { signin: "Don't know" }) }, { lib: "slack", a: Object.assign({}, ANSWERED, { signin: "No" }) }]);
   const r = await page.evaluate(() => state.tools.map((t) => [action(t), safety(t), nextStep(t)]));
-  expect(r[0]).toEqual(["Fix now", "Red", "Check whether two-step sign-in (MFA) is on for everyone, and switch it on where it is not."]);
-  expect(r[1]).toEqual(["Fix now", "Red", "Switch on two-step sign-in (MFA) for everyone."]);
+  expect(r[0]).toEqual(["Fix it ourselves, now", "Red", "Check whether two-step sign-in (MFA) is on for everyone, and switch it on where it is not."]);
+  expect(r[1]).toEqual(["Fix it ourselves, now", "Red", "Switch on two-step sign-in (MFA) for everyone."]);
   await page.evaluate(() => { state.org = "sole"; state.tools[0].owner = "Me"; });
   expect(await page.evaluate(() => nextStep(state.tools[0]))).toBe("Check whether two-step sign-in (MFA) is on, and switch it on if not.");
 });

@@ -1,6 +1,8 @@
 /* scoring.js: Five lights and the suggested action. The register spreadsheet v2.2 is the reference; each rule names its column
    Split from the prototype (artifact version 18, 29 September 2026) by tools/split-prototype.py. */
 "use strict";
+// Register v2.3 action names (Paul, 30 Nov 2026): three kinds of action, plus Keep.
+var FIX="Fix it ourselves, now",DECIDE="A decision for the trustees",YEAR="This year";
 // ---------- Scoring: the same rules as the register spreadsheet, column for column ----------
 function SOLE(){return !!(state&&state.org==="sole");}
 function oneAdmin(t){return t.admins==="One person"&&!SOLE();}
@@ -44,9 +46,9 @@ function mission(t){ // column G
 function action(t){ // column B
   if(!answered(t))return "";
   var p=personal(t);
-  if(safety(t)==="Red"||!own(t)||oneAdmin(t)||(t.account==="Personal"&&!app(t)&&p))return "Fix now";
-  if(mission(t)==="Red"&&!(t.approved&&String(t.approved).trim()))return "Trustee decision";
-  if((p&&(control(t)==="Red"||exitL(t)==="Red"))||(t.depend==="Critical"&&exitL(t)==="Red"))return "Review this year";
+  if(safety(t)==="Red"||!own(t)||oneAdmin(t)||(t.account==="Personal"&&!app(t)&&p))return FIX;
+  if(mission(t)==="Red"&&!(t.approved&&String(t.approved).trim()))return DECIDE;
+  if((p&&(control(t)==="Red"||exitL(t)==="Red"))||(t.depend==="Critical"&&exitL(t)==="Red"))return YEAR;
   var reds=[safety(t),control(t),exitL(t),t.value,mission(t)].filter(function(x){return x==="Red";}).length;
-  return reds>=2?"Review at renewal":"Keep";
+  return reds>=2?YEAR:"Keep";
 }

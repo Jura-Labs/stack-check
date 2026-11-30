@@ -41,7 +41,7 @@ test("item 2: one critical tool, one green, and devices counted on their own, in
 test("item 2: no line when nothing is critical, and the suggested action is unchanged", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "xero", a: Object.assign({}, BASE, { depend: "Important", exp: "No", copy: "No" }) }]);
   expect(await page.evaluate(() => board())).not.toContain("critical tool");
-  expect(await page.evaluate(() => action(state.tools[0]))).toBe("Review this year");
+  expect(await page.evaluate(() => action(state.tools[0]))).toBe("This year");
 });
 
 test("item 3: the six corrected entries are open source, and an unchecked value does not pre-fill", async ({ page }) => {

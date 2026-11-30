@@ -118,15 +118,15 @@ test("small businesses see 'your team'; UK charities 'trustees'; others 'board'"
     const out = {};
     for (const [org, loc] of [["business", "UK"], ["nonprofit", "UK"], ["nonprofit", "EU"], ["cci", "UK"], ["sole", "UK"]]) {
       state.org = org; state.loc = loc;
-      out[org + "-" + loc] = [BOARD(), ACT("Trustee decision")];
+      out[org + "-" + loc] = [BOARD(), ACT("A decision for the trustees")];
     }
     return out;
   });
   expect(words).toEqual({
-    "business-UK": ["team", "Team decision"],
-    "nonprofit-UK": ["trustees", "Trustee decision"],
-    "nonprofit-EU": ["board", "Board decision"],
-    "cci-UK": ["board", "Board decision"],
+    "business-UK": ["team", "A decision for the team"],
+    "nonprofit-UK": ["trustees", "A decision for the trustees"],
+    "nonprofit-EU": ["board", "A decision for the board"],
+    "cci-UK": ["board", "A decision for the board"],
     "sole-UK": ["", "Your decision"],
   });
 });
@@ -148,15 +148,15 @@ test("axe: the start screen, light and dark, has no serious issues", async ({ pa
   }
 });
 
-test("Decide tiles: no Critical tile; Personal data says 'tools hold this data'; Fix now has no 'usually free' (Paul, 29 Sep)", async ({ page }) => {
+test("Decide tiles: no Critical tile; Personal data says 'tools hold this data'; Fix it ourselves, now has no 'usually free' (Paul, 29 Sep)", async ({ page }) => {
   await fresh(page);
   await page.click("#seeExample");
   const tiles = page.locator(".tiles .tile");
   const headings = await page.locator(".tiles .tile .eyebrow").allTextContents();
   expect(headings).not.toContain("Critical");
   await expect(tiles.filter({ hasText: "Personal data" })).toContainText("tools hold this data");
-  // "usually free" is gone from Fix now (Paul, 29 Sep)
-  await expect(tiles.filter({ hasText: "Fix now" })).not.toContainText("usually free");
+  // "usually free" is gone from Fix it ourselves, now (Paul, 29 Sep)
+  await expect(tiles.filter({ hasText: "Fix it ourselves, now" })).not.toContainText("usually free");
 });
 
 test("not-for-profits only: no business option in the picker; a saved business list still opens (Paul, 30 Sep)", async ({ page }) => {

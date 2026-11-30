@@ -185,7 +185,9 @@ function OUTSIDE_NOTE(){return (state.loc==="CA"||state.loc==="US"||state.loc===
 function SYM(){return CCY[state.ccy]||"£";}
 function money(n){return SYM()+Number(n||0).toLocaleString("en-GB");}
 function TR(){return BOARD()||"records";}
-function ACT(a){if(a!=="Trustee decision")return a;return SOLE()?"Your decision":BOARD()==="trustees"?"Trustee decision":BOARD()==="team"?"Team decision":"Board decision";}
+function ACT(a){if(a!==DECIDE)return a;return SOLE()?"Your decision":BOARD()==="trustees"?DECIDE:BOARD()==="team"?"A decision for the team":"A decision for the board";}
+// The heading over those decisions in the summary.
+function DECS(){return SOLE()?"My decisions":BOARD()==="trustees"?"Decisions for the trustees":BOARD()==="team"?"Decisions for the team":"Decisions for the board";}
 // Devices answered "Not sure" (and nothing answered No) are unknown, not failed.
 function devUnsure(t){return dev(t)&&t.enc!=="No"&&t.enc!=="Some of them"&&t.upd!=="No"&&(t.enc===DK||t.upd===DK);}
 // A red Mission light nobody has approved (register column AD blank) is still a decision to make.
@@ -193,7 +195,7 @@ function pendingMission(t){return mission(t)==="Red"&&!(t.approved&&String(t.app
 // Tools grouped in the "only one admin" card. Apps on our computers are not: they have no admins.
 // Two or more tools whose fix is two-step sign-in get one card and one summary line, as one-admin tools do
 // (complexity review, 30 Nov 2026: the same sentence on nine cards). Devices keep their own advice.
-function signinTools(){return state.tools.filter(function(t){return answered(t)&&action(t)==="Fix now"&&safety(t)==="Red"&&!dev(t);});}
+function signinTools(){return state.tools.filter(function(t){return answered(t)&&action(t)===FIX&&safety(t)==="Red"&&!dev(t);});}
 function signinAdvice(list){var dk=list.some(function(t){return t.signin===DK;});
   return dk?(SOLE()?"Check whether two-step sign-in (MFA) is on for each, and switch it on where it is not.":"Check whether two-step sign-in (MFA) is on for everyone in each, and switch it on where it is not."):(SOLE()?"Switch on two-step sign-in (MFA) for each.":"Switch on two-step sign-in (MFA) for everyone in each.");}
 function soloTools(){return state.tools.filter(function(t){return answered(t)&&t.admins==="One person"&&!app(t);});}
@@ -202,20 +204,21 @@ function adminAdvice(list){var nd=list.filter(dev).length;
   return !nd?"Add a second admin to each.":nd===list.length?"Make sure a second person can get into each of them if the user leaves.":"Add a second admin to each tool, and make sure a second person can get into the devices if the user leaves.";}
 function nextStep(t,skipAdmin,skipSignin){
   var a=action(t),s=[];
-  if(a==="Fix now"){
+  if(a===FIX){
     if(safety(t)==="Red"&&!(skipSignin&&!dev(t)))s.push(dev(t)?(devUnsure(t)?"Check encryption (BitLocker or FileVault) and updates on each device.":"Upgrade, encrypt or replace these devices."):t.signin===DK?(SOLE()?"Check whether two-step sign-in (MFA) is on, and switch it on if not.":"Check whether two-step sign-in (MFA) is on for everyone, and switch it on where it is not."):SOLE()?"Switch on two-step sign-in (MFA).":"Switch on two-step sign-in (MFA) for everyone.");
     if(!own(t))s.push("Name an owner.");
     if(oneAdmin(t)&&!(skipAdmin&&!app(t)))s.push(app(t)?"Make sure someone else can open the files"+(t.lib==="keepassxc"?", and knows where the master password is kept.":"."):dev(t)?"Make sure a second person can get into them if the user leaves.":"Add a second admin.");
     if(t.account==="Personal"&&personal(t)&&!app(t))s.push(dev(t)?"Agree rules for using personal devices for work, or provide work devices.":SOLE()?"Move it to a business account.":"Move the work to an organisation account.");
     return s.join(" ");
   }
-  if(a==="Trustee decision")return SOLE()?"Decide whether you accept this "+ML()+" concern, and write down your decision.":"Take the "+ML()+" concern to your "+TR()+". Record who approved the trade-off, or plan a change.";
-  if(a==="Review this year"){
+  if(a===DECIDE)return SOLE()?"Decide whether you accept this "+ML()+" concern, and write down your decision.":"Take the "+ML()+" concern to your "+TR()+". Record who approved the trade-off, or plan a change.";
+  if(a===YEAR){
+    // Two or more reds without a specific risk (v2.2's "Review at renewal"): look again before it renews.
+    if(!((personal(t)&&(control(t)==="Red"||exitL(t)==="Red"))||(t.depend==="Critical"&&exitL(t)==="Red")))return "Look at whether you still need it before it renews.";
     if(exitL(t)==="Red")s.push(dev(t)?"Back up what is on them, and test a restore.":app(t)?"Copy the files somewhere else, and check you can open the copy.":"Keep your own copy of the data, and test that you can restore it.");
     if(control(t)==="Red")s.push(t.where===DK?"Find out where the data is kept. Send the supplier the data questions.":"Sort out who controls the account.");
     return s.join(" ");
   }
-  if(a==="Review at renewal")return "Look at whether you still need it before it renews.";
   return "";
 }
 
@@ -652,13 +655,13 @@ function renderAsk(){
 }
 
 // ---------- Step 3 ----------
-var ORDER=[["Fix now","now","Fix now"],["Trustee decision","dec","Decide"],["Review this year","year","This year"],["Review at renewal","ren","At renewal"]];
+var ORDER=[[FIX,"now",FIX],[DECIDE,"dec",DECIDE],[YEAR,"year",YEAR]];
 function renderResults(){
   // A fold's "toggle" event comes after the click, so a redraw straight after it could miss it: read the folds first.
   view.querySelectorAll("details[data-fold]").forEach(function(d){if(d.dataset.fold==="cards")state.foldCards=d.open;else state.foldCmp=d.open;});
   var ts=state.tools,done=ts.filter(answered);
   function by(a){return done.filter(function(t){return action(t)===a;});}
-  var fix=by("Fix now"),dec=by("Trustee decision"),year=by("Review this year"),later=fix.filter(pendingMission);
+  var fix=by(FIX),dec=by(DECIDE),year=by(YEAR),later=fix.filter(pendingMission);
   var pers=done.filter(personal).length,crit=done.filter(function(t){return t.depend==="Critical";}).length;
   var cost=ts.reduce(function(s,t){return s+(Number(t.cost)||0);},0);
   var h='';
@@ -666,21 +669,21 @@ function renderResults(){
   h+='<div class="tiles">'+
    '<div class="tile"><span class="eyebrow">Tools</span><span class="num">'+ts.length+'</span><span class="small muted">'+(cost>0?money(cost)+' a year listed':'No costs entered')+'</span></div>'+
    '<div class="tile"><span class="eyebrow">Personal data</span><span class="num">'+pers+'</span><span class="small muted">tools hold this data</span></div>'+
-   '<div class="tile'+(fix.length?" alert":"")+'"><span class="eyebrow">Fix now</span><span class="num">'+fix.length+'</span></div>'+
-   '<div class="tile'+(dec.length||later.length?" warn":"")+'"><span class="eyebrow">'+esc(ACT("Trustee decision"))+'</span><span class="num">'+dec.length+'</span><span class="small muted">'+ML()+' concerns'+(later.length?', and '+later.length+' more after a fix':'')+'</span></div>'+
-   '<div class="tile'+(year.length?" warn":"")+'"><span class="eyebrow">Review this year</span><span class="num">'+year.length+'</span><span class="small muted">personal or critical actions</span></div></div>';
+   '<div class="tile'+(fix.length?" alert":"")+'"><span class="eyebrow">'+FIX+'</span><span class="num">'+fix.length+'</span></div>'+
+   '<div class="tile'+(dec.length||later.length?" warn":"")+'"><span class="eyebrow">'+esc(ACT(DECIDE))+'</span><span class="num">'+dec.length+'</span><span class="small muted">'+ML()+' concerns'+(later.length?', and '+later.length+' more after a fix':'')+'</span></div>'+
+   '<div class="tile'+(year.length?" warn":"")+'"><span class="eyebrow">'+YEAR+'</span><span class="num">'+year.length+'</span><span class="small muted">personal or critical tools, or several reds</span></div></div>';
   var solo=soloTools(),grouped=solo.length>=(SOLE()?1:2);
-  function adminOnly(t){return action(t)==="Fix now"&&safety(t)!=="Red"&&own(t)&&!(t.account==="Personal"&&personal(t))&&oneAdmin(t)&&!app(t);}
+  function adminOnly(t){return action(t)===FIX&&safety(t)!=="Red"&&own(t)&&!(t.account==="Personal"&&personal(t))&&oneAdmin(t)&&!app(t);}
   // A tool shown only in the group card keeps its Mission concern visible there.
   var cardMission=grouped?solo.filter(function(t){return adminOnly(t)&&pendingMission(t);}):[];
   var signs=signinTools(),sGrouped=signs.length>=2;
   // A tool whose only fix is sign-in is shown in the sign-in card only.
   function signOnly(t){return sGrouped&&signs.indexOf(t)>=0&&own(t)&&!(t.account==="Personal"&&personal(t))&&!(oneAdmin(t)&&!(grouped&&adminOnly(t)));}
   var signMission=sGrouped?signs.filter(function(t){return signOnly(t)&&pendingMission(t);}):[];
-  var pri=[];ORDER.forEach(function(o){by(o[0]).forEach(function(t){if(grouped&&adminOnly(t))return;if(signOnly(t))return;pri.push({t:t,c:o[1],w:o[2]});});});
-  var signCard=sGrouped?'<li><span class="when now">Fix now</span><div class="s15 stack"><h3>'+signs.length+' tools need two-step sign-in</h3><p class="small muted">'+esc(signs.map(function(t){return t.name;}).join(", "))+'.</p><p class="small">They hold personal data, and without two-step sign-in one stolen password is enough to get in. <b>'+esc(signinAdvice(signs))+'</b></p>'+
+  var pri=[];ORDER.forEach(function(o){by(o[0]).forEach(function(t){if(grouped&&adminOnly(t))return;if(signOnly(t))return;pri.push({t:t,c:o[1],w:ACT(o[2])});});});
+  var signCard=sGrouped?'<li><span class="when now">'+FIX+'</span><div class="s15 stack"><h3>'+signs.length+' tools need two-step sign-in</h3><p class="small muted">'+esc(signs.map(function(t){return t.name;}).join(", "))+'.</p><p class="small">They hold personal data, and without two-step sign-in one stolen password is enough to get in. <b>'+esc(signinAdvice(signs))+'</b></p>'+
     signMission.map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+'</div></li>':"";
-  var groupCard=grouped?'<li><span class="when '+(SOLE()?"year":"now")+'">'+(SOLE()?"Plan for it":"Fix now")+'</span><div class="s15 stack"><h3>'+(SOLE()?"You are the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s"):solo.length+" tools have only one admin")+'</h3><p class="small muted">'+esc(solo.map(function(t){return t.name;}).join(", "))+'.</p><p class="small"><b>'+(SOLE()?"For each one, write down the recovery codes and keep them somewhere a person you trust can reach if you cannot. Tell them where.":adminAdvice(solo)+" If that is not possible, write down the recovery codes and keep them with "+(BOARD()==="trustees"?"the chair":BOARD()==="team"?"someone else in your team":"the chair of the board")+".")+'</b></p>'+
+  var groupCard=grouped?'<li><span class="when '+(SOLE()?"year":"now")+'">'+(SOLE()?"Plan for it":FIX)+'</span><div class="s15 stack"><h3>'+(SOLE()?"You are the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s"):solo.length+" tools have only one admin")+'</h3><p class="small muted">'+esc(solo.map(function(t){return t.name;}).join(", "))+'.</p><p class="small"><b>'+(SOLE()?"For each one, write down the recovery codes and keep them somewhere a person you trust can reach if you cannot. Tell them where.":adminAdvice(solo)+" If that is not possible, write down the recovery codes and keep them with "+(BOARD()==="trustees"?"the chair":BOARD()==="team"?"someone else in your team":"the chair of the board")+".")+'</b></p>'+
     cardMission.filter(function(t){return !signOnly(t);}).map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+'</div></li>':"";
   var anyNote=false;
   var items=pri.map(function(p){var w=why(p.t),r=[].concat(w.safety.filter(function(){return safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t));}),w.control.filter(function(x){return !(grouped&&!app(p.t)&&x==="Only one person can manage it.");}),w.exit.filter(function(){return exitL(p.t)==="Red";}),w.mission);
@@ -798,9 +801,9 @@ function ownerTasks(){
     if(!answered(t))return;
     var a=action(t),o=own(t)?ownerName(t):NOBODY;
     var mine=t.next&&String(t.next).trim()?String(t.next).trim():"";
-    if(a==="Fix now"){add(o,{tool:t.name,task:nextStep(t),lvl:"risk"});if(pendingMission(t))add(BOARDK,{tool:t.name,task:(SOLE()?"After the fix, decide whether you accept the ":"After the fix, decide on the ")+ML()+" concern. "+[].concat(why(t).mission).join(" "),lvl:"watch"});}
-    else if(a==="Trustee decision")add(BOARDK,{tool:t.name,task:nextStep(t),lvl:"watch"});
-    else if(a==="Review this year"||a==="Review at renewal")add(o,{tool:t.name,task:mine||nextStep(t),lvl:"watch"});
+    if(a===FIX){add(o,{tool:t.name,task:nextStep(t),lvl:"risk"});if(pendingMission(t))add(BOARDK,{tool:t.name,task:(SOLE()?"After the fix, decide whether you accept the ":"After the fix, decide on the ")+ML()+" concern. "+[].concat(why(t).mission).join(" "),lvl:"watch"});}
+    else if(a===DECIDE)add(BOARDK,{tool:t.name,task:nextStep(t),lvl:"watch"});
+    else if(a===YEAR)add(o,{tool:t.name,task:mine||nextStep(t),lvl:"watch"});
     else if(mine)add(o,{tool:t.name,task:mine,lvl:"ok"});
     else if(t.decision==="Replace"||t.decision==="Retire")add(o,{tool:t.name,task:"Decision is to "+t.decision.toLowerCase()+" it. Plan the move before it renews.",lvl:"watch"});
   });
@@ -871,7 +874,7 @@ function tsv(){return registerRows().map(function(r){return r.map(tsvCell).join(
 function board(){
   var d=state.tools.filter(answered);
   function by(a){return d.filter(function(t){return action(t)===a;});}
-  var fix=by("Fix now"),dec=by("Trustee decision"),year=by("Review this year"),ren=by("Review at renewal");
+  var fix=by(FIX),dec=by(DECIDE),year=by(YEAR);
   var crit=d.filter(function(t){return t.depend==="Critical";}).length,pers=d.filter(personal).length,ai=state.tools.filter(function(t){return t.kind==="AI tool";}).length;
   var cost=state.tools.reduce(function(s,t){return s+(Number(t.cost)||0);},0);
   var today=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
@@ -915,7 +918,7 @@ function board(){
   L.push("");
   // One line for the tools whose only fix is a second admin, not one line each.
   // The same tools as the "only one admin" card on Decide, so the two counts agree.
-  var solo=soloTools(),adminFix=SOLE()?[]:solo.filter(function(t){return action(t)==="Fix now";});
+  var solo=soloTools(),adminFix=SOLE()?[]:solo.filter(function(t){return action(t)===FIX;});
   L.push((me?"2. What I am fixing now (":"2. What we are fixing now (")+fix.length+")");
   var fixLines=L.length;
   var signFix=signinTools();
@@ -929,12 +932,11 @@ function board(){
   if(me&&solo.length)L.push("Plan for it (1):","- Recovery codes: I am the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s")+" ("+solo.map(function(t){return t.name;}).join(", ")+"). Write down the recovery codes and tell someone I trust where they are.");
   L.push("");
   L.push(me?"3. What I need to decide":"3. What we need you to decide");
-  L.push((me?"My decisions":ACT("Trustee decision")+"s")+" ("+dec.length+"):");dec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));});if(!dec.length)L.push("- None");
+  L.push(DECS()+" ("+dec.length+"):");dec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));});if(!dec.length)L.push("- None");
   // A Mission concern on a tool that also needs a fix is still a decision for the board (review, 30 Sep).
   var alsoDec=fix.filter(pendingMission);
   if(alsoDec.length){L.push("Also to decide, once the fix is done ("+alsoDec.length+"):");alsoDec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));});}
-  L.push("Reviews this year ("+year.length+"):");year.forEach(function(t){L.push("- "+t.name+": "+my(nextStep(t)));});if(!year.length)L.push("- None");
-  if(ren.length){L.push("Reviews at renewal ("+ren.length+"):");ren.forEach(function(t){L.push("- "+t.name);});}
+  L.push((me?"This year, I will look at (":"This year, we will look at (")+year.length+"):");year.forEach(function(t){L.push("- "+t.name+": "+my(nextStep(t)));});if(!year.length)L.push("- None");
   var cu=comingUp();if(cu.length){L.push("");L.push("Coming up in the next 90 days:");cu.forEach(function(i){L.push("- "+fmtDate(i.d)+": "+i.tool+", "+i.what+(i.who?" ("+i.who+")":""));});}
   L.push("");L.push(me?"Everything else stays as it is. I review the register once a year, and whenever I start using a new tool.":"Everything else stays as it is. We review the register once a year, and whenever someone starts using a new tool.");
   return L.join("\n");

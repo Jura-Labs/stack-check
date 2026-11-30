@@ -27,7 +27,7 @@ test("four tools needing two-step sign-in share one card, and are not listed one
   // One of them is "Don't know", so the card says check first.
   expect(c[0].text).toContain("Check whether two-step sign-in (MFA) is on for everyone in each, and switch it on where it is not.");
   expect(await lights(page)).toEqual(before);
-  // The Fix now tile still counts the tools, not the cards.
+  // The Fix it ourselves, now tile still counts the tools, not the cards.
   expect(await page.locator(".tile.alert .num").textContent()).toBe("4");
 });
 

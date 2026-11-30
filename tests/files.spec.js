@@ -23,7 +23,7 @@ test("CSV: the register's 38 columns (A to AL, v2.3), the example's nine tools, 
   // Register v2.3: account recovery after Admins (column M), and three AI columns at the end (AJ to AL).
   expect(header.slice(11, 13)).toEqual(["Admins", "Someone else can get in if the code is lost"]);
   expect(header.slice(35).map((h) => h.replace(/"$/, ""))).toEqual(["Reads content from outside", "Acts without a person approving", "Own copy of what we put in"]);
-  expect(lines[1]).toContain('"Microsoft 365 Business Basic","Review this year","Green","Green","Red","Green","Amber"');
+  expect(lines[1]).toContain('"Microsoft 365 Business Basic","This year","Green","Green","Red","Green","Amber"');
 });
 
 test("CSV: a tool name that looks like a formula cannot run as one", async ({ page }) => {
