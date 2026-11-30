@@ -3,7 +3,7 @@
 Stack Check's version follows the guide and the register it implements:
 register v2.3, Technology Check 2.3.x.
 
-## Unreleased
+## 2.3.0 (30 November 2026)
 
 - After Paul's review of 2.3.0 (30 November 2026):
   - The account-recovery question is asked only when two-step sign-in is
