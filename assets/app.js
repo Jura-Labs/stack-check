@@ -567,7 +567,7 @@ function renderAsk(){
   if(t.kind==="AI tool")h+='<div class="sect"><h3>AI (optional)</h3><div class="qgrid">'+
     q("reads",t,"Does it read content from outside, such as email, web pages, shared documents or meetings?","Content from outside can carry hidden instructions to the AI.",["Yes","No","Not sure"])+
     q("act",t,"Can it send, change or delete things without a person approving?","For example sending email, editing files, posting, sharing a meeting summary, joining a meeting by itself, or changing settings in another tool. Answer No if a person approves each action first, or if it cannot act at all.",["Yes","No","Not sure"])+
-    q("keep",t,"Is your knowledge kept outside the assistant, and have you tried leaving?","Your knowledge is what you have put into it: instructions, documents, saved prompts and memory. Keep a copy somewhere you control, and try setting it up in another assistant.",["Yes, and tried moving it","Kept outside, not tried","No","Not sure"])+
+    q("keep",t,"Do you keep your own copy of what you have put into it (instructions, documents, saved prompts, memory, transcripts)?","Keep the copy somewhere you control. Setting it up in another tool shows you could move if you had to.",["Yes, and set it up in another tool to check","Yes, a copy, not tried elsewhere","No copy","Nothing put in it yet","Not sure"])+
     '</div><div id="aiFlag" aria-live="polite">'+aiFlag(t)+'</div></div>';
   // More detail
   // Not opened by itself, for custom tools too (28 Oct 2026): the essentials come first. What is
@@ -883,12 +883,13 @@ function board(){
   if(many.length&&cr.some(function(t){return !companyOf(t)&&!dev(t)&&!app(t);}))L.push("Tools typed in by hand are not counted in this, because their company is not known.");
   // AI (Paul, 30 Nov 2026, items 2 and 3). Summary only: the lights and the suggested action are unchanged.
   var ais=d.filter(function(t){return t.kind==="AI tool";});
-  // Only AI tools where the question was answered: it is optional, so a blank is not a "no".
-  // Only clear answers count: the question is optional, and "Not sure" is neither a yes nor a no (audience test, 30 Nov).
+  // Only clear answers count: the question is optional, "Not sure" is neither a yes nor a no (audience test, 30 Nov),
+  // and a tool with nothing put in it has nothing to copy (Paul, 30 Nov 2026).
   var aisA=ais.filter(function(t){return t.keep==="Tested"||t.keep==="Kept"||t.keep==="No";});
-  if(aisA.length){var kt=aisA.filter(function(t){return t.keep==="Tested";}).length,kk=aisA.filter(function(t){return t.keep==="Kept";}).length,We=me?"I":"We",ourC=me?"My":"Our";
-    if(aisA.length===1)L.push(kt?We+" have tried moving "+our+" knowledge out of "+our+" AI tool.":kk?ourC+" knowledge is kept outside "+our+" AI tool, but "+(me?"I have":"we have")+" not tried moving it.":ourC+" knowledge is not kept outside "+our+" AI tool.");
-    else L.push(We+" have tried moving "+our+" knowledge out of "+kt+" of "+our+" "+aisA.length+" AI tools."+(kk?" "+kk+" more "+(kk===1?"is":"are")+" kept outside, but not tried.":""));}
+  if(aisA.length){var kt=aisA.filter(function(t){return t.keep==="Tested";}).length,kc=kt+aisA.filter(function(t){return t.keep==="Kept";}).length,n=aisA.length,We=me?"I":"We",we=me?"I":"we",
+      put=" own copy of what "+we+" have put into ",tools=n===1?our+" AI tool":kc<n?kc+" of "+our+" "+n+" AI tools":n===2?"both "+our+" AI tools":"all "+n+" of "+our+" AI tools";
+    if(!kc)L.push(We+" do not keep "+our+put+(n===1?our+" AI tool.":our+" "+n+" AI tools."));
+    else L.push(We+" keep "+our+put+tools+(kt===kc?", and "+(kc===1?"have set it up":"have set each up")+" in another tool to check.":kt?", and have set "+kt+" of them up in another tool to check.":", but have not tried "+(kc===1?"it":"them")+" in another tool."));}
   // Names start no line and carry no line break, so a pasted summary cannot turn a name into a spreadsheet formula.
   var risky=ais.filter(aiRisk);
   if(risky.length)L.push((risky.length===1?"One AI tool, "+oneLine(risky[0].name)+", holds":risky.length+" AI tools ("+risky.map(function(t){return oneLine(t.name);}).join(", ")+") hold")+" personal data, read"+(risky.length===1?"s":"")+" content from outside and can act without a person approving. Limit what "+(risky.length===1?"it":"each")+" can reach or do, or have a person approve each action.");

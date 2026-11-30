@@ -8,14 +8,15 @@ register v2.2, Stack Check 2.2.x.
 - Three optional questions for AI tools, under "AI (optional)": "Does it
   read content from outside, such as email, web pages, shared documents
   or meetings?", "Can it send, change or delete things without a person
-  approving?" and "Is your knowledge kept outside the assistant, and have
-  you tried leaving?" (Paul, 30 November 2026). When an AI tool holds
+  approving?" and "Do you keep your own copy of what you have put into
+  it (instructions, documents, saved prompts, memory, transcripts)?",
+  which can be answered "Nothing put in it yet" (Paul, 30 November 2026). When an AI tool holds
   personal data, reads outside content and can act without a person
   approving, a note says the combination needs care, on the tool's page
   and on the one-page summary.
-- The one-page summary says out of how many AI tools you have tried
-  moving your knowledge (and how many keep it outside but have not
-  tried), asks you to check an AI tool when you were not sure whether it
+- The one-page summary says for how many AI tools you keep your own
+  copy of what you have put in, and for how many you have set that copy
+  up in another tool to check, asks you to check an AI tool when you were not sure whether it
   can act, and says when two or more critical tools come from one
   company (library tools only, grouped by parent company).
 - None of this changes a light or the suggested action. The register

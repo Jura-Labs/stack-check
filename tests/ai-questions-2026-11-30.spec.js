@@ -22,7 +22,7 @@ test("item 2: the AI questions appear for an AI tool only", async ({ page }) => 
   await step(page, 2);
   await expect(page.getByRole("group", { name: "Can it send, change or delete things without a person approving?" })).toBeVisible();
   await expect(page.getByRole("group", { name: /read content from outside/ })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Is your knowledge kept outside the assistant, and have you tried leaving?" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Do you keep your own copy of what you have put into it (instructions, documents, saved prompts, memory, transcripts)?" })).toBeVisible();
   await page.evaluate(() => { state.cur = 1; render(); });
   await expect(page.getByRole("group", { name: /without a person approving/ })).toHaveCount(0);
 });
@@ -60,16 +60,22 @@ test("item 2: Not sure whether it can act gives a line to check, not the warning
   expect(b).not.toContain("One AI tool");
 });
 
-test("item 3: the summary counts AI tools with knowledge kept outside and a move tried, in both voices", async ({ page }) => {
+test("item 3: the summary counts AI tools with their own copy and a move tried, in both voices", async ({ page }) => {
   await own(page, "nonprofit", [
     { lib: "chatgpt", a: Object.assign({}, BASE, { keep: "Tested" }) },
     { lib: "claude", a: Object.assign({}, BASE, { keep: "Kept" }) },
+    { lib: "google-gemini", a: Object.assign({}, BASE, { keep: "No" }) },
+    { lib: "otter-ai", a: Object.assign({}, BASE, { keep: "Nothing" }) },
     { lib: "mistral-le-chat", a: BASE },
   ]);
-  // The third tool did not answer: it is left out of the count, not counted as a no.
-  expect(await page.evaluate(() => board())).toContain("We have tried moving our knowledge out of 1 of our 2 AI tools. 1 more is kept outside, but not tried.");
+  // Not answered and "Nothing put in it yet" are left out of the count, not counted as a no.
+  expect(await page.evaluate(() => board())).toContain("We keep our own copy of what we have put into 2 of our 3 AI tools, and have set 1 of them up in another tool to check.");
+  await own(page, "nonprofit", [{ lib: "chatgpt", a: Object.assign({}, BASE, { keep: "Kept" }) }, { lib: "claude", a: Object.assign({}, BASE, { keep: "Kept" }) }]);
+  expect(await page.evaluate(() => board())).toContain("We keep our own copy of what we have put into both our AI tools, but have not tried them in another tool.");
+  await own(page, "nonprofit", [{ lib: "chatgpt", a: Object.assign({}, BASE, { keep: "Tested" }) }]);
+  expect(await page.evaluate(() => board())).toContain("We keep our own copy of what we have put into our AI tool, and have set it up in another tool to check.");
   await own(page, "sole", [{ lib: "claude", a: Object.assign({}, BASE, { owner: "Me", keep: "No" }) }]);
-  expect(await page.evaluate(() => board())).toContain("My knowledge is not kept outside my AI tool.");
+  expect(await page.evaluate(() => board())).toContain("I do not keep my own copy of what I have put into my AI tool.");
 });
 
 test("item 4: critical tools from one company get one line; minor ones and hand-typed tools are not counted", async ({ page }) => {
@@ -114,9 +120,9 @@ test("a hostile tool name is shown as text in the note, and starts no summary li
   expect(lines.filter((l) => /^[=+\-@<]/.test(l) && !l.startsWith("- "))).toEqual([]);
 });
 
-test("item 3: no AI exit line when no AI tool has a clear answer; Not sure is left out", async ({ page }) => {
-  await own(page, "nonprofit", [{ lib: "chatgpt", a: BASE }, { lib: "claude", a: Object.assign({}, BASE, { keep: "Don't know" }) }]);
-  expect(await page.evaluate(() => board())).not.toMatch(/knowledge/);
+test("item 3: no AI exit line when no AI tool has a clear answer; Not sure and Nothing put in it are left out", async ({ page }) => {
+  await own(page, "nonprofit", [{ lib: "chatgpt", a: BASE }, { lib: "claude", a: Object.assign({}, BASE, { keep: "Don't know" }) }, { lib: "otter-ai", a: Object.assign({}, BASE, { keep: "Nothing" }) }]);
+  expect(await page.evaluate(() => board())).not.toMatch(/own copy/);
 });
 
 test("a11y: the note is not rewritten while it stays the same, so it is announced once", async ({ page }) => {
