@@ -16,3 +16,10 @@ The macros run inside LibreOffice (its separate Python binary does not run here)
 `soffice -env:UserInstallation=file://<profile> --headless "vnd.sun.star.script:<file>.py$main?language=Python&location=user"`.
 
 Result on 30 Nov 2026: 300 of 300 answer sets match in both the .ods and the .xlsx.
+
+## v2.4 (30 Nov 2026)
+
+`build-v2.4.py` builds `downloads/stay-in-command-register-v2.4.*` from v2.3: a "What matters to us" tab
+(priorities, approach to new technology, How we work) and five optional, unscored columns AM to AQ (can
+everyone use it, why we have it, and three supplier questions for critical tools). No formula column moves.
+Result: 300 of 300 answer sets match in both the .ods and the .xlsx (the same `parity-macro.py`).
