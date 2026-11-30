@@ -72,4 +72,4 @@ var BYID={};LIB.forEach(function(g){g.items.forEach(function(t){t.group=g.g;BYID
 // entry: cleanKeys (files.js) rewrites the tool's lib id, and BYID answers the old id as well.
 var LIB_ALIAS={"microsoft-teams":"microsoft-365","microsoft-365-copilot":"microsoft-365","whatsapp-business":"whatsapp","instagram-professional":"facebook-page","meta-business-suite":"facebook-page"};
 Object.keys(LIB_ALIAS).forEach(function(a){BYID[a]=BYID[LIB_ALIAS[a]];});
-var FIELDS=["name","job","kind","owner","account","admins","cost","hours","depend","data","renewal","signin","enc","upd","where","based","open","terms","exp","copy","ai","rights","env","fits","approved","value","decision","next","due","renewalDate","loc","hq","users"];
+var FIELDS=["name","job","kind","owner","account","admins","recovery","cost","hours","depend","data","renewal","signin","enc","upd","where","based","open","terms","exp","copy","ai","rights","env","fits","approved","value","decision","next","due","renewalDate","loc","hq","users"];

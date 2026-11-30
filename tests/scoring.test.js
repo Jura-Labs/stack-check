@@ -1,4 +1,5 @@
-// Scoring parity with the Stay in command register v2.2 (v2.1 plus two kinds, decision 2026-09-30).
+// Scoring parity with the Stay in command register v2.3 (v2.2 with three kinds of action, the 'not offered'
+// sign-in rule and account recovery, Paul 30 Nov 2026; v2.2 added two kinds, decision 2026-09-30).
 // The expected table is Drive doc 23 v0.3 section 2 ("Parity test"), verified in
 // the spreadsheet on 29 September 2026, with the CRM row renamed to
 // "Donor CRM (UK-hosted)" by doc 24a decision 7. The spreadsheet is the
@@ -51,7 +52,11 @@ const base = {
 };
 const CASES = [
   // Safety
-  ["safety: two-step sign-in not offered is green", { signin: "Not offered", data: "Personal" }, { safety: "Green" }],
+  // v2.3: two-step sign-in not offered is green only when the tool holds no personal data.
+  ["safety: two-step sign-in not offered, internal data only, is green", { signin: "Not offered" }, { safety: "Green" }],
+  ["safety: two-step sign-in not offered with personal data is amber, not a fix", { signin: "Not offered", data: "Personal" }, { safety: "Amber", action: "Keep" }],
+  ["safety: two-step sign-in not offered with sensitive data is amber", { signin: "Not offered", data: "Sensitive" }, { safety: "Amber" }],
+  ["safety: an app on our computers with personal data and no sign-in to offer stays green", { kind: "App on our computers", signin: "Not offered", data: "Personal", terms: "", exp: "" }, { safety: "Green" }],
   ["safety: unprotected, internal data only, is amber", { signin: "No" }, { safety: "Amber", action: "Keep" }],
   ["safety: unprotected with personal data is red and Fix it ourselves, now", { signin: "No", data: "Personal" }, { safety: "Red", action: "Fix it ourselves, now" }],
   ["safety: unprotected device is red", { signin: "No", kind: "Devices" }, { safety: "Red" }],
@@ -64,6 +69,13 @@ const CASES = [
   ["control: personal data stored elsewhere is capped at amber", { data: "Personal", where: "Elsewhere", based: "Elsewhere" }, { control: "Amber" }],
   ["control: personal data in the EEA with a supplier elsewhere stays green", { data: "Personal", based: "Elsewhere" }, { control: "Green" }],
   ["control: sensitive data with a supplier elsewhere is capped at amber", { data: "Sensitive", based: "Elsewhere" }, { control: "Amber" }],
+  // v2.3: account recovery. No or not sure caps Control at amber; blank is neutral; devices are not asked.
+  ["control: nobody else could get in if the code is lost is amber", { recovery: "No" }, { control: "Amber", action: "Keep" }],
+  ["control: not sure about account recovery is amber", { recovery: "Don't know" }, { control: "Amber" }],
+  ["control: account recovery yes stays green", { recovery: "Yes" }, { control: "Green" }],
+  ["control: account recovery blank stays green (saved lists keep their light)", { recovery: "" }, { control: "Green" }],
+  ["control: a device's recovery answer does not count", { kind: "Devices", recovery: "No" }, { control: "Green" }],
+  ["control: recovery no with personal data and red exit is still This year", { recovery: "No", data: "Personal", exp: "No", copy: "No" }, { control: "Amber", exit: "Red", action: "This year" }],
   // Exit
   ["exit: export but no own copy is amber", { copy: "No" }, { exit: "Amber" }],
   ["exit: no export and no copy is red", { exp: "No", copy: "No" }, { exit: "Red" }],
@@ -80,6 +92,8 @@ const CASES = [
   // Two reds
   ["action: two reds elsewhere is This year", { exp: "No", copy: "No", value: "Red" }, { action: "This year" }],
   ["action: one red elsewhere is Keep", { value: "Red" }, { action: "Keep" }],
+  // v2.3: v2.2's "Review at renewal" (two reds, no specific risk) is This year.
+  ["action: two reds with internal data is This year (was Review at renewal)", { fits: "No", approved: "Board", value: "Red" }, { action: "This year" }],
   // v2.2: App on our computers (decision 2026-09-30). Account, location, terms and export are not asked.
   ["app: location unknown and a personal account do not count", { kind: "App on our computers", where: "Don't know", account: "Personal", data: "Personal", terms: "", exp: "" }, { control: "Green", action: "Keep" }],
   ["app: sensitive data with a supplier elsewhere is not capped", { kind: "App on our computers", data: "Sensitive", based: "Elsewhere", where: "Elsewhere", terms: "" }, { control: "Green" }],

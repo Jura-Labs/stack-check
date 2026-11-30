@@ -31,6 +31,8 @@ function example(){
    mk("win10",{name:"Laptops on Windows 10 (5)",owner:"Office manager",account:"Organisation",admins:"Two or more",cost:0,hours:3,depend:"Critical",data:"Sensitive",renewal:"Updates ended Oct 2025",signin:"No",upd:"No",copy:"No",value:"Red",decision:"Replace",next:"Upgrade to Windows 11 where possible, test Linux Mint on one, and replace the rest."}),
    mk("chatgpt",{name:"ChatGPT (staff personal accounts)",job:"Drafting and summaries",owner:"",account:"Personal",admins:DK,cost:0,hours:0,depend:"Important",data:"Personal",signin:DK,where:ELSE,based:ELSE,open:"No",terms:"No",exp:"Partial",copy:"No",ai:"Yes",fits:"Needs discussion",value:"Green",decision:"Replace",next:"Agree one AI tool on an organisation account, and a one-page rule on what must never go into it."})
   ];
+  // Register v2.3: the example answers Yes to account recovery where two people can manage the tool (as the spreadsheet).
+  tools.forEach(function(t){if(t.admins==="Two or more"&&t.kind!=="Devices"&&t.kind!=="App on our computers")t.recovery="Yes";});
   var k=function(i){return tools[i].key;};
   return {v:6,showLaw:true,org:"nonprofit",loc:"UK",home:"GB",ccy:"GBP",mode:"example",step:3,cur:0,jcur:0,tools:tools,journeys:[
    {title:"A supporter signs up at an event",who:"Supporter",stops:[

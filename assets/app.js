@@ -131,7 +131,8 @@ function why(t){
   var w={safety:[],control:[],exit:[],mission:[],from:{}};
   if(!answered(t))return w;
   if(safety(t)==="Red")w.safety.push(dev(t)?(devUnsure(t)?"You are not sure the devices are encrypted and still get security updates.":"The devices are not encrypted, or no longer get security updates."):"It holds "+t.data.toLowerCase()+" data, and sign-in is not "+(t.signin===DK?"known to be ":"")+"protected.");
-  if(safety(t)==="Amber")w.safety.push("Sign-in is not protected, but it holds no personal data.");
+  // Register v2.3: a tool holding personal data that offers no two-step sign-in is Amber (Paul, 30 Nov 2026).
+  if(safety(t)==="Amber")w.safety.push(t.signin==="Not offered"?"It holds "+t.data.toLowerCase()+" data, and it offers no two-step sign-in. Use a strong, unique password, keep less in it, or plan to move.":"Sign-in is not protected, but it holds no personal data.");
   if(!own(t))w.control.push("Nobody owns it.");
   if(t.account==="Personal"&&!app(t))w.control.push(dev(t)?"They are staff's own devices.":SOLE()?"It is on a personal account.":"It is on someone's personal account.");
   if(oneAdmin(t))w.control.push(app(t)?"Only one person can open the files.":"Only one person can manage it.");
@@ -143,6 +144,8 @@ function why(t){
     var sx="Sensitive data "+(t.where===ELSE?"stored":"with a supplier based")+" outside the UK, EU or EEA. Understand and document it.",px="Personal data stored outside the UK, EU or EEA. Understand and document it.";
     if(t.data==="Sensitive"&&(t.where===ELSE||t.based===ELSE)){w.control.push(sx);w.from[sx]=t.where===ELSE?"where":"based";}
     else if(t.data==="Personal"&&t.where===ELSE){w.control.push(px);w.from[px]="where";}
+    // Register v2.3: account recovery.
+    if((t.recovery==="No"||t.recovery===DK)&&!dev(t)&&!app(t))w.control.push(t.recovery==="No"?(SOLE()?"If you lost your phone or sign-in code, nobody else could get in. Keep recovery codes somewhere someone you trust can reach.":"If the person with the sign-in code left or lost their phone, nobody else could get in. Keep recovery codes where a second person can reach them."):"You are not sure whether someone else could get in if the sign-in code is lost.");
   }
   var e=exitL(t);
   if(e&&e!=="Green"){
