@@ -375,3 +375,28 @@ nav.steps .short{display:none}
 ::placeholder{color:var(--muted);opacity:1}
 /* m4: checkboxes big enough to hit (2.5.8). */
 input[type=checkbox]{width:1.25rem;height:1.25rem;margin:0;accent-color:var(--accent)}
+
+/* 3.0: What matters to us (mockup v7), the two questions, card details and How this works. */
+.psafe{display:grid;gap:.2rem;border-left:5px solid var(--good);background:var(--good-bg);border-radius:8px;padding:.6rem .8rem}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:.45rem}
+.plist .p{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;border:1px solid var(--line);border-radius:10px;padding:.55rem .75rem;background:var(--surface)}
+.plist .p[data-t="High"]{border-color:var(--accent);border-width:2px}
+.plist .p[data-t="Lower"]{border-style:dashed}
+.plist .pname{flex:1 1 14em;font-weight:600;min-width:0;overflow-wrap:break-word}
+.plist .pval{font-size:.86rem;color:var(--muted)}
+.plist .ctl{display:flex;flex-wrap:wrap;gap:.4rem}
+.btn.small{min-height:36px;padding:.3rem .7rem;font-size:.88rem}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.two{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))}
+.h3{font-size:1.02rem}
+.two ul{margin:0;padding-left:1.1rem}
+dl.meta{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;margin:0}
+dl.meta div{min-width:0}
+dl.meta dt{display:inline;font-weight:600}
+dl.meta dd{display:inline;margin:0}
+.whyprio{color:var(--heading)}
+.whyprio.low{color:var(--muted)}
+ol.steps{margin:0;padding-left:1.2rem}
+.aichoice ol{margin:0;padding-left:1.2rem}
+.forboard{border-left:5px solid var(--accent)}
+.linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;min-height:24px}

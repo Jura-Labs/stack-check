@@ -30,7 +30,15 @@ var OPT={
  keep:["Tested","Kept","No","Nothing","Don't know"],
  // Register v2.3 (Paul, 30 Nov 2026): can someone else get in if the person with the sign-in code leaves or
  // loses their phone? Not asked for devices or apps on our computers. Blank is neutral.
- recovery:["Yes","No","Don't know"]
+ recovery:["Yes","No","Don't know"],
+ // Technology Check 3.0 and register v2.4 (Paul, 30 Nov 2026; brain products/technology-check-v3-plan.md).
+ // Optional and unscored: no light or suggested action uses them. Stored in the register's own words.
+ access:["Yes","Some people cannot","Not sure"],
+ whyhave:["We chose it","A funder or partner asked for it","It came free or discounted","Everyone else uses it"],
+ // Critical tools only.
+ supc:["Yes","No"],
+ notice:["Yes","No","Not sure"],
+ others:["Yes","No","Not sure"]
 };
 var EU="UK, EU or EEA",EUR="UK or Europe",ELSE="Elsewhere",DK="Don't know";
 // When each entry was last checked on the supplier's own pages: the `checked` field on each
@@ -72,4 +80,4 @@ var BYID={};LIB.forEach(function(g){g.items.forEach(function(t){t.group=g.g;BYID
 // entry: cleanKeys (files.js) rewrites the tool's lib id, and BYID answers the old id as well.
 var LIB_ALIAS={"microsoft-teams":"microsoft-365","microsoft-365-copilot":"microsoft-365","whatsapp-business":"whatsapp","instagram-professional":"facebook-page","meta-business-suite":"facebook-page"};
 Object.keys(LIB_ALIAS).forEach(function(a){BYID[a]=BYID[LIB_ALIAS[a]];});
-var FIELDS=["name","job","kind","owner","account","admins","recovery","cost","hours","depend","data","renewal","signin","enc","upd","where","based","open","terms","exp","copy","ai","rights","env","fits","approved","value","decision","next","due","renewalDate","loc","hq","users"];
+var FIELDS=["name","job","kind","owner","account","admins","recovery","cost","hours","depend","data","renewal","signin","enc","upd","where","based","open","terms","exp","copy","ai","rights","env","fits","approved","value","decision","next","due","renewalDate","loc","hq","users","access","whyhave","supc","notice","others"];

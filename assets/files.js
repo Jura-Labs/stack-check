@@ -120,7 +120,7 @@ function stateFromFile(text) {
     throw new Error("This is not a Technology Check file.");
   }
   var s = data.state;
-  if (s.v !== 5 && s.v !== 6) throw new Error("This file was saved by a different version of Technology Check, and cannot be opened here.");
+  if (s.v !== 5 && s.v !== 6 && s.v !== 7) throw new Error("This file was saved by a different version of Technology Check, and cannot be opened here.");
   if (!Array.isArray(s.tools)) throw new Error("This file has no tools in it.");
   if (s.tools.length > FILE_MAX_TOOLS) throw new Error("This file has more tools than Technology Check can open.");
   var tools = s.tools.map(plainObject).filter(function (t) { return typeof t.name === "string" && t.name; });
@@ -132,8 +132,15 @@ function stateFromFile(text) {
   });
   cleanKeys(tools, journeys);
   migrateDevices(tools);
+  // 3.0 (Paul, 30 Nov 2026): what matters to us. Only known names and values are kept; anything else is dropped.
+  var prio = {}, how = {}, sp = plainObject(s.prio), sh = plainObject(s.how);
+  THEMES.forEach(function (x) { if (sp[x[0]] === "High" || sp[x[0]] === "Lower") prio[x[0]] = sp[x[0]]; });
+  HOW.forEach(function (x) { if (x[3].indexOf(sh[x[0]]) >= 0) how[x[0]] = sh[x[0]]; });
   return {
-    v: 6,
+    v: 7,
+    prio: prio,
+    pace: oneOf(s.pace, PACE.map(function (p) { return p[0]; }), ""),
+    how: how,
     showLaw: s.showLaw !== false,
     org: oneOf(s.org, ORGS_ALL.map(function (o) { return o[0]; }), "nonprofit"),
     loc: oneOf(s.loc, LOCS.map(function (l) { return l[0]; }), "UK"),
@@ -142,7 +149,7 @@ function stateFromFile(text) {
     // A currency the person chose themselves stays chosen (28 Oct 2026). Only a real true counts.
     ccyMine: s.ccyMine === true,
     mode: "own",
-    step: 3, cur: 0, jcur: 0,
+    step: 4, cur: 0, jcur: 0,
     tools: tools,
     journeys: journeys
   };
