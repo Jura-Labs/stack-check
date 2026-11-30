@@ -233,7 +233,7 @@ var UKEU={GB:1,EU:1,NO:1,IS:1,LI:1};EU27.forEach(function(c){UKEU[c]=1;});
 var PLACE={GB:"United Kingdom",IE:"Ireland",AT:"Austria",BE:"Belgium",BG:"Bulgaria",HR:"Croatia",CY:"Cyprus",CZ:"Czechia",DK:"Denmark",EE:"Estonia",FI:"Finland",FR:"France",DE:"Germany",GR:"Greece",HU:"Hungary",IT:"Italy",LV:"Latvia",LT:"Lithuania",LU:"Luxembourg",MT:"Malta",NL:"Netherlands",PL:"Poland",PT:"Portugal",RO:"Romania",SK:"Slovakia",SI:"Slovenia",ES:"Spain",SE:"Sweden",
   EU:"UK, EU or EEA, country not stated",CH:"Switzerland",NO:"Norway",IS:"Iceland",LI:"Liechtenstein",US:"United States",OTHER:"Elsewhere",UNKNOWN:"Not sure where",OFFICE:"Your office and devices"};
 var PLACE_OPTS=["GB","IE"].concat(EU27.filter(function(c){return c!=="IE";}).sort(function(a,b){return PLACE[a].localeCompare(PLACE[b]);}),["EU","CH","NO","IS","LI","US","OTHER"]);
-var SITE={"microsoft-365":"LON","microsoft-teams":"LON","microsoft-365-copilot":"LON","hetzner-storage-share":"FAL","plausible-analytics":"FAL","mailbox-org":"BER","typeform":"VA","mattermost-cloud":"VA","matomo-cloud":"FRA","donorfy":"DUB","sage-accounting":"DUB","ticket-tailor":"DUB"};
+var SITE={"microsoft-365":"LON","microsoft-teams":"LON","microsoft-365-copilot":"LON","microsoft-copilot":"LON","hetzner-storage-share":"FAL","plausible-analytics":"FAL","mailbox-org":"BER","typeform":"VA","mattermost-cloud":"VA","matomo-cloud":"FRA","donorfy":"DUB","sage-accounting":"DUB","ticket-tailor":"DUB"};
 var SITE_NAME={LON:"London and Cardiff",FAL:"Falkenstein",BER:"Berlin",VA:"Virginia",FRA:"Frankfurt",DUB:"Dublin"};
 var SHORT={GB:"UK",US:"US",EU:"UK, EU or EEA"};
 // A place's name in lists and tables. "Elsewhere" alone says nothing, so say what is known.
