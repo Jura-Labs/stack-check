@@ -97,6 +97,11 @@ test("item 4: two copies of one library tool count as one company", async ({ pag
   expect(await page.evaluate(() => board())).toContain("2 of our 2 critical tools come from one company, Xero:");
 });
 
+test("the answer Nothing put in it yet survives save and open (Paul, 30 Nov 2026)", async ({ page }) => {
+  await own(page, "nonprofit", [{ lib: "chatgpt", a: Object.assign({}, BASE, { keep: "Nothing" }) }]);
+  expect(await page.evaluate(() => stateFromFile(JSON.stringify({ app: FILE_APP, saved: new Date().toISOString(), state: state })).tools[0].keep)).toBe("Nothing");
+});
+
 test("new answers survive save and open, and an older file without them still opens", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "chatgpt", a: Object.assign({}, BASE, { reads: "Yes", act: "Don't know", keep: "Kept" }) }]);
   const r = await page.evaluate(() => {
