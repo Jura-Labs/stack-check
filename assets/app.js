@@ -412,8 +412,10 @@ function deviceSignin(t){var e=t.enc,u=t.upd;
 function essentialsDone(t){return answered(t)&&!!t.signin&&!!t.copy&&(dev(t)||((app(t)||!!t.account)&&!!t.admins))&&!!t.depend;}
 function stepCounts(){var n=state.tools.length,a=state.tools.filter(essentialsDone).length;
   var s1=document.querySelector("#nav1 .sub"),s2=document.querySelector("#nav2 .sub");
-  if(s1)s1.textContent=n?n+" tool"+(n===1?"":"s")+" chosen":"Tick what you use";
-  if(s2)s2.textContent=n?a+" of "+n+" answered":"For each tool";}
+  // 3.0: step 1 counts the priorities chosen; step 2 the tools chosen and answered.
+  var hp=typeof nPrio==="function"?nPrio("High"):0;
+  if(s1)s1.textContent=hp?hp+" high priorit"+(hp===1?"y":"ies")+" chosen":"Your priorities";
+  if(s2)s2.textContent=n?n+" tool"+(n===1?"":"s")+", "+a+" answered":"Your tools and the questions";}
 function renderStart(){
   var own=state.mode!=="example"&&state.tools.length?state:ownSaved(),n=own?own.tools.length:0,a=own?own.tools.filter(essentialsDone).length:0;
   var h='<section class="panel stack" aria-labelledby="startH"><h2 id="startH">'+(own?"Welcome back":"Start here")+'</h2>'+

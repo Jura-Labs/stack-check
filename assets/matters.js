@@ -172,7 +172,9 @@ function whyLine(why){return Object.keys(why).filter(function(k){return Object.p
 function forBoardHtml(done,fix,dec){
   if(SOLE()||!done.length)return "";
   var b=BOARD(),who=b==="trustees"?"trustees":b==="team"?"team":"board",L=[];
-  L.push('<b>'+(dec.length?dec.length+" decision"+(dec.length>1?"s":"")+":</b> "+esc(dec.map(function(t){return t.name;}).join(", "))+(dec.some(function(t){return t.kind==="AI tool";})?" (the options for AI are on its card)":"")+".":"No decisions needed.</b>"));
+  // A Mission concern on a tool that needs a fix first is still theirs to decide, once the fix is done.
+  var later=fix.filter(pendingMission),all=dec.concat(later),ai=all.some(function(t){return t.kind==="AI tool";})?" (the options for AI are on its card)":"";
+  L.push('<b>'+(all.length?all.length+" decision"+(all.length>1?"s":"")+":</b> "+esc(all.map(function(t){return t.name+(later.indexOf(t)>=0?", once its fix is done":"");}).join("; "))+ai+".":"No decisions needed.</b>"));
   if(fix.length)L.push('<b>Worth knowing:</b> most of the fixes are about agreeing who is responsible and how people sign in, not buying anything new.');
   if(howAns("rule")&&howAns("rule")!=="Yes")L.push(howAns("rule")==="No"?"There are no agreed rules yet for accounts, AI and new tools.":"Some rules for accounts, AI and new tools are not agreed yet.");
   var why=Object.create(null),n=0;done.forEach(function(t){if(OPT.whyhave.indexOf(t.whyhave)>=0){why[t.whyhave]=(why[t.whyhave]||0)+1;n++;}});

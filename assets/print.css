@@ -4,7 +4,7 @@ nav.steps,.banner,.btn,.themebtn,label.btn,.privacy,.navrow,input[type=file],#co
 body{background:#fff;color:#000;font-size:11pt}
 .wrap{max-width:none;padding:0}
 header.top .muted{display:none}
-.panel,.tile,.card,.prio li,.zone,tr{break-inside:avoid;border-color:#999;background:#fff}
+.panel,.tile,.card,.prio>li,.zone,tr{break-inside:avoid;border-color:#999;background:#fff}
 h2,h3{break-after:avoid}
 .light{border:1px solid currentColor;background:#fff!important}
 .tablewrap{overflow:visible;border:0}
