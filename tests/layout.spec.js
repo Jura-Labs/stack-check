@@ -2,30 +2,37 @@
 // summary first with the board panel before the folded extras; step 4 is
 // "Your data" with the map.
 const { test, expect } = require("@playwright/test");
-const { watchErrors, fresh, step } = require("./helpers");
+const { watchErrors, fresh, step, matters } = require("./helpers");
 
 const order = (page) => page.$$eval("#view h2", (hs) => hs.map((h) => h.id));
 
-test("Decide: summary first, the board panel before the folded extras, and no map", async ({ page }) => {
+// 3.0: the map (old step 4) is now the last section of the results, after the folded extras.
+test("Decide: summary first, the board panel before the folded extras, and the map at the end", async ({ page }) => {
   await fresh(page);
   await step(page, 3);
   const ids = await order(page);
   const at = (id) => ids.indexOf(id);
   expect(at("prioH")).toBeGreaterThanOrEqual(0);
+  expect(at("basicsH")).toBeGreaterThanOrEqual(0);
+  expect(at("basicsH")).toBeLessThan(at("prioH"));
   expect(at("prioH")).toBeLessThan(at("regH"));
   expect(at("regH")).toBeLessThan(at("outH"));
   expect(at("outH")).toBeLessThan(at("chgH"));
-  expect(ids).not.toContain("whereH");
-  expect(await page.locator("#view svg.map").count()).toBe(0);
+  expect(at("chgH")).toBeLessThan(at("whereH"));
+  expect(ids[ids.length - 1]).toBe("whereH");
+  expect(await page.locator("#view svg.map").count()).toBeGreaterThan(0);
   await expect(page.locator("#whereSumH")).toBeVisible();
 });
 
-test("Decide is much shorter: under 7 laptop screens for the example", async ({ page }) => {
+test("Decide is much shorter: under 10 laptop screens for the example, before the map", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await fresh(page);
   await step(page, 3);
-  const screens = await page.evaluate(() => document.documentElement.scrollHeight / window.innerHeight);
-  expect(screens).toBeLessThan(7);
+  // 3.0: the map is now on the same screen, so Decide is measured up to the start of the map section.
+  const screens = await page.evaluate(() => (document.getElementById("whereH").getBoundingClientRect().top + window.scrollY) / window.innerHeight);
+  // 3.0 (Paul, 30 Nov 2026, "ok merge"): each card now says who, when and when to look again, with the
+  // organisation cards and the trustees box, so the limit moves from 7 to 10 (8.9 measured on 30 Nov).
+  expect(screens).toBeLessThan(10);
 });
 
 test("Decide: the folded extras start closed, stay open across redraws, and advice is announced", async ({ page }) => {
@@ -44,26 +51,32 @@ test("Decide: the folded extras start closed, stay open across redraws, and advi
   await expect(page.locator("#decStatus")).toContainText("Thinking of changing a tool");
 });
 
+// 3.0: "See it on the map below" scrolls to the map at the end of the same step, and moves focus to it.
 test("See it on the map goes to Your data", async ({ page }) => {
   await fresh(page);
   await step(page, 3);
   await page.click("#toData");
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(4);
-  await expect(page).toHaveTitle("Step 4 of 4, Your data: Technology Check");
+  await expect(page.locator("#whereH")).toBeFocused();
+  await expect(page.locator("#whereH")).toBeInViewport();
+  expect(await page.evaluate(() => state.step)).toBe(4);
+  await expect(page).toHaveTitle("Step 3 of 3, What to do next: Technology Check");
 });
 
+// 3.0: Your data is the last section of the results; the way back (Change answers) and print follow it.
 test("Your data: the map only, then a way back and print (Follow one person removed, Paul 30 Sep)", async ({ page }) => {
   const errors = watchErrors(page);
   await fresh(page);
   await step(page, 4);
   const ids = await order(page);
-  expect(ids[0]).toBe("whereH");
+  expect(ids[ids.length - 1]).toBe("whereH");
   expect(ids).not.toContain("jH");
   await expect(page.locator("#view svg.map").first()).toBeVisible();
+  // The way back and print come after the map.
+  expect(await page.evaluate(() => !!(document.getElementById("whereH").compareDocumentPosition(document.getElementById("printDecide")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
-  await page.click("#printData");
+  await page.click("#printDecide");
   expect(await page.evaluate(() => window.__printed)).toBe(1);
-  await page.click("#back3");
+  await page.click("#back2");
   await expect.poll(() => page.evaluate(() => state.step)).toBe(3);
   expect(errors).toEqual([]);
 });
@@ -73,13 +86,14 @@ test("Your data with no journeys still shows the map and the way back", async ({
   await page.evaluate(() => { state.journeys = []; state.jcur = -1; });
   await step(page, 4);
   await expect(page.locator("#whereH")).toBeVisible();
-  await expect(page.locator("#back3")).toBeVisible();
+  await expect(page.locator("#back2")).toBeVisible(); // 3.0: Change answers, after the map
 });
 
 test("the law toggle on Your data works, and no id is used twice on any step", async ({ page }) => {
   await fresh(page);
-  for (const s of [1, 2, 3, 4]) {
-    await step(page, s);
+  // 3.0: What matters to us is checked too.
+  for (const s of ["matters", 1, 2, 3, 4]) {
+    if (s === "matters") await matters(page); else await step(page, s);
     const dups = await page.evaluate(() => {
       const seen = {}, d = [];
       document.querySelectorAll("[id]").forEach((e) => { if (seen[e.id]) d.push(e.id); seen[e.id] = 1; });

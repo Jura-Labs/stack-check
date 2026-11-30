@@ -9,7 +9,7 @@ async function download(page, selector) {
   return { name: d.suggestedFilename(), text: fs.readFileSync(await d.path(), "utf8") };
 }
 
-test("CSV: the register's 38 columns (A to AL, v2.3), the example's nine tools, and its lights", async ({ page }) => {
+test("CSV: the register's 43 columns (A to AQ, v2.4), the example's nine tools, and its lights", async ({ page }) => {
   await fresh(page);
   await step(page, 3);
   const { name, text } = await download(page, "#dlCsv");
@@ -18,11 +18,13 @@ test("CSV: the register's 38 columns (A to AL, v2.3), the example's nine tools, 
   const lines = text.slice(1).trim().split("\r\n");
   expect(lines).toHaveLength(10);
   const header = lines[0].split('","');
-  expect(header).toHaveLength(38);
+  expect(header).toHaveLength(43); // 3.0: register v2.4
   expect(header[0]).toBe('"Tool');
   // Register v2.3: account recovery after Admins (column M), and three AI columns at the end (AJ to AL).
   expect(header.slice(11, 13)).toEqual(["Admins", "Someone else can get in if the code is lost"]);
-  expect(header.slice(35).map((h) => h.replace(/"$/, ""))).toEqual(["Reads content from outside", "Acts without a person approving", "Own copy of what we put in"]);
+  expect(header.slice(35, 38)).toEqual(["Reads content from outside", "Acts without a person approving", "Own copy of what we put in"]);
+  // 3.0, register v2.4: five unscored columns at the end (AM to AQ).
+  expect(header.slice(38).map((h) => h.replace(/"$/, ""))).toEqual(["Can everyone who needs it use it", "Why we have it", "Critical tools: we know who to contact at the supplier", "Critical tools: they tell us before changes", "Critical tools: we know who else handles our information for them"]);
   expect(lines[1]).toContain('"Microsoft 365 Business Basic","This year","Green","Green","Red","Green","Amber"');
 });
 
@@ -61,7 +63,7 @@ test("Copy register for a spreadsheet: a tool name that looks like a formula can
   await expect.poll(() => page.evaluate(() => window.__copied.length)).toBe(1);
   const lines = (await page.evaluate(() => window.__copied[0])).split("\n");
   expect(lines).toHaveLength(10);
-  expect(lines[0].split("\t")).toHaveLength(38);
+  expect(lines[0].split("\t")).toHaveLength(43); // 3.0: register v2.4
   expect(lines[1].split("\t")[0]).toBe(`'=HYPERLINK("http://example.invalid","x")`);
   expect(lines[2].split("\t")[0]).toBe("'+1");
   expect(lines[3].split("\t")[0]).toBe("'@SUM(A1)");
@@ -86,7 +88,7 @@ test("Copy register for a spreadsheet: spaces, tabs, quotes and the currency can
   expect(lines).toHaveLength(10);
   for (const line of lines) {
     const cells = line.split("\t");
-    expect(cells).toHaveLength(38);
+    expect(cells).toHaveLength(43); // 3.0: register v2.4
     for (const cell of cells) expect(cell).not.toMatch(/^\s*["=+\-@]/);
   }
   expect(lines[1].split("\t")[0]).toBe("' =1+1");
@@ -100,6 +102,7 @@ test("save to a file, clear everything, open the file: the answers come back", a
   await step(page, 3);
   const saved = await download(page, "#saveFile");
   expect(saved.name).toMatch(/^stack-check-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(JSON.parse(saved.text).state.v).toBe(7); // 3.0: saved state version 7
   const before = await page.evaluate(() => JSON.stringify(state.tools));
 
   await page.click("#clearAll");
@@ -108,7 +111,7 @@ test("save to a file, clear everything, open the file: the answers come back", a
 
   await page.reload(); // "Open a saved file" is on the start screen (28 Oct 2026)
   await page.setInputFiles("#openFile0", { name: "saved.json", mimeType: "application/json", buffer: Buffer.from(saved.text) });
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(3);
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: an opened file lands on the results
   expect(await page.evaluate(() => JSON.stringify(state.tools))).toBe(before);
   await expect(page.locator("#fileStatus")).toContainText("9 tools");
   expect(errors).toEqual([]);
@@ -182,7 +185,7 @@ test("an opened file cannot inject markup or odd values", async ({ page }) => {
   };
   // fresh() lands on the start screen, where "Open a saved file" is (28 Oct 2026).
   await page.setInputFiles("#openFile0", { name: "evil.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(evil)) });
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(3);
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: an opened file lands on the results
   const s = await page.evaluate(() => state);
   expect([s.org, s.loc, s.ccy, s.home]).toEqual(["nonprofit", "UK", "GBP", "GB"]);
   expect(s.tools).toHaveLength(2);
@@ -221,7 +224,7 @@ test("a crafted file cannot inject HTML through a tool's key, from the file or f
   await page.route("https://evil.example/**", (r) => r.abort());
   // fresh() lands on the start screen, where "Open a saved file" is (28 Oct 2026).
   await page.setInputFiles("#openFile0", { name: "crafted.json", mimeType: "application/json", buffer: Buffer.from(file) });
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(3);
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: an opened file lands on the results
   expect(await page.evaluate(() => state.tools[0].key)).toMatch(/^[a-z0-9][a-z0-9-]{0,63}$/);
   for (const s of [2, 3, 4]) await step(page, s);
   expect(await page.locator("meta[http-equiv=refresh]").count()).toBe(0);
@@ -241,7 +244,7 @@ const MERGE_BASE = { kind: "Software", owner: "Office manager", account: "Organi
 async function openOld(page, tools, journeys) {
   const file = JSON.stringify({ app: "stack-check", state: { v: 6, org: "nonprofit", loc: "UK", tools, journeys: journeys || [] } });
   await page.setInputFiles("#openFile0", { name: "old.json", mimeType: "application/json", buffer: Buffer.from(file) });
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(3);
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: an opened file lands on the results
 }
 
 test("a saved file with a merged library id opens as the merged entry", async ({ page }) => {

@@ -1,7 +1,7 @@
 // Regression tests for the accessibility audit of 29 September 2026
 // (a11y-auditor; findings S1 to S7 serious, M2, M3, M6, M8, M9 moderate).
 const { test, expect } = require("@playwright/test");
-const { fresh, step } = require("./helpers");
+const { fresh, step, matters } = require("./helpers");
 
 test("S1: the results page never scrolls sideways; only the register table does", async ({ page }) => {
   for (const width of [320, 640, 1093, 1280, 1366]) {
@@ -44,13 +44,15 @@ test("S3 and M2: focus lands on a heading or the right control after actions tha
   expect(await focused()).toBe("clearAll");
   await page.click("#clearAll");
   await page.click("#clearYes");
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(1);
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(1); // 3.0: What matters to us, the new first step
   expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
 });
 
 test("S3: Start your own and Remove keep focus in the page", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
+  await step(page, 1); // 3.0: Start your own opens What matters to us; the list is the next screen
   expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
   await page.fill("#newName", "JustGiving");
   await page.click("#addTool");
@@ -94,7 +96,7 @@ test("S7: every question's hint is read with it, and 'Who is this for?' is a nam
     return !(h.id && fs.getAttribute("aria-describedby") === h.id);
   }).length);
   expect(unlinked).toBe(0);
-  await step(page, 1);
+  await matters(page); // 3.0: "Who is this for?" is on What matters to us
   await expect(page.getByRole("group", { name: "Who is this for?" })).toBeVisible();
 });
 
@@ -109,6 +111,7 @@ test("M3: a skip link goes to the questions", async ({ page }) => {
 test("M8: adding a tool with no name says why", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  await step(page, 1); // 3.0: the list of tools is after What matters to us
   await page.click("#addTool");
   await expect(page.locator("#newNameErr")).toHaveText("Type the tool's name first.");
   await expect(page.locator("#newName")).toHaveAttribute("aria-invalid", "true");
@@ -116,8 +119,9 @@ test("M8: adding a tool with no name says why", async ({ page }) => {
 
 test("M9: links that open a new tab say so", async ({ page }) => {
   await fresh(page);
-  for (const s of [1, 2, 3, 4]) {
-    await step(page, s);
+  // 3.0: What matters to us is checked too.
+  for (const s of ["matters", 1, 2, 3, 4]) {
+    if (s === "matters") await matters(page); else await step(page, s);
     const silent = await page.$$eval('a[target="_blank"]', (as) => as.filter((a) => !/opens in a new tab/.test(a.textContent)).length);
     expect(silent, `step ${s}`).toBe(0);
   }

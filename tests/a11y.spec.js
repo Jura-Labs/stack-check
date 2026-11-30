@@ -4,19 +4,20 @@
 // skills/stack-check-a11y is still owed before any accessibility claim.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { fresh, step } = require("./helpers");
+const { fresh, step, matters } = require("./helpers");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const summary = (v) => v.map((x) => `${x.impact} ${x.id}: ${x.help} (${x.nodes.length}) e.g. ${x.nodes[0].target.join(" ")}`);
 
 for (const scheme of ["light", "dark"]) {
   for (const width of [1280, 320]) {
-    for (const n of [1, 2, 3, 4]) {
+    // 3.0: "matters" is the new step 1, What matters to us; 1 to 4 are the screens named as before 3.0.
+    for (const n of ["matters", 1, 2, 3, 4]) {
       test(`axe: step ${n}, ${scheme}, ${width}px`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme });
         await page.setViewportSize({ width, height: 900 });
         await fresh(page);
-        await step(page, n);
+        if (n === "matters") await matters(page); else await step(page, n);
         const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
         const blocking = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
         const other = r.violations.filter((v) => !blocking.includes(v));
@@ -42,10 +43,11 @@ test("keyboard: the step buttons are reachable and focus is visible", async ({ p
 
 test("step change: focus moves to the new step's heading, and the page title names the step", async ({ page }) => {
   await fresh(page);
-  for (const [n, name] of [[1, "List your tools"], [2, "Answer the questions"], [3, "Decide"], [4, "Your data"]]) {
-    await step(page, n);
+  // 3.0: three steps; the list and the questions are both step 2, and the map is part of step 3 (no step change).
+  for (const [n, bar, name] of [["matters", 1, "What matters to us"], [1, 2, "Look at our technology"], [2, 2, "Look at our technology"], [3, 3, "What to do next"]]) {
+    if (n === "matters") await matters(page); else await step(page, n);
     expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
-    await expect(page).toHaveTitle(`Step ${n} of 4, ${name}: Technology Check`);
+    await expect(page).toHaveTitle(`Step ${bar} of 3, ${name}: Technology Check`);
   }
 });
 

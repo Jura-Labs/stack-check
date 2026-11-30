@@ -77,12 +77,13 @@ test("the register export has the recovery column after Admins and the AI column
     { lib: "win11", a: Object.assign({}, OK, { recovery: "No" }) },
   ]);
   const rows = await page.evaluate(() => registerRows());
-  expect(rows[0].length).toBe(38);
+  expect(rows[0].length).toBe(43); // 3.0: register v2.4 adds five columns after the AI ones (AM to AQ)
   expect(rows[0][12]).toBe("Someone else can get in if the code is lost");
   expect(rows[1][12]).toBe("Yes");
   expect(rows[2][12]).toBe(""); // devices are not asked
-  expect(rows[1].slice(35)).toEqual(["Yes", "No", "Copy kept"]);
-  expect(rows[2].slice(35)).toEqual(["", "", ""]);
+  expect(rows[1].slice(35, 38)).toEqual(["Yes", "No", "Copy kept"]);
+  expect(rows[2].slice(35, 38)).toEqual(["", "", ""]);
+  expect(rows[0].slice(35, 38)).toEqual(["Reads content from outside", "Acts without a person approving", "Own copy of what we put in"]);
 });
 
 test("the three kinds of action read in the organisation's words", async ({ page }) => {

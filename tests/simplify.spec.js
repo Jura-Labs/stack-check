@@ -3,7 +3,7 @@
 // layout and what is shown, not the lights.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { fresh, step, watchErrors } = require("./helpers");
+const { fresh, step, matters, watchErrors } = require("./helpers");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const blocking = (r) => r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id + " " + v.nodes[0].target.join(" "));
@@ -78,6 +78,8 @@ test("B3: step 1 no longer mentions online banking, and the example tool is not 
   await fresh(page);
   await page.click("#startNew");
   await expect(page.locator("#view")).not.toContainText("banking");
+  await step(page, 1); // 3.0: the list of tools comes after What matters to us
+  await expect(page.locator("#view")).not.toContainText("banking");
   await expect(page.locator("#view")).toContainText("The essentials take about 3 minutes a tool.");
   const ph = await page.locator("#newName").getAttribute("placeholder");
   const name = ph.replace(/^For example: /, "");
@@ -105,7 +107,7 @@ test("1: Decide marks reasons from our research and from More detail answers not
   await expect(note).toHaveText("Filled in from the supplier's pages: where the data is kept. Check it in step 2 for Mailchimp");
   // The button goes to that tool's More detail, open and focused.
   await note.getByRole("button").click();
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(2);
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(3); // 3.0: the questions are state.step 3
   await expect(page.locator("#askH")).toHaveText("Mailchimp");
   await expect(page.locator("details.moredetail")).toHaveAttribute("open", "");
   await expect(page.locator("details.moredetail > summary")).toBeFocused();
@@ -164,10 +166,14 @@ test("3: step 1 has no 'Are you returning?', the currency is folded, and asking 
   await fresh(page);
   await expect(page.locator("#openFile0")).toBeAttached(); // on the start screen
   await page.click("#startNew");
+  // 3.0: the currency is on What matters to us (step 1); asking the team stays with the list of tools.
   await expect(page.locator("#view")).not.toContainText("Are you returning?");
   await expect(page.locator("#openFile1")).toHaveCount(0);
   await expect(page.locator("#ccy")).toBeHidden();
   await expect(page.locator("#ccySum")).toHaveText("More detail (optional: the currency for costs, now Pound sterling (£))");
+  await step(page, 1);
+  await expect(page.locator("#view")).not.toContainText("Are you returning?");
+  await expect(page.locator("#openFile1")).toHaveCount(0);
   const ask = page.locator("details.fold", { hasText: "Before you start, ask your team" });
   await expect(ask).toHaveCount(1);
   await expect(ask).not.toHaveAttribute("open", "");
@@ -175,8 +181,10 @@ test("3: step 1 has no 'Are you returning?', the currency is folded, and asking 
   await ask.locator("summary").click();
   await expect(page.locator("#copyAsk")).toBeVisible();
   // Sole traders have no team to ask.
+  await matters(page);
   await page.locator('label[for="org-2"]').click();
   await expect.poll(() => page.evaluate(() => state.org)).toBe("sole");
+  await step(page, 1);
   await expect(page.locator("#view")).not.toContainText("ask your team");
   await expect(page.locator("#copyAsk")).toHaveCount(0);
 });
@@ -233,8 +241,12 @@ test("6: sole traders get their own data hint and example approver", async ({ pa
 test("6: the skip link names where it goes on each step", async ({ page }) => {
   await fresh(page);
   await expect(page.locator("a.skip")).toHaveText("Skip to the start");
-  const want = { 1: "Skip to your tools", 2: "Skip to the questions", 3: "Skip to what to do", 4: "Skip to your data" };
-  for (const n of [1, 2, 3, 4]) { await step(page, n); await expect(page.locator("a.skip")).toHaveText(want[n]); }
+  // 3.0: What matters to us is first, and the map (old step 4) is part of what to do.
+  const want = { matters: "Skip to what matters", 1: "Skip to your tools", 2: "Skip to the questions", 3: "Skip to what to do", 4: "Skip to what to do" };
+  for (const n of ["matters", 1, 2, 3, 4]) {
+    if (n === "matters") await matters(page); else await step(page, n);
+    await expect(page.locator("a.skip")).toHaveText(want[n]);
+  }
 });
 
 test("6: on a 320px phone each step name in the bar is on one line", async ({ page }) => {
@@ -242,7 +254,7 @@ test("6: on a 320px phone each step name in the bar is on one line", async ({ pa
   await fresh(page);
   await step(page, 2);
   const lines = await page.$$eval("nav.steps .short", (els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return [e.textContent, r.getClientRects().length]; }));
-  expect(lines).toEqual([["Tools", 1], ["Questions", 1], ["Decide", 1], ["Data", 1]]);
+  expect(lines).toEqual([["Matters", 1], ["Technology", 1], ["Next", 1]]); // 3.0: three steps
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
@@ -275,8 +287,11 @@ test("axe: the new folds, open, in light and dark, at phone width", async ({ pag
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: 320, height: 800 });
     await own(page, "nonprofit", "UK", [{ lib: "xero" }, { custom: { name: "Rota sheet", job: "Volunteer rota", k: "Software" } }]);
-    await step(page, 1);
+    // 3.0: the currency fold is on What matters to us; asking the team is on the list.
+    await matters(page);
     await page.locator("#ccySum").click();
+    expect(blocking(await new AxeBuilder({ page }).withTags(TAGS).analyze()), `matters ${scheme}`).toEqual([]);
+    await step(page, 1);
     await page.locator("details.fold > summary", { hasText: "ask your team" }).click();
     expect(blocking(await new AxeBuilder({ page }).withTags(TAGS).analyze()), `step 1 ${scheme}`).toEqual([]);
     await step(page, 2);

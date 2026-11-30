@@ -1,7 +1,7 @@
 // Fix round 1 for PR #25 (W44-15, 28 Oct 2026): findings from the a11y, claims-drift, audience and
 // privacy checks. Scoring is unchanged: these test words, layout and what is kept.
 const { test, expect } = require("@playwright/test");
-const { fresh, step } = require("./helpers");
+const { fresh, step, matters } = require("./helpers");
 
 async function own(page, org, loc, tools) {
   await fresh(page);
@@ -44,23 +44,28 @@ test.describe("with a wide font", () => {
     await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
     await page.setViewportSize({ width: 375, height: 640 });
     const lines = await page.$$eval("nav.steps .short", (els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects().length; }));
-    expect(lines).toEqual([1, 1, 1, 1]);
+    expect(lines).toEqual([1, 1, 1]); // 3.0: three steps
   });
 });
 
+// 3.0: the location and currency are on What matters to us (step 1); asking the team stays on the list of
+// tools, so its fold is checked to stay open after a trip to step 1 and a change of location.
 test("fix 2: changing the location keeps step 1's folds open, and a currency change is announced", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
-  await page.locator("#ccySum").click();
+  await step(page, 1);
   await page.locator("details.fold > summary", { hasText: "ask your team" }).click();
+  await matters(page);
+  await page.locator("#ccySum").click();
   await page.locator('label[for="loc-1"]').click();
   await expect.poll(() => page.evaluate(() => state.loc)).toBe("EU");
   await expect(page.locator('details[data-fold1="ccy"]')).toHaveAttribute("open", "");
-  await expect(page.locator('details[data-fold1="ask"]')).toHaveAttribute("open", "");
-  await expect(page.locator("#pickCount")).toHaveText("Currency for costs: Euro (€).");
-  await expect(page.locator("#pickCount")).toHaveAttribute("role", "status");
+  await expect(page.locator("#orgStatus")).toHaveText("Currency for costs: Euro (€).");
+  await expect(page.locator("#orgStatus")).toHaveAttribute("role", "status");
   await page.selectOption("#ccy", "SEK");
-  await expect(page.locator("#pickCount")).toHaveText("Currency for costs: Swedish krona (SEK).");
+  await expect(page.locator("#orgStatus")).toHaveText("Currency for costs: Swedish krona (SEK).");
+  await step(page, 1);
+  await expect(page.locator('details[data-fold1="ask"]')).toHaveAttribute("open", "");
 });
 
 test("fix 3: the country sets its own currency where it has one, unless the person chose one", async ({ page }) => {
@@ -99,9 +104,12 @@ test("B1 and the privacy check: a saved file keeps 'currency chosen by me', as a
   expect(await page.evaluate(() => state.ccy)).toBe("DKK");
 });
 
+// 3.0: the list of tools is state.step 2; on What matters to us the link goes to the content.
 test("fix 4: on step 1 the skip link goes to the list of tools", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  await expect(page.locator("a.skip")).toHaveAttribute("href", "#view");
+  await step(page, 1);
   await expect(page.locator("a.skip")).toHaveAttribute("href", "#pickH");
   await page.locator("a.skip").focus();
   await page.keyboard.press("Enter");
@@ -113,11 +121,15 @@ test("fix 4: on step 1 the skip link goes to the list of tools", async ({ page }
 test("fix 6: 'Open a saved file' is on steps 1 and 2, before and after there is anything to save", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  // 3.0: on What matters to us too, and an opened file lands on the results (state.step 4).
+  await expect(page.locator('label[for="openAny"]')).toBeVisible();
+  await expect(page.locator("#saveAny")).toHaveCount(0);
+  await step(page, 1);
   await expect(page.locator('label[for="openAny"]')).toBeVisible();
   await expect(page.locator("#saveAny")).toHaveCount(0);
   const file = JSON.stringify({ app: "stack-check", state: { v: 6, org: "nonprofit", loc: "UK", tools: [{ name: "Xero", data: "Internal" }, { name: "Canva", data: "None" }] } });
   await page.setInputFiles("#openAny", { name: "saved.json", mimeType: "application/json", buffer: Buffer.from(file) });
-  await expect.poll(() => page.evaluate(() => [state.step, state.tools.length])).toEqual([3, 2]);
+  await expect.poll(() => page.evaluate(() => [state.step, state.tools.length])).toEqual([4, 2]);
   await expect(page.locator("#fileStatus")).toContainText("2 tools");
   await step(page, 2);
   await expect(page.locator("#saveAny")).toBeVisible();
@@ -160,6 +172,7 @@ test("fix 9: the one-admin card uses device words for devices", async ({ page })
 test("fix 10: Find a tool says how many it found", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  await step(page, 1); // 3.0: the list of tools follows What matters to us
   await page.fill("#findTool", "zoom");
   const n = await page.locator("[data-lib]:visible").count();
   expect(n).toBeGreaterThan(0);

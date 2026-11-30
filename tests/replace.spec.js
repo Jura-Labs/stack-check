@@ -19,6 +19,7 @@ async function savedFile(page) {
 async function withWork(page) {
   await page.reload();
   await page.click("#startNew");
+  await step(page, 1); // 3.0: the list of tools follows What matters to us
   await page.click('[data-lib="xero"]');
   await expect.poll(() => page.evaluate(() => state.tools.length)).toBe(1);
 }
@@ -160,7 +161,7 @@ test("a step change while the question is open cancels it: nothing opens, the li
   await page.setInputFiles("#openAny", file);
   await expect(page.locator("#confirmReplace")).toBeVisible();
   await page.locator("#nav3").evaluate((e) => e.click());
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(3);
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: nav3 is What to do next, state.step 4
   await expect(page.locator("#confirmReplace")).toBeHidden();
   await expect(page.locator("#fileStatus")).toHaveText("Your list is unchanged. Nothing was opened.");
   expect(await page.evaluate(() => document.activeElement.tagName)).not.toBe("BODY");

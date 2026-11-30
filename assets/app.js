@@ -30,7 +30,7 @@ function announceCount(verb,name){var pc=document.getElementById("pickCount"),nt
 // The offline register templates (register v2.3), the same rules as this tool.
 // Analytics (Paul, 30 Sep 2026, decision 2026-09-30-stack-check-analytics-events): Umami counts clicks on
 // a few buttons and links, with fixed names and values only. Nothing a person types or chooses is sent.
-var DOWNLOADS='<a href="downloads/stay-in-command-register-v2.4.xlsx" download data-umami-event="register-download" data-umami-event-format="xlsx" data-umami-event-place="start">Excel (.xlsx, 95 KB)</a> or <a href="downloads/stay-in-command-register-v2.4.ods" download data-umami-event="register-download" data-umami-event-format="ods" data-umami-event-place="start">LibreOffice (.ods, open format, 108 KB)</a>';
+var DOWNLOADS='<a href="downloads/stay-in-command-register-v2.4.xlsx" download data-umami-event="register-download" data-umami-event-format="xlsx" data-umami-event-place="start">Excel (.xlsx, 95 KB)</a> or <a href="downloads/stay-in-command-register-v2.4.ods" download data-umami-event="register-download" data-umami-event-format="ods" data-umami-event-place="start">LibreOffice (.ods, open format, 110 KB)</a>';
 var GUIDE="https://juralabs.org/updates/stay-in-command-of-your-technology";
 var CARDS={
  documents:{title:"Documents",anchor:"/documents",replaces:"Microsoft Word, Excel and PowerPoint, or Google Docs.",reduce:"Save finished documents as PDF or in open formats (ODF) as well as .docx, and keep templates somewhere you control.",
@@ -474,7 +474,7 @@ function relocate(change,focusId){
   var was=ccyDefault(state.loc||"UK",state.home),before=state.ccy;change();
   if(!state.ccyMine&&(!was||state.ccy===was))state.ccy=ccyDefault(state.loc,state.home)||state.ccy;
   save();render();var e=document.getElementById(focusId);if(e)e.focus();
-  var pc=document.getElementById("pickCount");if(pc&&state.ccy!==before)pc.textContent="Currency for costs: "+ccyLabel()+".";
+  var pc=document.getElementById("orgStatus")||document.getElementById("pickCount");if(pc&&state.ccy!==before)pc.textContent="Currency for costs: "+ccyLabel()+".";
 }
 var CCYS=[["GBP","Pound sterling (£)"],["EUR","Euro (€)"],["USD","US dollar (US$)"],["CAD","Canadian dollar (CA$)"],["DKK","Danish krone (DKK)"],["SEK","Swedish krona (SEK)"],["NOK","Norwegian krone (NOK)"],["CHF","Swiss franc (CHF)"]];
 function ccyLabel(){return (CCYS.find(function(o){return o[0]===(state.ccy||"GBP");})||CCYS[0])[1];}
@@ -522,13 +522,14 @@ function renderMatters(){
   // only for costs; "Open a saved file" is on the start screen; asking the team is folded, and not
   // shown to sole traders.
   h+='<details class="facts" data-fold1="ccy"'+(FOLD1.ccy?" open":"")+'><summary id="ccySum">More detail (optional: the currency for costs, now '+esc(ccyLabel())+')</summary><div class="s11 s3 field"><label for="ccy">Currency for costs</label><select id="ccy">'+CCYS.map(function(o){return '<option value="'+o[0]+'"'+((state.ccy||"GBP")===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select><span class="small muted">It follows where you are based. Use one currency for the whole register. The check does not convert between currencies.</span></div></details></section>';
+  h+='<p id="orgStatus" class="small" role="status" aria-live="polite"></p>';
   h+=mattersHtml()+'<div class="navrow"><button type="button" class="btn ghost" id="toHow">How this works</button><button type="button" class="btn primary" id="toPick">Next: look at '+(SOLE()?"my":"our")+' technology</button></div>'+(state.tools.length?SAVE_ROW:OPEN_ROW);
   view.innerHTML=h;
   bindSaveRow();bindMatters();
   document.getElementById("toPick").addEventListener("click",function(){go(2);});
   document.getElementById("toHow").addEventListener("click",showHow);
   // A currency the person chose stays when they change the location (28 Oct 2026).
-  document.getElementById("ccy").addEventListener("change",function(e){state.ccy=e.target.value;state.ccyMine=true;save();var cs=document.getElementById("ccySum");if(cs)cs.textContent="More detail (optional: the currency for costs, now "+ccyLabel()+")";var pc=document.getElementById("pickCount");if(pc)pc.textContent="Currency for costs: "+ccyLabel()+".";});
+  document.getElementById("ccy").addEventListener("change",function(e){state.ccy=e.target.value;state.ccyMine=true;save();var cs=document.getElementById("ccySum");if(cs)cs.textContent="More detail (optional: the currency for costs, now "+ccyLabel()+")";var pc=document.getElementById("orgStatus")||document.getElementById("pickCount");if(pc)pc.textContent="Currency for costs: "+ccyLabel()+".";});
   // The country is redrawn too: it can change the currency, and the map's office (28 Oct 2026).
   var hm=document.getElementById("home");if(hm)hm.addEventListener("change",function(e){var v=e.target.value;relocate(function(){state.home=v;},"home");});
   view.querySelectorAll('input[name="org"]').forEach(function(r){r.addEventListener("change",function(){state.org=r.value;save();render();var e=document.getElementById(r.id);if(e)e.focus();});});
@@ -1026,7 +1027,7 @@ function go(n){HOWV=false;state.step=n;render();window.scrollTo({top:0});focusHe
 // three and one (a11y audit of PR #35). "half" is set only after measuring the row without it.
 function stepRows(nav){nav.classList.remove("half","full");if(!matchMedia("(min-width:561px)").matches)return;
   function rows(){var t={};[].forEach.call(nav.querySelectorAll("li"),function(l){t[l.offsetTop]=1;});return Object.keys(t).length;}
-  if(rows()===1)return;nav.classList.add("half");if(rows()!==2)nav.classList.replace("half","full");}
+  if(rows()===1)return;nav.classList.add("full");}
 function padForSteps(){var nav=document.querySelector("nav.steps");if(!nav)return;stepRows(nav);var h=nav.offsetHeight;nav.classList.toggle("tall",h>innerHeight/5);
   document.documentElement.style.scrollPaddingTop=getComputedStyle(nav).position==="sticky"?(h+8)+"px":"";}
 window.addEventListener("resize",padForSteps);

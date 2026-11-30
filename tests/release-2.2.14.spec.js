@@ -37,12 +37,13 @@ test("#32: above phone width the steps are one row of four, two rows of two, or 
   await fresh(page);
   await step(page, 1);
   const rows = () => page.evaluate(() => { const by = {}; for (const l of document.querySelectorAll("nav.steps li")) { const t = Math.round(l.getBoundingClientRect().top); by[t] = (by[t] || 0) + 1; } return Object.values(by).join("+"); });
-  expect(await rows(), "1280px, normal text").toBe("4");
+  // 3.0: three steps, so one row of three or one a row, never two and one.
+  expect(await rows(), "1280px, normal text").toBe("3");
   for (const w of [561, 640, 700, 761, 768, 820, 900, 1024, 1280]) {
     await page.setViewportSize({ width: w, height: 800 });
     for (const size of ["", "125%", "150%", "200%"]) {
       await textSize(page, size);
-      expect(["4", "2+2", "1+1+1+1"], `${w}px text ${size || "100%"}`).toContain(await rows());
+      expect(["3", "1+1+1"], `${w}px text ${size || "100%"}`).toContain(await rows());
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     }
   }
@@ -102,7 +103,7 @@ test("#21: Clear everything in one tab is not undone by a second open tab", asyn
   await other.goto("/index.html");
   await other.waitForFunction(() => typeof render === "function" && !!document.querySelector("#view").children.length);
   await other.click("#carryOn");
-  await expect.poll(() => other.evaluate(() => state.step)).toBe(3);
+  await expect.poll(() => other.evaluate(() => state.step)).toBe(4); // 3.0: the results are state.step 4
   expect(await other.evaluate(() => state.tools.length)).toBeGreaterThan(0);
 
   // Clear everything in the first tab.
@@ -140,13 +141,14 @@ test("#21: an edit to the same list in another tab does not reset this tab; a di
   await other.goto("/index.html");
   await other.waitForFunction(() => typeof render === "function" && !!document.querySelector("#view").children.length);
   await other.click("#carryOn");
-  await expect.poll(() => other.evaluate(() => state.step)).toBe(2);
+  // 3.0: the questions are state.step 3.
+  await expect.poll(() => other.evaluate(() => state.step)).toBe(3);
 
   // An edit in the first tab, and Carry on in the second, leave both where they are.
   await page.evaluate(() => { state.tools[0].owner = "Office manager 2"; save(); });
   await other.waitForTimeout(200);
-  expect(await other.evaluate(() => state.step)).toBe(2);
-  expect(await page.evaluate(() => state.step)).toBe(2);
+  expect(await other.evaluate(() => state.step)).toBe(3);
+  expect(await page.evaluate(() => state.step)).toBe(3);
 
   // A different list saved in the first tab: the second shows the start screen, and Carry on brings it.
   await page.evaluate(() => { state.tools = state.tools.slice(0, 2); save(); });
@@ -155,7 +157,7 @@ test("#21: an edit to the same list in another tab does not reset this tab; a di
   expect(await other.evaluate(() => state.tools.length)).toBe(2);
   // Carry on in the second tab saves the same list, so the first tab is not reset by it.
   await page.waitForTimeout(200);
-  expect(await page.evaluate(() => state.step)).toBe(2);
+  expect(await page.evaluate(() => state.step)).toBe(3);
 });
 
 test("#21: Clear everything with no tools listed is not undone by a second tab (privacy check, PR #35)", async ({ page, context }) => {
@@ -167,7 +169,7 @@ test("#21: Clear everything with no tools listed is not undone by a second tab (
   await stubAnalytics(other);
   await other.goto("/index.html");
   await other.waitForFunction(() => typeof render === "function" && !!document.querySelector("#view").children.length);
-  await other.evaluate(() => { state = load(); go(3); });
+  await other.evaluate(() => { state = load(); go(4); }); // 3.0: the results are step 4
   expect(await other.evaluate(() => state.ccy)).toBe("DKK");
 
   await page.click("#clearAll");

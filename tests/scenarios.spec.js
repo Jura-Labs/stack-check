@@ -50,7 +50,7 @@ async function load(page, sc) {
   await fresh(page);
   if (sc.example) {
     await page.click("#seeExample");
-    await expect.poll(() => page.evaluate(() => state.step)).toBe(3);
+    await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: the results are step 4
     return;
   }
   const plain = { org: sc.org, loc: sc.loc, home: sc.home, ccy: sc.ccy, tools: sc.tools.map((t) => ({ lib: t.lib || null, custom: t.custom || null, a: t.a || {} })) };
@@ -84,7 +84,10 @@ async function readStep3(page) {
       banner: tx(document.querySelector("#view > .banner span")),
       tiles: [...document.querySelectorAll(".tiles .tile")].map((t) => ({ label: tx(t.querySelector(".eyebrow")), num: Number(tx(t.querySelector(".num"))), sub: tx(t.querySelector(".small")) })),
       intro: tx(sec("prioH").querySelector("p.muted")),
-      items: [...document.querySelectorAll("ol.prio > li")].map((li) => ({ text: tx(li), when: tx(li.querySelector(".when")), whenClass: li.querySelector(".when").className, title: tx(li.querySelector("h3")), muted: tx(li.querySelector("p.small.muted")), bold: tx(li.querySelector("p.small b")) })),
+      // 3.0: organisation cards (li[data-card]) are read on their own; items are the tool cards.
+      all: [...document.querySelectorAll("ol.prio > li")].map((li) => tx(li.querySelector(".when"))),
+      cards: [...document.querySelectorAll("ol.prio > li[data-card]")].map((li) => ({ id: li.dataset.card, title: tx(li.querySelector("h3")), when: tx(li.querySelector(".when")), muted: tx(li.querySelector("p.small.muted")) })),
+      items: [...document.querySelectorAll("ol.prio > li:not([data-card])")].map((li) => ({ text: tx(li), when: tx(li.querySelector(".when")), whenClass: li.querySelector(".when").className, title: tx(li.querySelector("h3")), muted: tx(li.querySelector("p.small.muted")), bold: tx(li.querySelector("p.small b")) })),
       owners: [...document.querySelectorAll(".owners > .panel")].map((p) => ({ head: tx(p.querySelector("h3")), items: [...p.querySelectorAll("li")].map((li) => ({ tool: tx(li.querySelector("b")).replace(/:$/, ""), text: tx(li), lvl: li.className })) })),
       noOwners: !!sec("ownH") && /No actions for anyone yet/.test(sec("ownH").textContent),
       summary: tx(sec("whereSumH").querySelector("p")),
@@ -131,6 +134,15 @@ async function readCsv(page) {
 // Is `name` one of the tools listed in "Place: a, b, c"?
 function pinHas(title, name) { const rest = title.slice(title.indexOf(": ") + 2); return (", " + rest + ", ").includes(", " + name + ", "); }
 function inList(text, name) { return (", " + text.replace(/\.$/, "") + ", ").includes(", " + name + ", ") || (", " + text + ", ").includes(", " + name + " ("); }
+
+// 3.0 WEIGHTS: within one kind of action, cards are ordered by the weight of the priorities they touch
+// (matters.js). With no priority chosen, "Keeping people's information safe" counts 3 and every other theme 2;
+// ties keep the order of 2.3. The themes of a tool, from its lights: red Safety, safe (and people if it holds
+// personal data); no owner, independence; one admin, independence and safe; a personal account with personal
+// data, safe and independence; red Mission, purpose and people (and newthings for an AI tool). On a This year
+// tool: red Exit, independence and money; red Control, safe; and independence and money unless it holds personal
+// data with red Control or Exit, or is critical with red Exit. The admin card counts independence and safe (5),
+// the sign-in card safe and people (5).
 
 // ---------- The checks, the same for every scenario ----------
 async function run(page, sc) {
@@ -199,9 +211,28 @@ async function run(page, sc) {
       for (const t of T.filter((x) => x.kind === "app")) soft(inList(groupItem.muted || "", t.name), `app ${t.name} is never in the admin card`).toBe(false);
     }
   } else soft(groupItem, "no grouped admin card").toBeUndefined();
-  if (groupItem) soft(s3.items.indexOf(groupItem), "group card comes first").toBe(0);
-  const wantList = [];
+  // 3.0: cards of one kind are ordered by priority weight, so the group card is first only when nothing outweighs it.
+  if (groupItem) soft(s3.items.indexOf(groupItem), "group card position").toBe(sc.groupAt || 0);
+  let wantList = [];
   ORDER.forEach((w) => T.forEach((t) => { if (!t.group && !t.signGroup && LISTED[t.act] && SHOW(sc, t.act) === w) wantList.push([t.name, w]); }));
+  // 3.0: where weight moves a card within its kind, the scenario gives the order, worked out by hand (see WEIGHTS).
+  if (sc.order) wantList = sc.order.map((n) => [n, SHOW(sc, T.find((t) => t.name === n).act)]);
+  // 3.0: across every card, tool and organisation, the kinds stay in order: Fix, then decisions, then This year.
+  const kindOf = (w) => (/^Fix/.test(w) ? 0 : /^A decision/.test(w) ? 1 : 2);
+  const kinds = s3.all.map(kindOf);
+  soft(kinds.every((k, i) => !i || k >= kinds[i - 1]), `kinds in order: ${s3.all.join(" / ")}`).toBe(true);
+  // 3.0: organisation cards. "costs" lists every answered tool whose Value is amber or red.
+  const costly = T.filter((t) => t.act && "AR".includes(t.L[3])).map((t) => t.name);
+  const wantCards = sc.orgCards || (costly.length ? ["costs"] : []);
+  soft(s3.cards.map((c) => c.id).sort(), "organisation cards").toEqual([...wantCards].sort());
+  const costs = s3.cards.find((c) => c.id === "costs");
+  if (costs) {
+    soft(costs.title, "costs card title").toBe("Review the tools that are not worth what they cost");
+    soft(costs.when, "costs card label").toBe("This year");
+    soft(costs.muted, "costs card names").toBe(costly.join(", ") + ".");
+  }
+  const how = s3.cards.find((c) => c.id === "how");
+  if (how) soft(how.when, "how card label").toBe(SHOW(sc, "Fix it ourselves, now"));
   soft(single.map((x) => [x.title, x.when]), "What to do: tools, labels and order").toEqual(wantList);
   soft(s3.intro, "What to do intro").toBe(sc.nothing ? "Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool." : "Everything not listed here can stay as it is. Please review again in 12 months.");
   for (const t of T) {
@@ -349,6 +380,8 @@ S.ukFixNow = {
     { lib: "win10", kind: "device", name: "Laptops on Windows 10", a: d({ depend: "Critical", data: "Personal", upd: "No", signin: "No", copy: "No", value: "Amber" }), L: "RGRAN", act: "Fix it ourselves, now", zone: "dev", map: "Your office and devices", owner: "Office manager",
       step: ["Upgrade, encrypt or replace these devices."], reasons: ["The devices are not encrypted, or no longer get security updates.", "No tested copy of your own, and you depend on it."] },
   ],
+  // 3.0 (WEIGHTS): Mailchimp safe+people 5, Trello independence 2, Dropbox safe+independence 5, Canva independence+safe 5, Windows 10 safe+people 5.
+  order: ["Mailchimp", "Dropbox", "Canva", "Laptops on Windows 10", "Trello"],
   tiles: { tools: 5, pers: 3, fix: 5, dec: 0, year: 0 }, zones: [0, 4, 0, 1],
   board: { fix: 5, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Mailchimp: Switch on two-step sign-in (MFA) for everyone.", "- Trello: Name an owner.", "- Canva: Add a second admin.", "- Laptops on Windows 10: Upgrade, encrypt or replace these devices."] },
 };
@@ -366,6 +399,8 @@ S.ukGrouped = {
     { lib: "keepassxc", kind: "app", name: "KeePassXC", a: { owner: "Office manager", admins: "One person", depend: "Important", data: "Internal", signin: "Not offered", copy: "Yes", value: "Green" }, L: "GRGGN", act: "Fix it ourselves, now", zone: "dev", map: "Your office and devices", owner: "Office manager",
       step: ["Make sure someone else can open the files, and knows where the master password is kept."], noStep: ["Add a second admin"], reasons: ["Only one person can open the files."] },
   ],
+  // 3.0 (WEIGHTS): Slack safe+people+independence 7 comes before the admin card (independence+safe 5); KeePassXC 5 after it.
+  groupAt: 1,
   group: { title: "3 tools have only one admin", names: "Xero, HubSpot, Slack.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the recovery codes and keep them with the chair." },
   tiles: { tools: 5, pers: 4, fix: 4, dec: 0, year: 0 }, zones: [2, 2, 0, 1],
   board: { fix: 4, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Slack: Switch on two-step sign-in (MFA) for everyone.\n", "- KeePassXC: Make sure someone else can open the files, and knows where the master password is kept.", "- Add a second admin to 3 tools: Xero, HubSpot, Slack."], noLines: ["- Xero:", "- HubSpot:"] },
@@ -441,6 +476,8 @@ S.ukThisYear = {
     { lib: "keepassxc", kind: "app", name: "KeePassXC", a: { owner: "Office manager", admins: "Two or more", depend: "Important", data: "Personal", signin: "Not offered", copy: "No", value: "Green" }, L: "GGRGN", act: "This year", zone: "dev", map: "Your office and devices", owner: "Office manager",
       step: ["Copy the files somewhere else, and check you can open the copy."], reasons: ["No tested copy of your own."] },
   ],
+  // 3.0 (WEIGHTS): JustGiving safe 3; Sage, Trello and KeePassXC independence+money 4.
+  order: ["Sage Accounting", "Trello", "KeePassXC", "JustGiving"],
   tiles: { tools: 4, pers: 3, fix: 0, dec: 0, year: 4 }, zones: [1, 1, 1, 1],
   board: { fix: 0, dec: 0, year: 4, ren: 0, also: 0, lines: ["- JustGiving: Find out where the data is kept. Send the supplier the data questions.", "- KeePassXC: Copy the files somewhere else, and check you can open the copy."] },
 };
@@ -481,6 +518,8 @@ S.ukPlatforms = {
     { lib: "instagram-professional", kind: "platform", name: "Instagram (professional account)", a: { name: "Instagram (professional account)", owner: "Comms lead", account: "Organisation", admins: "Two or more", depend: "Minor", data: "Internal", signin: "Yes", based: ELSE, copy: "Yes", value: "Green" }, L: "GAAGN", act: "Keep", zone: "unk", map: "Not sure where", owner: null,
       why2: ["The platform does not publish where it keeps data."], noWhy2: ["You are not sure where the data is stored."] },
   ],
+  // 3.0 (WEIGHTS): X independence 2, Bluesky safe+independence 5; Salesforce safe 3, LinkedIn independence+money 4.
+  order: ["Bluesky", "X (formerly Twitter)", "LinkedIn Company Page", "Salesforce Nonprofit"],
   tiles: { tools: 6, pers: 4, fix: 2, dec: 0, year: 2 }, zones: [0, 0, 6, 0],
   board: { fix: 2, dec: 0, year: 2, ren: 0, also: 0, lines: ["- Salesforce Nonprofit: Find out where the data is kept. Send the supplier the data questions.", "- LinkedIn Company Page: Keep your own copy of the data, and test that you can restore it."] },
 };
@@ -545,6 +584,8 @@ S.canada = {
       ownerTask: ["Your board", "After the fix, decide on the Mission concern. The supplier trains AI on personal data you hold."],
       step: ["Check whether two-step sign-in (MFA) is on for everyone, and switch it on where it is not.", "Then take the Mission concern to your board."], reasons: ["It holds personal data, and sign-in is not known to be protected.", "The supplier trains AI on personal data you hold."] },
   ],
+  // 3.0 (WEIGHTS): ChatGPT safe+people+purpose+newthings 9 comes before the admin card (5).
+  groupAt: 1,
   group: { title: "2 tools have only one admin", names: "Google Workspace, Zoom.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the recovery codes and keep them with the chair of the board.",
     lines: ["Zoom also has a Mission concern. It does not fit your mission. After the fix, take it to your board."] },
   tiles: { tools: 4, pers: 4, fix: 3, dec: 0, year: 0 }, zones: [0, 4, 0, 0], costLine: "No costs entered", decSub: "Mission concerns, and 2 more after a fix",
@@ -605,6 +646,8 @@ S.devices = {
       step: ["Check encryption (BitLocker or FileVault) and updates on each device. Name an owner. Agree rules for using personal devices for work, or provide work devices."],
       reasons: ["You are not sure the devices are encrypted and still get security updates.", "Nobody owns it.", "They are staff's own devices."], noReasons: ["someone's personal account"] },
   ],
+  // 3.0 (WEIGHTS): Windows 10 safe+people 5; staff's own laptops safe+people+independence 7.
+  order: ["Staff's own laptops or phones", "Laptops on Windows 10"],
   tiles: { tools: 3, pers: 3, fix: 2, dec: 0, year: 0 }, zones: [0, 0, 0, 3],
   board: { fix: 2, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Staff's own laptops or phones: Check encryption (BitLocker or FileVault) and updates on each device. Name an owner. Agree rules for using personal devices for work, or provide work devices."] },
 };
@@ -642,6 +685,11 @@ S.example = {
       ownerTask: ["Your trustees", "After the fix, decide on the Mission concern. The supplier trains AI on personal data you hold."],
       step: ["Name an owner. Move the work to an organisation account.", "Then take the Mission concern to your trustees."], noStep: ["two-step"], reasons: ["The supplier trains AI on personal data you hold."], a: { signin: DK } },
   ],
+  // 3.0: the example answers How we work (not all Yes), so it has the "Agree how we work" card too.
+  orgCards: ["how", "costs"],
+  // 3.0 (WEIGHTS, with the example's high priorities independence and people counting 3): ChatGPT 13
+  // (safe, people, independence, purpose, newthings), Dropbox 9 (safe, people, independence), Mailchimp 6, Windows 10 6.
+  order: ["ChatGPT (staff personal accounts)", "Dropbox", "Mailchimp", "Laptops on Windows 10 (5)", "Microsoft 365 Business Basic"],
   signGroup: { title: "2 tools need two-step sign-in", names: "Dropbox, ChatGPT (staff personal accounts).", bold: "Check whether two-step sign-in (MFA) is on for everyone in each, and switch it on where it is not." },
   tiles: { tools: 9, pers: 6, fix: 4, dec: 0, year: 1 }, zones: [3, 5, 0, 1], decSub: "Mission concerns, and 1 more after a fix",
   board: { fix: 4, dec: 0, year: 1, ren: 0, also: 1, lines: ["- Mailchimp: Add a second admin.", "Decisions for the trustees (0):\n- None", "Also to decide, once the fix is done (1):\n- ChatGPT (staff personal accounts): The supplier trains AI on personal data you hold.", "Listed licence costs: £2,106 a year."] },

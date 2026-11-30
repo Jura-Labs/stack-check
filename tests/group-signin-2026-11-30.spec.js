@@ -41,8 +41,9 @@ test("the summary has one sign-in line, and other fixes keep their own lines wit
   // Dropbox still has its own card for the owner, without the sign-in step.
   await step(page, 3);
   const c = await cards(page);
-  expect(c.map((x) => x.title)).toEqual(["3 tools need two-step sign-in", "Dropbox"]);
-  expect(c[1].text).not.toContain("two-step");
+  // 3.0: cards of the same kind are ordered by priority weight; Dropbox (no owner and its own reds) weighs more.
+  expect(c.map((x) => x.title)).toEqual(["Dropbox", "3 tools need two-step sign-in"]);
+  expect(c[0].text).not.toContain("two-step");
 });
 
 test("one tool needing sign-in keeps its own card, and devices keep their own advice", async ({ page }) => {

@@ -4,6 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const { fresh, step } = require("./helpers");
 
+// 3.0: three steps in the bar.
 function bar(page) {
   return page.evaluate(() => {
     const nav = document.querySelector("nav.steps");
@@ -21,7 +22,7 @@ test("at 320px with text at 150% and 200%, step names never break mid-word and a
     await page.waitForTimeout(50); // let the bar's size observer run
     const b = await bar(page);
     console.log(`320x640 ${size}: bar ${b.h}px, ${b.position}, lines ${b.lines}`);
-    expect(b.lines, `${size}: each step name on one line`).toEqual([1, 1, 1, 1]);
+    expect(b.lines, `${size}: each step name on one line`).toEqual([1, 1, 1]);
     expect(b.position === "static" || b.h <= b.vh / 5, `${size}: bar ${b.h}px is ${b.position}`).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), size).toBeLessThanOrEqual(0);
     if (b.position === "static") expect(await page.evaluate(() => document.documentElement.style.scrollPaddingTop), size).toBe("");
@@ -31,7 +32,7 @@ test("at 320px with text at 150% and 200%, step names never break mid-word and a
   await page.waitForTimeout(50);
   const b = await bar(page);
   expect(b.position).toBe("sticky");
-  expect(b.lines).toEqual([1, 1, 1, 1]);
+  expect(b.lines).toEqual([1, 1, 1]);
 });
 
 test("on a desktop, tabbing to a chip scrolled under the sticky bar brings it clear of the bar", async ({ page }) => {
