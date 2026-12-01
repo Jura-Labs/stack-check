@@ -37,7 +37,7 @@ var CARDS={
   options:["LibreOffice: a free desktop office suite, open source, from a German foundation.","For editing together online: the office editor that comes with a hosted Nextcloud. Collabora Online is the established option."],optLib:["libreoffice","ionos-nextcloud-workspace"],centre:"libreoffice",
   effort:"Medium. The software is easy. The friction comes from funders and partners who send complex Word files.",approach:"Do not ban Microsoft Office. Keep it on one or two machines for the documents that need it. Use LibreOffice for what you create yourself, and send documents out as PDF where you can.",stay:"You rely on Excel macros, Access databases, or complex tracked changes with partners every week."},
  files:{title:"Files and working together",anchor:"/files",replaces:"SharePoint, OneDrive, Google Drive or Dropbox.",reduce:"Keep a regular copy of important folders outside your main tool, clear out duplicates, and make sure two people can manage sharing.",
-  options:["IONOS Nextcloud Workspace: files, online office, email, chat and video in one. German data centres.","Hetzner Storage Share: files only, 1 TB, no user limit. Germany.","TAB.DIGITAL Business Cloud: Nextcloud with online office, up to 100 users. Germany."],optLib:["ionos-nextcloud-workspace","hetzner-storage-share",""],
+  options:["IONOS Nextcloud Workspace: files, online office, email, chat and video in one. Kept in Germany.","Hetzner Storage Share: files only, 1 TB, no user limit. Germany.","TAB.DIGITAL Business Cloud: Nextcloud with online office, up to 100 users. Germany."],optLib:["ionos-nextcloud-workspace","hetzner-storage-share",""],
   effort:"Medium.",approach:"Do not copy everything across. Clear out duplicates and dead folders first. Move one team's shared folder, not the whole organisation.",stay:"Your files are tied into Teams channels and SharePoint workflows that people use every day, and nobody has time to own a change."},
  analytics:{title:"Website analytics",anchor:"/analytics",replaces:"Google Analytics.",reduce:"Collect only what you use. Ask: how did these figures help us last month?",
   options:["Plausible: hosted in the EU by an Estonian company. Open source. No cookies.","Umami: open source. You can host it yourself. Umami's own cloud service offers EU hosting from a US company."],optLib:["plausible-analytics","umami-cloud"],
@@ -122,7 +122,8 @@ function detailNote(t,reasons){
 // "More detail" on step 2, per tool: open when the person opened it, or came from Decide to check it.
 var MORE_OPEN={};
 function kindQ(t){
-  var qq=q("kind",t,"What kind of tool is it?","App on our computers: software with no online account, such as GIMP or KeePassXC. Account on a platform: a page or account on a site such as Facebook, LinkedIn, X or Bluesky.");
+  // 3.5 r3 (F11): "A program on my computers" for a sole trader; the stored kind is the same.
+  var qq=q("kind",t,"What kind of tool is it?","App on our computers: software with no online account, such as GIMP or KeePassXC. Account on a platform: a page or account on a site such as Facebook, LinkedIn, X or Bluesky.",SOLE()?OPT.kind.map(function(k){return k==="App on our computers"?"App on my computers":k;}):null);
   if(!t.lib||!t.kind)return qq;
   return '<details class="kindfold" id="kindFold-'+esc(t.key)+'"'+(KIND_OPEN[t.key]?" open":"")+'><summary>What kind of tool it is: <b>'+esc(t.kind)+'</b> <span class="muted">(change)</span></summary>'+qq+'</details>';
 }
@@ -873,7 +874,7 @@ function renderAsk(){
     h+='<div class="sect"><h3>Where the information is'+(prefilledAny(t)?' <span class="s12 muted">(some answers filled in from the supplier\'s pages: check them)</span>':"")+'</h3>'+OUTSIDE_NOTE()+'<div class="qgrid">'+
       (custom?"":q("where",t,"Where is the information kept?",(plat?"Most platforms do not say. If you cannot find it, answer Not sure. ":"")+"The EEA is the EU plus Norway, Iceland and Liechtenstein. Switzerland counts as Elsewhere.",["UK, EU or EEA","Elsewhere","Not sure"]))+
       (custom?"":supplierPlace(t))+
-      q("terms",t,"Do you have a written agreement about people's information?",plat?"Not needed for an account on a platform.":"A contract or data processing agreement that says what the supplier may do with your information.",["Yes","No","Not sure"])+
+      q("terms",t,"Do you have a written agreement about people's information?",plat?"Not needed for an account on a platform.":"A contract or written agreement (a data processing agreement) that says what the supplier may do with your information.",["Yes","No","Not sure"])+
       q("open",t,"Could another supplier run the same software for you? (open source)","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+
       (custom?"":q("exp",t,"Can you download all your information?","In a standard format, such as a spreadsheet (CSV) or calendar file.",["Yes","Some of it","No","Not sure"]))+
 
@@ -888,7 +889,7 @@ function renderAsk(){
     '</div><div id="aiFlag" aria-live="polite">'+aiFlag(t)+'</div></div>';
   h+='<div class="sect"><h3>People'+(crit?" and the supplier":"")+'</h3><div class="qgrid">'+
     (d?"":q("access",t,"Can the people who need it use it?","Including people using a screen reader, an old phone or another language.",["Yes","Some people cannot","Not sure"]))+
-    q("whyhave",t,sole?"Why do you have it?":"Why do we have it?","",sole?["I chose it","A client or partner asked for it","It came free or discounted","Everyone else uses it"]:null)+
+    q("whyhave",t,sole?"Why do you have it?":"Why do we have it?","",sole?["I chose it","A client or partner asked for it","It came free or discounted","It is what others use"]:null)+
     (crit?q("supc",t,"Do you know who to contact at the supplier?","")+q("notice",t,"Do they tell you before they change prices, terms or features?","")+q("others",t,"Do you know who else handles your information for them?","Suppliers call these sub-processors."):"")+
     '</div></div>';
   h+='<div class="sect"><h3>'+esc(checkName("mission"))+'</h3><div class="qgrid">'+

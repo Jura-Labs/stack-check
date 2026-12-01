@@ -95,7 +95,7 @@ function orgCards(done){
     steps:["Add each tool's cost and renewal date to one list.","Before each renewal, decide: keep, change plan, or cancel.","Ask the supplier whether it has a non-profit discount."].concat(sole?[]:["Name one person to keep the list up to date."]),
     meta:{who:sole?"You":BOARD()==="trustees"?"The treasurer, or whoever pays the bills":"Whoever pays the bills",when:"Before each renewal",look:"In six months"}});
   var acc=done.filter(function(t){return t.access==="Some people cannot"||t.access==="Not sure";});
-  if(acc.length)out.push({id:"access",kind:"year",themes:["people"],title:"Check everyone can use the tools they need",list:acc,
+  if(acc.length)out.push({id:"access",kind:"year",themes:["people"],title:sole?"Check the people who need your tools can use them":"Check everyone can use the tools they need",oldTitle:"Check everyone can use the tools they need",list:acc,
     problem:servedWords().charAt(0).toUpperCase()+servedWords().slice(1)+" may be left out if a form or booking page does not work for them, for example with a screen reader, on an old phone or in another language.",
     steps:["Ask two or three people who use it whether it works for them.","Read the supplier's accessibility statement.","Offer another way in, such as a phone number or a paper form."],
     meta:{who:sole?"You":"Whoever runs that activity",when:"Within the next few months",look:"In six months"}});
