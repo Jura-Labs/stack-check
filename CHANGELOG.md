@@ -4,6 +4,21 @@ Technology Check (formerly Stack Check) has its own version. Each release
 names the register version it implements: Technology Check 3.0.x implements
 register v2.4.
 
+## 3.3.0 (1 December 2026)
+
+- **What to do is a plan you can tick off.** Three columns (fix it
+  ourselves now, a decision for the trustees, this year), one card per
+  action with who does it and a box to tick. Ticks are kept in this browser
+  and in the saved file, and the plan says how many are done.
+- **Your technology at a glance,** in two views beside the map. *What sits
+  on what*: devices, the main account people sign in with, everyday tools
+  and AI tools, each tool coloured by what to do and sized by how much you
+  rely on it, with the five checks marked on it. The main account is our
+  guess (the email and files tool you rely on most) and says so. *Who holds
+  our information*: tools grouped by where the information is kept, then by
+  the company that holds it. Each view has a table version.
+- No light or suggested action changes.
+
 ## 3.2.0 (1 December 2026)
 
 Plainer words and the chosen designs (Paul, after the UI audit of
