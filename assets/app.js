@@ -197,12 +197,12 @@ function pill(v){var c=v==="Green"?"ok":v==="Amber"?"warn":v==="Red"?"bad":"none
 // Report concept B (Paul, 1 Dec 2026): each tool's five checks at a glance, and what to do, with the reasons one click away.
 function healthTable(done){
   var ord=[FIX,DECIDE,YEAR,"Keep"],rows=done.slice().sort(function(a,b){return ord.indexOf(action(a))-ord.indexOf(action(b));});
-  return '<div class="filters row" role="group" aria-label="Show"><button type="button" class="chip" data-hf="all" aria-pressed="true">All '+done.length+'</button><button type="button" class="chip" data-hf="act" aria-pressed="false">Needs something ('+done.filter(function(t){return action(t)!=="Keep";}).length+')</button><button type="button" class="chip" data-hf="ok" aria-pressed="false">No action needed ('+done.filter(function(t){return action(t)==="Keep";}).length+')</button></div>'+
+  return '<p id="hfStatus" class="vh" role="status" aria-live="polite"></p><div class="filters row" role="group" aria-label="Filter tools"><button type="button" class="chip" data-hf="all" aria-pressed="true">All '+done.length+'</button><button type="button" class="chip" data-hf="act" aria-pressed="false">Needs something ('+done.filter(function(t){return action(t)!=="Keep";}).length+')</button><button type="button" class="chip" data-hf="ok" aria-pressed="false">No action needed ('+done.filter(function(t){return action(t)==="Keep";}).length+')</button></div>'+
     '<div class="tablewrap" role="region" aria-label="Each tool\'s checks, scrolls sideways" tabindex="0"><table class="health"><thead><tr><th scope="col">Tool</th>'+CHECKS.map(function(c){return '<th scope="col">'+esc(checkName(c[0]))+'</th>';}).join("")+'<th scope="col">What to do</th><th scope="col"><span class="vh">Reasons</span></th></tr></thead><tbody>'+
     rows.map(function(t){var a=action(t),w=why(t),r=[].concat(w.safety,w.control,w.exit,w.mission),ns=nextStep(t),id="hw-"+esc(t.key);
       return '<tr data-hrow="'+(a==="Keep"?"ok":"act")+'"><th scope="row">'+esc(t.name)+'<div class="small muted">'+(own(t)?esc(ownerName(t)):"Nobody responsible yet")+'</div></th>'+CHECKS.map(function(c){return '<td>'+pill(checkVal(t,c[0]))+'</td>';}).join("")+
         '<td><span class="when '+(a===FIX?"now":a===DECIDE?"dec":a===YEAR?"year":"ok")+'">'+esc(ACT(a))+'</span></td><td>'+(r.length||ns?'<button type="button" class="btn ghost small" aria-expanded="false" aria-controls="'+id+'" data-hwhy>Why<span class="vh"> for '+esc(t.name)+'</span></button>':"")+'</td></tr>'+
-        (r.length||ns?'<tr class="hwhy" id="'+id+'" hidden><td colspan="8">'+esc(r.join(" "))+(ns?' <b>'+esc(ns)+'</b>':"")+'</td></tr>':"");}).join("")+'</tbody></table></div>'+
+        (r.length||ns?'<tr class="hwhy" id="'+id+'" hidden><td colspan="8"><span class="vh">Reasons for '+esc(t.name)+': </span>'+esc(r.join(" "))+(ns?' <b>'+esc(ns)+'</b>':"")+'</td></tr>':"");}).join("")+'</tbody></table></div>'+
     '<div class="legend small"><span>'+pill("Green")+' no problem found</span><span>'+pill("Amber")+' something unclear or could be better</span><span>'+pill("Red")+' problem found</span></div>'+
     '<details class="facts"><summary>What the five checks mean</summary><ul class="small">'+CHECKS.map(function(c){return '<li><b>'+esc(checkName(c[0]))+':</b> '+esc(c[2])+'</li>';}).join("")+'<li>The colours show what we found. The action beside each tool says what to do and when.</li></ul></details>';
 }
@@ -528,7 +528,7 @@ function renderPick(){
   var byG={};LIB.forEach(function(g){byG[g.g]=g;});
   h+='<p class="small" id="jobProgress">'+(findQ?"Showing every job that matches.":"Job "+(state.job+1)+" of "+J+".")+'</p>';
   JOBS.forEach(function(job,ji){
-  h+='<section class="job" data-job="'+ji+'"'+(findQ||ji===state.job?"":" hidden")+' aria-labelledby="jobH'+ji+'"><h3 id="jobH'+ji+'" tabindex="-1">'+esc(jobQ(ji))+'</h3>';
+  h+='<section class="job" data-job="'+ji+'"'+(findQ||ji===state.job?"":" hidden")+' aria-labelledby="jobH'+ji+'"><h3 id="jobH'+ji+'" tabindex="-1"><span class="vh">Job '+(ji+1)+' of '+J+': </span>'+esc(jobQ(ji))+'</h3>';
   job[1].forEach(function(gn){var g=byG[gn];if(!g)return;
     var extra=g.items.filter(function(t){return SEARCH_ONLY[t.id];});
     // A group whose tools are all search-only keeps its heading, with a line saying how to add one.
@@ -634,14 +634,16 @@ function gridCell(t,f,opts){
   if(f==="signin"&&dev(t))return '<td>'+segGroup(t,"enc",[["Yes","Locked"],["Some of them","Some"],["No","Not locked"],[DK,"?"]],"locked if lost")+'<div class="seg2">'+segGroup(t,"upd",[["Yes","Updated"],["No","Not updated"],[DK,"?"]],"still gets security updates")+'</div></td>';
   var name=f+"-"+t.key;
   return '<td><div class="seg" role="radiogroup" aria-label="'+esc(t.name)+': '+esc(GRID_COLS.find(function(c){return c[0]===f||(f==="enc"&&c[0]==="signin");})[1])+'">'+opts.map(function(o,i){var id="g-"+name+"-"+i;
-    return '<label class="segopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+esc(o[1])+'</span></label>';}).join("")+'</div></td>';
+    return '<label class="segopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+segText(o[1])+'</span></label>';}).join("")+'</div></td>';
 }
-function segGroup(t,f,opts,what){var name=f+"-"+t.key;return '<div class="seg" role="radiogroup" aria-label="'+esc(t.name)+': '+what+'">'+opts.map(function(o,i){var id="g-"+name+"-"+i;return '<label class="segopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+esc(o[1])+'</span></label>';}).join("")+'</div>';}
+var SEG_FULL={"?":"Not sure","1":"Only one","2 or more":"Two or more"};
+function segText(w){return SEG_FULL[w]?'<span aria-hidden="true">'+esc(w)+'</span><span class="vh">'+SEG_FULL[w]+'</span>':esc(w);}
+function segGroup(t,f,opts,what){var name=f+"-"+t.key;return '<div class="seg" role="radiogroup" aria-label="'+esc(t.name)+': '+what+'">'+opts.map(function(o,i){var id="g-"+name+"-"+i;return '<label class="segopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+segText(o[1])+'</span></label>';}).join("")+'</div>';}
 function gridStatus(t){var a=answered(t)?action(t):"";return a?'<span class="when '+(a===FIX?"now":a===DECIDE?"dec":a===YEAR?"year":"ok")+'">'+esc(ACT(a))+'</span>':'<span class="small muted">Not answered</span>';}
 function renderGrid(){
   var ts=state.tools;
   var h='<section class="panel stack" aria-labelledby="gridH"><div class="cardhead"><h2 id="gridH">Answer for all your tools at once</h2><button type="button" class="btn ghost" id="toPages">One tool at a time</button></div>'+
-    '<p class="muted">One row per tool. "?" means not sure. Laptops and phones show "locked if lost" in the sign-in column. A few tools have one or two more questions on their own page.</p>'+
+    '<p id="gridLive" class="vh" role="status" aria-live="polite"></p><p class="muted">One row per tool. "?" means not sure. Laptops and phones show "locked if lost" in the sign-in column. A few tools have one or two more questions on their own page.</p>'+
     '<div class="tablewrap" role="region" aria-label="All tools, scrolls sideways" tabindex="0"><table class="grid"><thead><tr><th scope="col">Tool</th><th scope="col">Who is responsible</th>'+GRID_COLS.map(function(c){return '<th scope="col">'+esc(c[1])+'</th>';}).join("")+'<th scope="col">So far</th></tr></thead><tbody>'+
     ts.map(function(t,i){var more=(!t.lib&&!dev(t)&&!app(t))||(t.signin==="Yes"&&!dev(t)&&!app(t));
       return '<tr><th scope="row"><button type="button" class="linkbtn" data-page="'+i+'">'+esc(t.name)+'</button>'+(more?'<div class="small muted">More on its page</div>':"")+'</th>'+
@@ -649,7 +651,7 @@ function renderGrid(){
         GRID_COLS.map(function(c){return gridCell(t,c[0],c[2]);}).join("")+'<td class="gstat" data-stat="'+esc(t.key)+'">'+gridStatus(t)+'</td></tr>';}).join("")+
     '</tbody></table></div></section><div class="navrow"><button type="button" class="btn" id="gridBack">Back to the list</button><button type="button" class="btn primary" id="gridDone">See what to do</button></div>'+SAVE_ROW;
   view.innerHTML=h;bindSaveRow();
-  ts.forEach(function(t){view.querySelectorAll('input[type=radio][name$="-'+t.key+'"]').forEach(function(r){r.addEventListener("change",function(){var f=r.name.slice(0,r.name.length-t.key.length-1);t[f]=r.value;if(f==="enc"||f==="upd")t.signin=deviceSignin(t);leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);stepCounts();});});});
+  ts.forEach(function(t){view.querySelectorAll('input[type=radio][name$="-'+t.key+'"]').forEach(function(r){r.addEventListener("change",function(){var f=r.name.slice(0,r.name.length-t.key.length-1);t[f]=r.value;if(f==="enc"||f==="upd")t.signin=deviceSignin(t);leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);stepCounts();var gl=document.getElementById("gridLive");if(gl)gl.textContent=t.name+": "+(answered(t)?ACT(action(t)):"not answered yet")+".";});});});
   view.querySelectorAll("[data-owner]").forEach(function(e){e.addEventListener("input",function(){var t=ts.find(function(x){return x.key===e.dataset.owner;});t.owner=e.value;leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);});});
   view.querySelectorAll("[data-page]").forEach(function(b){b.addEventListener("click",function(){state.grid=false;state.cur=+b.dataset.page;render();focusHeading("#askH");});});
   document.getElementById("toPages").addEventListener("click",function(){state.grid=false;render();focusHeading("#askH");});
@@ -943,7 +945,8 @@ function renderResults(){
   document.getElementById("copyBoardTop").addEventListener("click",function(){copy(board(),"Top");});
   view.querySelectorAll("[data-hwhy]").forEach(function(b){b.addEventListener("click",function(){var r=document.getElementById(b.getAttribute("aria-controls")),o=b.getAttribute("aria-expanded")==="true";b.setAttribute("aria-expanded",o?"false":"true");r.hidden=o;});});
   view.querySelectorAll("[data-hf]").forEach(function(f){f.addEventListener("click",function(){view.querySelectorAll("[data-hf]").forEach(function(x){x.setAttribute("aria-pressed",x===f?"true":"false");});
-    view.querySelectorAll("tr[data-hrow]").forEach(function(tr){var show=f.dataset.hf==="all"||f.dataset.hf===tr.dataset.hrow,nx=tr.nextElementSibling;tr.hidden=!show;if(nx&&nx.classList.contains("hwhy")){var b=tr.querySelector("[data-hwhy]");nx.hidden=!show||!b||b.getAttribute("aria-expanded")!=="true";}});});});
+    view.querySelectorAll("tr[data-hrow]").forEach(function(tr){var show=f.dataset.hf==="all"||f.dataset.hf===tr.dataset.hrow,nx=tr.nextElementSibling;tr.hidden=!show;if(nx&&nx.classList.contains("hwhy")){var b=tr.querySelector("[data-hwhy]");nx.hidden=!show||!b||b.getAttribute("aria-expanded")!=="true";}});
+    var hs=document.getElementById("hfStatus"),all=view.querySelectorAll("tr[data-hrow]").length,shown=view.querySelectorAll("tr[data-hrow]:not([hidden])").length;if(hs)hs.textContent="Showing "+shown+" of "+all+" tools.";});});
   document.getElementById("toMatters").addEventListener("click",function(){go(1);});
   document.getElementById("dlCsv").addEventListener("click",downloadCsv);
   document.getElementById("printIt").addEventListener("click",function(){window.print();});

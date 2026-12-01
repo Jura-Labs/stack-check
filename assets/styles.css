@@ -433,8 +433,8 @@ table.grid .gowner{min-width:9rem;padding:.35rem .5rem}
 .seg{display:inline-flex;flex-wrap:nowrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .segopt{position:relative}
 .segopt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.segopt span{display:block;padding:.3rem .5rem;background:var(--surface);min-height:30px;white-space:nowrap}
-.segopt+.segopt span{border-left:1px solid var(--line)}
+.segopt>span{display:block;min-width:24px;text-align:center;padding:.3rem .5rem;background:var(--surface);min-height:30px;white-space:nowrap}
+.segopt+.segopt>span{border-left:1px solid var(--line)}
 .segopt input:checked+span{background:var(--accent);color:var(--accent-ink)}
 .segopt input:focus-visible+span{outline:3px solid var(--focus);outline-offset:-3px}
 .when.ok{background:var(--good-bg);color:var(--good)}

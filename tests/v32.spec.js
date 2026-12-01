@@ -48,7 +48,8 @@ test("jobs: one job at a time, with Next, Skip and Previous, and the heading and
   await expect(page.locator("#jobProgress")).toHaveText("Job 2 of 10.");
   expect(await visibleJobs(page)).toEqual([1]);
   await expect(page.locator("#jobH1")).toBeFocused();
-  await expect(page.locator("#jobH1")).toHaveText(jobs[1]);
+  // 3.2 a11y: the heading carries "Job N of 10: " for screen readers.
+  await expect(page.locator("#jobH1")).toHaveText("Job 2 of 10: " + jobs[1]);
   await page.click("#jobSkip");
   expect(await page.evaluate(() => state.job)).toBe(2);
   expect(await visibleJobs(page)).toEqual([2]);
@@ -67,7 +68,7 @@ test("jobs: one job at a time, with Next, Skip and Previous, and the heading and
   // The last job has no Next or Skip.
   for (let i = 2; i < 10; i++) await page.click("#jobNext");
   await expect(page.locator("#jobProgress")).toHaveText("Job 10 of 10.");
-  await expect(page.locator("#jobH9")).toHaveText("What laptops and phones do people use for work?");
+  await expect(page.locator("#jobH9")).toHaveText("Job 10 of 10: What laptops and phones do people use for work?");
   await expect(page.locator("#jobNext")).toHaveCount(0);
   await expect(page.locator("#jobSkip")).toHaveCount(0);
   await expect(page.locator("#jobPrev")).toBeVisible();
@@ -313,7 +314,7 @@ test("health table: Why shows each tool's reasons and next step, and hides them 
     await b.click();
     await expect(b).toHaveAttribute("aria-expanded", "true");
     await expect(row).toBeVisible();
-    const want = await page.evaluate((id) => { const t = state.tools.find((x) => "hw-" + x.key === id), w = why(t), ns = nextStep(t); return [].concat(w.safety, w.control, w.exit, w.mission).join(" ") + (ns ? " " + ns : ""); }, id);
+    const want = await page.evaluate((id) => { const t = state.tools.find((x) => "hw-" + x.key === id), w = why(t), ns = nextStep(t); return "Reasons for " + t.name + ": " + [].concat(w.safety, w.control, w.exit, w.mission).join(" ") + (ns ? " " + ns : ""); }, id);
     expect((await row.textContent()).trim()).toBe(want.trim());
     await b.click();
     await expect(row).toBeHidden();
