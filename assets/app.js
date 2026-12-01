@@ -446,8 +446,8 @@ function renderStart(){
     '<p>List your software and devices. Get a short list of what to fix, what '+(SOLE()?"you need to":"your "+BOARD()+" must")+' decide and what to look at this year. About 3 minutes a tool'+(own?(n-a?": the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):", and every tool on your list is answered"):": 10 tools take about 30 minutes")+'. You can stop and carry on later.</p>'+
     '<ol class="startsteps"><li><b>Tick your tools.</b></li><li><b>Answer the questions,</b> one tool at a time: about ten quick ones each.</li><li><b>See what to do:</b> what to fix, what '+(SOLE()?"you need to":"your "+BOARD()+" must")+' decide, and what to look at this year.</li></ol>'+
     (own?"":orgFields())+
-    '<div class="row">'+(own?'<button type="button" class="btn" id="startNew" data-umami-event="start-own" data-umami-event-place="start-new-list">Start a new list</button>':'<button type="button" class="btn primary" id="startNew" data-umami-event="start-own" data-umami-event-place="start">Start your own</button>')+
-    '<button type="button" class="btn" id="seeExample">See the example</button><input type="file" id="openFile0" class="vh" accept=".json,application/json"><label class="btn" for="openFile0">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div>'+
+    '<div class="row">'+(own?'<button type="button" class="btn" id="startNew" data-umami-event="start-own" data-umami-event-place="start-new-list">Start a new list</button>':'<button type="button" class="btn primary" id="startNew" data-umami-event="start-own" data-umami-event-place="start">Start</button>')+
+    '<button type="button" class="btn" id="seeExample">See an example first</button><input type="file" id="openFile0" class="vh" accept=".json,application/json"><label class="btn" for="openFile0">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div>'+
     '<p class="small muted">Prefer a spreadsheet? Download the same check: '+DOWNLOADS+'.</p></section>';
   view.innerHTML=h;
   if(!own)bindOrg();
@@ -708,19 +708,19 @@ function renderAsk(){
   // More about this tool: optional, and closed unless opened on this tool before.
   var crit=t.depend==="Critical"&&!d&&!loc;
   h+='<details class="facts moredetail" data-key="'+esc(k)+'"'+(MORE_OPEN[k]?" open":"")+'><summary>More questions (optional)</summary><div class="s11 stack">'+factsPanel(t)+
-    '<div class="qgrid">'+txt("job",t,"The job it does","Writing down the job makes duplicates obvious.","For example: shared files")+(t.lib?kindQ(t):"")+
+    '<div class="qgrid">'+txt("job",t,"What we use it for","Writing it down makes duplicates obvious.","For example: shared files")+(t.lib?kindQ(t):"")+
     txt("users",t,"How many people use it","","0","number")+
-    txt("cost",t,"Cost per year: licence, fees or charges ("+SYM()+")","","0","number")+
+    txt("cost",t,"What it costs a year ("+SYM()+")","","0","number")+
     txt("hours",t,"Hours a month spent running it or working around it","","0","number")+
-    txt("renewal",t,"Renewal or notice","A decision is cheapest just before renewal.","For example: Annual, April")+
+    txt("renewal",t,"When it renews, and notice needed to cancel","A decision is cheapest just before it renews.","For example: Annual, April")+
     '<div class="field"><label for="renewalDate-'+esc(t.key)+'">Next renewal date</label><input type="date" id="renewalDate-'+esc(t.key)+'" value="'+esc(t.renewalDate)+'"><span class="small muted">Used for the "Coming up" list in the detail.</span></div></div>';
-  if(loc)h+='<div class="sect"><h3>Control</h3><div class="qgrid">'+q("open",t,"Open source?","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+'</div></div>';
+  if(loc)h+='<div class="sect"><h3>Control</h3><div class="qgrid">'+q("open",t,"Could another supplier run the same software for you? (open source)","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+'</div></div>';
   else if(!d){
     h+='<div class="sect"><h3>Where the data is'+(prefilledAny(t)?' <span class="s12 muted">(some answers filled in from the supplier\'s pages: check them)</span>':"")+'</h3>'+OUTSIDE_NOTE()+'<div class="qgrid">'+
       (custom?"":q("where",t,"Where is the data kept?",(plat?"Most platforms do not say. If you cannot find it, answer Not sure. ":"")+"The EEA is the EU plus Norway, Iceland and Liechtenstein. Switzerland counts as Elsewhere.",["UK, EU or EEA","Elsewhere","Not sure"]))+
       q("based",t,"Where is the supplier based?","",["UK or Europe","Elsewhere"])+
-      q("terms",t,"Data protection terms in place?",plat?"Not needed for an account on a platform.":"A contract or data processing agreement that says what the supplier may do with your data.",["Yes","No","Not sure"])+
-      q("open",t,"Open source?","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+
+      q("terms",t,"Do you have a written agreement about people's information?",plat?"Not needed for an account on a platform.":"A contract or data processing agreement that says what the supplier may do with your data.",["Yes","No","Not sure"])+
+      q("open",t,"Could another supplier run the same software for you? (open source)","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+
       (custom?"":q("exp",t,"Can you get all your data out?","In a standard format, such as a spreadsheet (CSV) or calendar file.",["Yes","Some of it","No","Not sure"]))+
       placeSelect("loc",t,"Which country is the data in? (for the map)","Only used for the map.")+
       placeSelect("hq",t,"Supplier's home country (for the map)","")+
@@ -742,7 +742,7 @@ function renderAsk(){
     q("ai",t,"Does the supplier use our data to train AI?","Check its privacy or AI page."+(t.lib&&BYID[t.lib]&&BYID[t.lib].ai?' <b>What we found: '+esc({"yes":"yes, by default","no":"no","depends-on-plan":"it depends on the plan","not-applicable":"not applicable","unclear":"unknown"}[BYID[t.lib].ai]||BYID[t.lib].ai)+'.</b>':""))+
     q("rights",t,"Are there human rights concerns?",'For example surveillance, discrimination or exploitation of workers. The <a href="https://www.business-humanrights.org" target="_blank" rel="noopener noreferrer">Business and Human Rights Resource Centre<span class="vh"> (opens in a new tab)</span></a> is a good place to look.')+
     q("env",t,"Are there environmental concerns?","Energy use, AI compute, duplicate tools, and how long your devices last.")+
-    txt("approved",t,"Who approved the trade-off?","Write down who accepted it, and when.",sole?"For example: Me, June 2026":"For example: Chair, June 2026")+
+    txt("approved",t,"Who agreed to keep using it despite the concerns, and when?","",sole?"For example: Me, June 2026":"For example: Chair, June 2026")+
     '</div></div></div></details>';
   h+='</section><div class="navrow"><button type="button" class="btn" id="prevT">'+(i===0?"Back to the list":"Previous tool")+'</button><span class="row">'+(i<n-1?'<button type="button" class="btn ghost" id="toResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="nextT">'+(i===n-1?"See what to do":"Next tool")+'</button></span></div>'+SAVE_ROW;
   view.innerHTML=h;
