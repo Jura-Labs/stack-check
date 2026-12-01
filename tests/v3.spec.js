@@ -126,15 +126,16 @@ test("How we work answers add one organisation card and summary lines, and no to
 });
 
 test("the new per-tool questions: access and why for every tool, the supplier three only for critical tools", async ({ page }) => {
+  // 3.5 r3 (F18): "Can the people who need it use it?" (was "Can everyone who needs it use it?").
   await own(page, "nonprofit", [{ lib: "mailchimp", a: OK }, { lib: "xero", a: Object.assign({}, OK, { depend: "Critical" }) }, { lib: "win11", a: OK }]);
   await page.evaluate(() => go(3));
   // 3.1: the people and supplier questions are inside More about this tool.
-  await expect(page.getByRole("group", { name: "Can everyone who needs it use it?" })).toBeHidden();
+  await expect(page.getByRole("group", { name: "Can the people who need it use it?" })).toBeHidden();
   await page.locator("details.moredetail > summary").click();
-  await expect(page.getByRole("group", { name: "Can everyone who needs it use it?" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Can the people who need it use it?" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Why do we have it?" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Do you know who to contact at the supplier?" })).toHaveCount(0);
-  await page.getByRole("group", { name: "Can everyone who needs it use it?" }).getByLabel("Some people cannot").check();
+  await page.getByRole("group", { name: "Can the people who need it use it?" }).getByLabel("Some people cannot").check();
   await page.evaluate(() => { state.cur = 1; render(); });
   await page.locator("details.moredetail > summary").click();
   await expect(page.getByRole("group", { name: "Do you know who to contact at the supplier?" })).toBeVisible();
@@ -142,7 +143,7 @@ test("the new per-tool questions: access and why for every tool, the supplier th
   await page.evaluate(() => { state.cur = 2; render(); });
   await page.locator("details.moredetail > summary").click();
   await expect(page.getByRole("group", { name: "Why do we have it?" })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Can everyone who needs it use it?" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Can the people who need it use it?" })).toHaveCount(0);
   await page.evaluate(() => go(4));
   await expect(page.locator('li[data-card="access"]')).toContainText("Mailchimp.");
   await expect(page.locator('li[data-card="suppliers"]')).toContainText("Xero.");
@@ -197,7 +198,7 @@ test("the trustees' box: the decisions, why we have our tools, and the next chec
   expect(await page.evaluate(() => board())).toContain("  Option 1: No AI for our work for now. No cost.");
   await expect(box).toContainText("There are no agreed rules yet for accounts, AI and new tools.");
   await expect(box).toContainText("Why we have our tools: 1 we chose; 1 came free or discounted.");
-  await expect(box).toContainText("Next check: in six months.");
+  await expect(box).toContainText("Next check: once a year."); // 3.5 r3 (F18): one review interval for the list
 });
 
 test("priorities, approach and How we work are saved, opened and checked; an old v6 file still opens", async ({ page }) => {

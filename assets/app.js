@@ -36,17 +36,17 @@ var CARDS={
  documents:{title:"Documents",anchor:"/documents",replaces:"Microsoft Word, Excel and PowerPoint, or Google Docs.",reduce:"Save finished documents as PDF or in open formats (ODF) as well as .docx, and keep templates somewhere you control.",
   options:["LibreOffice: a free desktop office suite, open source, from a German foundation.","For editing together online: the office editor that comes with a hosted Nextcloud. Collabora Online is the established option."],optLib:["libreoffice","ionos-nextcloud-workspace"],centre:"libreoffice",
   effort:"Medium. The software is easy. The friction comes from funders and partners who send complex Word files.",approach:"Do not ban Microsoft Office. Keep it on one or two machines for the documents that need it. Use LibreOffice for what you create yourself, and send documents out as PDF where you can.",stay:"You rely on Excel macros, Access databases, or complex tracked changes with partners every week."},
- files:{title:"Files and working together",anchor:"/files",replaces:"SharePoint, OneDrive, Google Drive or Dropbox.",reduce:"Keep a regular copy of important folders outside your main service, clear out duplicates, and make sure two people can manage sharing.",
+ files:{title:"Files and working together",anchor:"/files",replaces:"SharePoint, OneDrive, Google Drive or Dropbox.",reduce:"Keep a regular copy of important folders outside your main tool, clear out duplicates, and make sure two people can manage sharing.",
   options:["IONOS Nextcloud Workspace: files, online office, email, chat and video in one. German data centres.","Hetzner Storage Share: files only, 1 TB, no user limit. Germany.","TAB.DIGITAL Business Cloud: Nextcloud with online office, up to 100 users. Germany."],optLib:["ionos-nextcloud-workspace","hetzner-storage-share",""],
   effort:"Medium.",approach:"Do not copy everything across. Clear out duplicates and dead folders first. Move one team's shared folder, not the whole organisation.",stay:"Your files are tied into Teams channels and SharePoint workflows that people use every day, and nobody has time to own a change."},
- analytics:{title:"Website analytics",anchor:"/analytics",replaces:"Google Analytics.",reduce:"Collect only what you use. Ask: how did this data help us last month?",
+ analytics:{title:"Website analytics",anchor:"/analytics",replaces:"Google Analytics.",reduce:"Collect only what you use. Ask: how did these figures help us last month?",
   options:["Plausible: hosted in the EU by an Estonian company. Open source. No cookies.","Umami: open source. You can host it yourself. Umami's own cloud service offers EU hosting from a US company."],optLib:["plausible-analytics","umami-cloud"],
   effort:"Low.",approach:"Run it alongside Google Analytics for a month before you remove anything.",stay:"You use Google Ad Grants. Check its conversion-tracking requirements before you change anything."},
  passwords:{title:"Passwords",anchor:"/passwords",replaces:"Passwords in spreadsheets, notebooks or browsers.",reduce:"This is mainly a safety fix. Any shared password manager with two-step sign-in and two admins is better than a spreadsheet. Do not switch between good password managers just to change supplier.",
   options:["Bitwarden Teams: open source. A US company, but you can choose EU hosting when you sign up.","Proton Pass: open-source apps from a Swiss company. Nonprofit discounts on request.","KeePassXC: free and open source, stored in a file on your own device. Best for one person, not a team."],optLib:["bitwarden","proton-pass","keepassxc"],
   effort:"Low.",approach:"Create the organisation account, switch on two-step sign-in for everyone, import passwords from browsers, then turn off password saving in the browser. Name a second admin.",stay:"You already use a password manager with two-step sign-in and a second admin."},
  meetings:{title:"Meetings",anchor:"/meetings",replaces:"Zoom, Microsoft Teams or Google Meet.",reduce:"This is one of the hardest things to move, because the people you meet choose the platform too. Keep your tool, switch on two-step sign-in, and think twice before recording sensitive meetings in the cloud.",
-  options:["The video tool in your file or email bundle: Nextcloud Talk with IONOS Nextcloud Workspace, or Proton Meet with Proton Workspace.","Jitsi: open source. The free public service now needs a Google, GitHub or Facebook login to start a room. Running your own server needs someone technical."],optLib:["",  "jitsi-meet"],
+  options:["The video tool in your file or email bundle: Nextcloud Talk with IONOS Nextcloud Workspace, or Proton Meet with Proton Workspace.","Jitsi: open source. The free public version now needs a Google, GitHub or Facebook login to start a room. Running your own server needs someone technical."],optLib:["",  "jitsi-meet"],
   effort:"Low for internal meetings.",approach:"Move internal meetings first. Keep Zoom or Teams for large external calls and webinars.",stay:"You run webinars or large events, or your funders and partners only use Teams."},
  windows10:{title:"Laptops still on Windows 10",anchor:"/windows-10",replaces:"",reduce:"Windows 10 stopped getting free security updates on 14 October 2025. Paid extended updates cost US$61 per device for the first year, then double each year.",reduceUK:" Unsupported software also fails Cyber Essentials.",
   options:["Upgrade to Windows 11 if the laptop meets Microsoft's requirements. The PC Health Check app will tell you.","Install Linux Mint: free, open source, supported until 2029, and runs well on older laptops.","Replace the device, refurbished where possible."],
@@ -72,7 +72,7 @@ function cardHtml(c,tools){
   // An option that recommends one of the tools the card is for is left out.
   var mine=tools.map(function(t){return t.lib;}),opts=c.options.filter(function(o,i){return !(c.optLib&&c.optLib[i]&&mine.indexOf(c.optLib[i])>=0);});
   return '<div class="card"><h3>'+esc(c.title)+'</h3><p class="small muted">For: '+esc(tools.map(function(t){return t.name;}).join(", "))+(c.replaces?'. Usually replaces '+esc(c.replaces):"")+'</p><dl>'+
-    '<dt>Reduce dependency without moving</dt><dd>'+esc(reduceText(c))+'</dd>'+
+    '<dt>Rely on it less without moving</dt><dd>'+esc(reduceText(c))+'</dd>'+
     '<dt>Options if you move</dt><dd><ul>'+opts.map(function(o){return '<li>'+esc(o)+'</li>';}).join("")+'</ul></dd>'+
     '<dt>Effort</dt><dd>'+esc(c.effort)+'</dd><dt>How to approach it</dt><dd>'+esc(c.approach)+'</dd><dt>When to stay put</dt><dd>'+esc(c.stay)+'</dd></dl>'+
     '<p class="small"><a href="'+GUIDE+c.anchor+'" target="_blank" rel="noopener noreferrer" data-umami-event="guide-visit" data-umami-event-place="card">The full card in the guide<span class="vh"> (opens in a new tab)</span></a></p></div>';
@@ -107,7 +107,7 @@ function fromResearch(t,f){var v=libValue(t,f);return !!v&&t[f]===v;}
 function prefilledAny(t){return ["where","based","exp","open"].some(function(f){return fromResearch(t,f);});}
 // Decide says which reasons rest on an answer the person may not have seen: one pre-filled from our
 // research, or one left blank under "More detail" (28 Oct 2026). w.from maps a reason to its field.
-var DETAIL_NAME={where:"where the data is kept",based:"where the supplier is based",exp:"full export",terms:"data protection terms"};
+var DETAIL_NAME={where:"where the information is kept",based:"where the supplier is based",exp:"downloading everything",terms:"a written agreement about people's information"};
 // Our research found nothing for this field (the supplier does not say), so a blank is not "not answered".
 function libUnknown(t,f){var l=t.lib&&BYID[t.lib];if(!l)return false;return f==="where"?(!l.w||l.w===DK):f==="exp"?(!l.x||l.x===DK):f==="based"?!l.b:false;}
 // One short line per item on Decide; the explanation is said once, above the list (review of 28 Oct).
@@ -122,7 +122,7 @@ function detailNote(t,reasons){
 // "More detail" on step 2, per tool: open when the person opened it, or came from Decide to check it.
 var MORE_OPEN={};
 function kindQ(t){
-  var qq=q("kind",t,"What kind of tool is it?","App on our computers: software with no online account, such as GIMP or KeePassXC. Account on a platform: a page or account on a service such as Facebook, LinkedIn, X or Bluesky.");
+  var qq=q("kind",t,"What kind of tool is it?","App on our computers: software with no online account, such as GIMP or KeePassXC. Account on a platform: a page or account on a site such as Facebook, LinkedIn, X or Bluesky.");
   if(!t.lib||!t.kind)return qq;
   return '<details class="kindfold" id="kindFold-'+esc(t.key)+'"'+(KIND_OPEN[t.key]?" open":"")+'><summary>What kind of tool it is: <b>'+esc(t.kind)+'</b> <span class="muted">(change)</span></summary>'+qq+'</details>';
 }
@@ -630,7 +630,9 @@ var JOBS=[["How do you send email and keep shared files?",["Email, documents and
   ["How do you keep passwords, plan tasks and make graphics?",["Security and task management","Design"]],
   ["What laptops and phones do people use for work?",["Laptops and phones"]]];
 function farTool(t){var near=regionRank(state.loc,state.home);return (t.region==="DK"&&near.indexOf("DK")<0)||(t.region==="UK"&&state.loc!=="UK");}
-function jobQ(i){return JOBS[i][0].replace("SUPPORTERS",SOLE()?"clients":state.org==="cci"?"audiences":"supporters");}
+// 3.5 r3 (F11): a sole trader is asked about their own work, not a team's or staff's.
+var JOBS_SOLE={1:"How do you talk to and meet people?",4:"How do you do the accounts and invoices?",7:"Do you use AI tools for work?",9:"What laptops and phones do you use for work?"};
+function jobQ(i){return (SOLE()&&JOBS_SOLE[i]||JOBS[i][0]).replace("SUPPORTERS",SOLE()?"clients":state.org==="cci"?"audiences":"supporters");}
 function renderPick(){
   var J=JOBS.length;state.job=Math.max(0,Math.min(J-1,state.job||0));var findQ=(state.findQ||"").trim();
   view.querySelectorAll("details[data-fold1]").forEach(function(d){FOLD1[d.dataset.fold1]=d.open;});
@@ -755,6 +757,9 @@ var GRID_COLS=[["account","Whose name is the account in?",[["Organisation","Ours
   ["value","Worth it",[["Green","Yes"],["Amber","Partly"],["Red","No"]]],
   ["fits","Happy to say you use it",[["Yes","Yes"],["Needs discussion","Talk about it"],["No","No"]]]];
 function gridCell(t,f,opts){
+  // 3.5 r3 (F11): a sole trader's answers in their own words (the stored values are the same).
+  if(SOLE()&&f==="account")opts=[["Organisation","My business's"],["Personal","My own"]];
+  if(SOLE()&&f==="fits")opts=[["Yes","Yes"],["Needs discussion","Think about it"],["No","No"]];
   if(f==="account"&&app(t))return '<td class="muted small">Not asked</td>';
   if(f==="signin"&&dev(t))return '<td>'+segGroup(t,"enc",[["Yes","Locked"],["Some of them","Some"],["No","Not locked"],[DK,"?"]],"locked if lost")+'<div class="seg2">'+segGroup(t,"upd",[["Yes","Updated"],["No","Not updated"],[DK,"?"]],"still gets security updates")+'</div></td>';
   var name=f+"-"+t.key;
@@ -828,33 +833,33 @@ function renderAsk(){
   // each question is asked (concept A, plain-English audit). Stored values are unchanged, so the rules are too.
   var org=sole?"my business's":"the organisation's",people=sole?"clients":state.org==="cci"?"audiences, artists, staff and volunteers":"supporters, staff and volunteers";
   h+='<p id="askStatus" class="vh" role="status" aria-live="polite"></p><div class="bigqs">'+
-    (t.lib?"":qBig("kind",t,"What kind of tool is it?",[["Software","Online software",""],["AI tool","An AI tool",""],["Devices","Laptops or phones",""],["App on our computers","A program on our computers","No online account, such as GIMP or KeePassXC"],["Account on a platform","A social media or public page","Such as Facebook, LinkedIn or Bluesky"],["Other","Something else",""]],""))+
+    (t.lib?"":qBig("kind",t,"What kind of tool is it?",[["Software","Online software",""],["AI tool","An AI tool",""],["Devices","Laptops or phones",""],["App on our computers",sole?"A program on my computers":"A program on our computers","No online account, such as GIMP or KeePassXC"],["Account on a platform","A social media or public page","Such as Facebook, LinkedIn or Bluesky"],["Other","Something else",""]],""))+
     txt("owner",t,"Who is responsible for it?",sole?"Usually you. Write \"Me\" if so.":"A role, such as Treasurer. Leave it blank if nobody is: naming someone is the first fix.",sole?"Me":"For example: Treasurer")+
     (loc?"":d?qBig("account",t,sole?"Are they your business's devices, or your own?":"Who owns the devices?",[["Organisation",sole?"My business's":"The organisation's",""],["Personal",sole?"My own":"Staff's own","Used for work, but owned by the person"]],"Rules for work on personal devices matter if someone leaves."):
-      qBig("account",t,"Whose name is the account in?",[["Organisation",sole?"My business's":"The organisation's",""],["Personal",sole?"My own personal account":"One person's","Their own account, used for work"]],"If it is in one person's name and they leave, you can lose everything in it."))+
+      qBig("account",t,"Whose name is the account in?",[["Organisation",sole?"My business's":"The organisation's",""],["Personal",sole?"My own personal account":"One person's",sole?"":"Their own account, used for work"]],sole?"A personal account mixes work with private things, and nobody else can take it over.":"If it is in one person's name and they leave, you can lose everything in it."))+
     (d?qBig("admins",t,sole?"If you were ill for a month, could someone you trust get into them?":"If someone leaves, can another person get into their laptop or phone?",[["Two or more","Yes",""],["One person","No",""],[DK,"Not sure",""]],""):
       loc?qBig("admins",t,"If the person who uses it left, could someone else open the files?",[["Two or more","Yes",""],["One person","No",""],[DK,"Not sure",""]],""):
       qBig("admins",t,sole?"If you were ill for a month, could someone you trust get into it?":"How many people can change its settings and add or remove people?",sole?[["Two or more","Yes, someone else can",""],["One person","Only me",""],[DK,"Not sure",""]]:[["Two or more","Two or more",""],["One person","Only one",""],[DK,"Not sure",""]],sole?"":"If the only person with full access is ill or leaves, nobody can reset passwords, pay the bill or get your information out."))+
-    qBig("depend",t,"How much do you rely on it?",[["Critical","We could not work for a week without it",""],["Important","It would hurt to lose it",""],["Minor","We could manage without it",""]],"")+
+    qBig("depend",t,"How much do you rely on it?",[["Critical",sole?"I could not work for a week without it":"We could not work for a week without it",""],["Important","It would hurt to lose it",""],["Minor",sole?"I could manage without it":"We could manage without it",""]],"")+
     qBig("data",t,"What do you keep in it?",[["None","Nothing about people",""],["Internal",sole?"My own work documents":"Our own documents","No names or contact details"],["Personal","People's details","Names, emails or addresses of "+people],["Sensitive","Sensitive details","Health, safeguarding, money troubles, anything about children"]],"")+
     (d?qBig("enc",t,"If one is lost or stolen, is the information on it locked?",[["Yes","Yes, all of them",""],["Some of them","Only some",""],["No","No",""],[DK,"Not sure","Look for BitLocker (Windows) or FileVault (Mac) in Settings"]],"A locked (encrypted) laptop cannot be read by whoever finds it.")+
        qBig("upd",t,"Do they still get security updates?",[["Yes","Yes",""],["No","No","Windows 10 stopped getting free updates in October 2025"],[DK,"Not sure",""]],"")
-      :qBig("signin",t,"Does everyone sign in with a second step, such as a code from their phone?",[["Yes","Yes, everyone","A code from a phone app or a text, as well as the password"],["No","No, just a password",""],["Not offered","This tool does not have it",""],[DK,"Not sure","We will tell you how to check"]],"Called two-step sign-in (MFA). Without it, one stolen password is enough to get in.")+
+      :qBig("signin",t,sole?"Do you sign in with a second step, such as a code from your phone?":"Does everyone sign in with a second step, such as a code from their phone?",[["Yes",sole?"Yes":"Yes, everyone","A code from a phone app or a text, as well as the password"],["No","No, just a password",""],["Not offered","This tool does not have it",""],[DK,"Not sure","What to do says how to check"]],"Called two-step sign-in (MFA). Without it, one stolen password is enough to get in.")+
        (loc||t.signin!=="Yes"?"":qBig("recovery",t,sole?"If you lost your phone, could you or someone you trust still get in?":"If that person left or lost their phone, could someone else still get in?",[["Yes","Yes","A second person with access, or backup sign-in codes kept where someone can find them"],["No","No",""],[DK,"Not sure",""]],"")))+
-    qBig("copy",t,"Do you keep your own copy, and have you tried getting it back?",[["Yes","Yes, and we have tried it",""],["No","No",""],[DK,"Not sure",""]],records?"For example statements"+(state.loc==="UK"?", Gift Aid schedules or payslips":" or payslips")+" downloaded and kept somewhere else.":loc?"Files copied to a backup drive or shared folder, and opened from there once.":"\"The supplier backs it up\" only counts if you know how to get it back.")+
+    qBig("copy",t,"Do you keep your own copy, and have you tried getting it back?",[["Yes",sole?"Yes, and I have tried it":"Yes, and we have tried it",""],["No","No",""],[DK,"Not sure",""]],records?"For example statements"+(state.loc==="UK"?", Gift Aid schedules or payslips":" or payslips")+" downloaded and kept somewhere else.":loc?"Files copied to a backup drive or shared folder, and opened from there once.":"\"The supplier backs it up\" only counts if you know how to get it back.")+
     (custom?qBig("exp",t,"Can you download a copy of everything in it?",[["Yes","Yes",""],["Partial","Some of it",""],["No","No",""],[DK,"Not sure","A blank answer counts as no"]],"")+
       qBig("where",t,"Where is the information kept?",[[EU,"In the UK, EU or EEA","The EEA adds Norway, Iceland and Liechtenstein"],[ELSE,"Somewhere else",""],[DK,"Not sure","Check the supplier's privacy page"]],"")+
       // 3.5 r3 (F15): for a tool typed in, where the supplier is and the two countries sit here, not in a closed fold.
       '<div class="qgrid">'+supplierPlace(t)+'</div>':"")+
-    qBig("value",t,SOLE()?"Is it worth the money and your time?":"Is it worth the money and staff time?",[["Green","Yes","Used, and worth it"],["Amber","Partly","Another tool does the same, or the price keeps rising"],["Red","No","Hardly used, or we cannot afford it"]],"")+
-    qBig("fits",t,"Would you be happy to say in public that you use it?",[["Yes","Yes",""],["Needs discussion","We need to talk about it",""],["No","No",""]],NP()?"This is the "+(sole?"":"charity's ")+"values check: how the supplier uses your information for AI, its record on people and the planet.":"")+
+    qBig("value",t,SOLE()?"Is it worth the money and your time?":"Is it worth the money and staff time?",[["Green","Yes","Used, and worth it"],["Amber","Partly","Another tool does the same, or the price keeps rising"],["Red","No",sole?"Hardly used, or I cannot afford it":"Hardly used, or we cannot afford it"]],"")+
+    qBig("fits",t,"Would you be happy to say in public that you use it?",[["Yes","Yes",""],["Needs discussion",sole?"I need to think about it":"We need to talk about it",""],["No","No",""]],NP()?"This is the "+(sole?"":"charity's ")+"values check: how the supplier uses your information for AI, its record on people and the planet.":"")+
     '</div>';
   // Only where people's information is held, and not for devices (journey review: it told laptop owners to sign a contract).
   if(personal(t)&&!d&&!loc)h+='<div class="pause" role="note"><b>It holds people\'s details.</b><span>You need a written agreement with the supplier about people\'s information, and you may need a written risk check (a DPIA).</span></div>';
   // More about this tool: optional, and closed unless opened on this tool before.
   var crit=t.depend==="Critical"&&!d&&!loc;
   h+='<details class="facts moredetail" data-key="'+esc(k)+'"'+(MORE_OPEN[k]?" open":"")+'><summary>More questions (optional)</summary><div class="s11 stack">'+factsPanel(t)+
-    '<div class="qgrid">'+txt("job",t,"What we use it for","Writing it down makes duplicates obvious.","For example: shared files")+(t.lib?kindQ(t):"")+
+    '<div class="qgrid">'+txt("job",t,sole?"What I use it for":"What we use it for","Writing it down makes duplicates obvious.","For example: shared files")+(t.lib?kindQ(t):"")+
     txt("users",t,"How many people use it","","0","number")+
     txt("cost",t,"What it costs a year ("+SYM()+")","","0","number")+
     txt("hours",t,"Hours a month spent running it or working around it","","0","number")+
@@ -862,31 +867,31 @@ function renderAsk(){
     '<div class="field"><label for="renewalDate-'+esc(t.key)+'">Next renewal date</label><input type="date" id="renewalDate-'+esc(t.key)+'" value="'+esc(t.renewalDate)+'"><span class="small muted">Used for the "Coming up" list in the detail.</span></div></div>';
   if(loc)h+='<div class="sect"><h3>Control</h3><div class="qgrid">'+q("open",t,"Could another supplier run the same software for you? (open source)","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+'</div></div>';
   else if(!d){
-    h+='<div class="sect"><h3>Where the data is'+(prefilledAny(t)?' <span class="s12 muted">(some answers filled in from the supplier\'s pages: check them)</span>':"")+'</h3>'+OUTSIDE_NOTE()+'<div class="qgrid">'+
-      (custom?"":q("where",t,"Where is the data kept?",(plat?"Most platforms do not say. If you cannot find it, answer Not sure. ":"")+"The EEA is the EU plus Norway, Iceland and Liechtenstein. Switzerland counts as Elsewhere.",["UK, EU or EEA","Elsewhere","Not sure"]))+
+    h+='<div class="sect"><h3>Where the information is'+(prefilledAny(t)?' <span class="s12 muted">(some answers filled in from the supplier\'s pages: check them)</span>':"")+'</h3>'+OUTSIDE_NOTE()+'<div class="qgrid">'+
+      (custom?"":q("where",t,"Where is the information kept?",(plat?"Most platforms do not say. If you cannot find it, answer Not sure. ":"")+"The EEA is the EU plus Norway, Iceland and Liechtenstein. Switzerland counts as Elsewhere.",["UK, EU or EEA","Elsewhere","Not sure"]))+
       (custom?"":supplierPlace(t))+
-      q("terms",t,"Do you have a written agreement about people's information?",plat?"Not needed for an account on a platform.":"A contract or data processing agreement that says what the supplier may do with your data.",["Yes","No","Not sure"])+
+      q("terms",t,"Do you have a written agreement about people's information?",plat?"Not needed for an account on a platform.":"A contract or data processing agreement that says what the supplier may do with your information.",["Yes","No","Not sure"])+
       q("open",t,"Could another supplier run the same software for you? (open source)","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+
-      (custom?"":q("exp",t,"Can you get all your data out?","In a standard format, such as a spreadsheet (CSV) or calendar file.",["Yes","Some of it","No","Not sure"]))+
+      (custom?"":q("exp",t,"Can you download all your information?","In a standard format, such as a spreadsheet (CSV) or calendar file.",["Yes","Some of it","No","Not sure"]))+
 
       '</div></div>';
-    if(loc||plat||(t.lib&&NO_EMAIL[t.lib]))h+='<p class="small muted">This organisation does not usually answer individual data questions.</p>';
+    if(loc||plat||(t.lib&&NO_EMAIL[t.lib]))h+='<p class="small muted">This organisation does not usually answer questions from individual customers.</p>';
     else h+='<div class="s13 row small"><button type="button" class="btn" id="askSupplier">Copy an email to ask the supplier</button><span class="muted">It asks about anything you answered Not sure, and how much notice they give of changes.</span><span id="copied" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea>';
   }
   if(t.kind==="AI tool")h+='<div class="sect"><h3>AI</h3><div class="qgrid">'+
-    q("reads",t,"Does it read content from outside, such as email, web pages, shared documents or meetings?","Content from outside can carry hidden instructions to the AI.",["Yes","No","Not sure"])+
+    q("reads",t,"Does it read content from outside, such as email, web pages, shared documents or meetings?","An email or web page can hide text that tells the AI to do something you did not ask for.",["Yes","No","Not sure"])+
     q("act",t,"Can it send, change or delete things without a person approving?","For example sending email, editing files or posting. Answer No if a person approves each action first.",["Yes","No","Not sure"])+
     q("keep",t,"Do you keep your own copy of what you have put into it?","Instructions, documents, saved prompts, memory, transcripts.",["Yes, and set it up in another tool to check","Yes, a copy, not tried elsewhere","No copy","Nothing put in it yet","Not sure"])+
     '</div><div id="aiFlag" aria-live="polite">'+aiFlag(t)+'</div></div>';
   h+='<div class="sect"><h3>People'+(crit?" and the supplier":"")+'</h3><div class="qgrid">'+
-    (d?"":q("access",t,"Can everyone who needs it use it?","Including people using a screen reader, an old phone or another language.",["Yes","Some people cannot","Not sure"]))+
-    q("whyhave",t,sole?"Why do you have it?":"Why do we have it?","")+
+    (d?"":q("access",t,"Can the people who need it use it?","Including people using a screen reader, an old phone or another language.",["Yes","Some people cannot","Not sure"]))+
+    q("whyhave",t,sole?"Why do you have it?":"Why do we have it?","",sole?["I chose it","A client or partner asked for it","It came free or discounted","Everyone else uses it"]:null)+
     (crit?q("supc",t,"Do you know who to contact at the supplier?","")+q("notice",t,"Do they tell you before they change prices, terms or features?","")+q("others",t,"Do you know who else handles your information for them?","Suppliers call these sub-processors."):"")+
     '</div></div>';
   h+='<div class="sect"><h3>'+esc(checkName("mission"))+'</h3><div class="qgrid">'+
-    q("ai",t,"Does the supplier use our data to train AI?","Check its privacy or AI page."+(t.lib&&BYID[t.lib]&&BYID[t.lib].ai?' <b>What we found: '+esc({"yes":"yes, by default","no":"no","depends-on-plan":"it depends on the plan","not-applicable":"not applicable","unclear":"unknown"}[BYID[t.lib].ai]||BYID[t.lib].ai)+'.</b>':""))+
+    q("ai",t,"Does the supplier use "+(sole?"my":"our")+" information to train its AI?","Check its privacy or AI page."+(t.lib&&BYID[t.lib]&&BYID[t.lib].ai?' <b>What we found: '+esc({"yes":"yes, by default","no":"no","depends-on-plan":"it depends on the plan","not-applicable":"not applicable","unclear":"unknown"}[BYID[t.lib].ai]||BYID[t.lib].ai)+'.</b>':""),["No","No, "+(sole?"I":"we")+" switched it off","Yes","Not sure","Not relevant"])+
     q("rights",t,"Are there human rights concerns?",'For example surveillance, discrimination or exploitation of workers. The <a href="https://www.business-humanrights.org" target="_blank" rel="noopener noreferrer">Business and Human Rights Resource Centre<span class="vh"> (opens in a new tab)</span></a> is a good place to look.')+
-    q("env",t,"Are there environmental concerns?","Energy use, AI compute, duplicate tools, and how long your devices last.")+
+    q("env",t,"Are there environmental concerns?","Energy use, the energy AI uses, duplicate tools, and how long your devices last.")+
     txt("approved",t,"Who agreed to keep using it despite the concerns, and when?","",sole?"For example: Me, June 2026":"For example: Chair, June 2026")+
     '</div></div></div></details>';
   h+='</section><div class="navrow"><button type="button" class="btn" id="prevT">'+(i===0?"Back to the list":"Previous tool")+'</button><span class="row">'+(i<n-1?'<button type="button" class="btn ghost" id="toResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="nextT">'+(i===n-1?"See what to do":"Next tool")+'</button></span></div>'+SAVE_ROW;
@@ -957,10 +962,10 @@ function renderResults(){
   function signOnly(t){return sGrouped&&signs.indexOf(t)>=0&&own(t)&&!(t.account==="Personal"&&personal(t))&&!(oneAdmin(t)&&!(grouped&&adminOnly(t)));}
   var signMission=sGrouped?signs.filter(function(t){return signOnly(t)&&pendingMission(t);}):[];
   var pri=[];ORDER.forEach(function(o){by(o[0]).forEach(function(t){if(grouped&&adminOnly(t))return;if(signOnly(t))return;pri.push({t:t,c:o[1],w:ACT(o[2])});});});
-  var signCard=sGrouped?'<li><span class="when now">'+esc(ACT(FIX))+'</span><div class="s15 stack"><h3>'+signs.length+' tools need two-step sign-in</h3><p class="small muted">'+esc(signs.map(function(t){return t.name;}).join(", "))+'.</p><p class="small">They hold personal data, and without two-step sign-in one stolen password is enough to get in. <b>'+esc(signinAdvice(signs))+(SOLE()?"":" Ask each tool's owner to do this.")+'</b></p>'+
+  var signCard=sGrouped?'<li><span class="when now">'+esc(ACT(FIX))+'</span><div class="s15 stack"><h3>'+signs.length+' tools need two-step sign-in</h3><p class="small muted">'+esc(signs.map(function(t){return t.name;}).join(", "))+'.</p><p class="small">They hold people\'s details, and without two-step sign-in one stolen password is enough to get in. <b>'+esc(signinAdvice(signs))+(SOLE()?"":" Ask each tool\'s person responsible to do this.")+'</b></p>'+
     signMission.map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+
     prioLine(["safe","people"])+metaHtml({who:SOLE()?"You":"Whoever looks after your tools day to day, with each tool's owner",when:"Start this week",look:"In four weeks: is it done?"},helpFor(null,"passwords and two-step sign-in"))+'</div></li>':"";
-  var groupCard=grouped?'<li><span class="when '+(SOLE()?"year":"now")+'">'+(SOLE()?"Plan for it":FIX)+'</span><div class="s15 stack"><h3>'+(SOLE()?"You are the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s"):solo.length+" tools can only be managed by one person")+'</h3><p class="small muted">'+esc(solo.map(function(t){return t.name;}).join(", "))+'.</p><p class="small"><b>'+(SOLE()?"For each one, write down the recovery codes and keep them somewhere a person you trust can reach if you cannot. Tell them where.":adminAdvice(solo)+" If that is not possible, write down the recovery codes and keep them with "+(BOARD()==="trustees"?"the chair":BOARD()==="team"?"someone else in your team":"the chair of the board")+".")+'</b></p>'+
+  var groupCard=grouped?'<li><span class="when '+(SOLE()?"year":"now")+'">'+(SOLE()?YEAR:FIX)+'</span><div class="s15 stack"><h3>'+(SOLE()?"You are the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s"):solo.length+" tools can only be managed by one person")+'</h3><p class="small muted">'+esc(solo.map(function(t){return t.name;}).join(", "))+'.</p><p class="small"><b>'+(SOLE()?"For each one, write down the backup sign-in codes and keep them somewhere a person you trust can reach if you cannot. Tell them where.":adminAdvice(solo)+" If that is not possible, write down the backup sign-in codes and keep them with "+(BOARD()==="trustees"?"the chair":BOARD()==="team"?"someone else in your team":"the chair of the board")+".")+'</b></p>'+
     cardMission.filter(function(t){return !signOnly(t);}).map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+
     prioLine(["independence","safe"])+metaHtml(SOLE()?{who:"You",when:"This month",look:"In six months"}:{who:"Whoever looks after your tools day to day, with a second trusted person",when:"Start this week",look:"In four weeks: is it done?"})+'</div></li>':"";
   var anyNote=false;
@@ -999,7 +1004,7 @@ function renderResults(){
   // Who does what
   var byO=ownerTasks(),owners=Object.keys(byO);
   h+='<section class="stack" aria-labelledby="ownH"><div class="s4 stack"><h2 id="ownH">Who does what</h2><p class="muted">Every tool needs one named person. Tools with nobody responsible come first.</p></div>';
-  if(owners.length)h+='<div class="owners">'+owners.map(function(o){return '<div class="s16 panel stack"><h3>'+esc(o)+'</h3><ul class="flags">'+byO[o].map(function(x){return '<li class="'+x.lvl+'">'+(x.lvl==="ok"?'<span aria-hidden="true">·</span>':(x.lvl==="risk"?SHAPE.Red:SHAPE.Amber))+'<span><b>'+esc(x.tool)+':</b> '+esc(x.task)+'</span></li>';}).join("")+'</ul></div>';}).join("")+'</div><div class="row"><button type="button" class="btn" id="copyOwners">Copy each owner\'s list</button></div>';
+  if(owners.length)h+='<div class="owners">'+owners.map(function(o){return '<div class="s16 panel stack"><h3>'+esc(o)+'</h3><ul class="flags">'+byO[o].map(function(x){return '<li class="'+x.lvl+'">'+(x.lvl==="ok"?'<span aria-hidden="true">·</span>':(x.lvl==="risk"?SHAPE.Red:SHAPE.Amber))+'<span><b>'+esc(x.tool)+':</b> '+esc(x.task)+'</span></li>';}).join("")+'</ul></div>';}).join("")+'</div><div class="row"><button type="button" class="btn" id="copyOwners">Copy each person\'s list</button></div>';
   else h+='<p class="small muted">No actions for anyone yet.</p>';
   h+='</section>';
 
@@ -1191,7 +1196,7 @@ function bindSaveRow(){var b=document.getElementById("saveAny");if(b)b.addEventL
 // The combination both pieces of research (20 Nov 2026) name as the danger: one AI tool that holds personal data,
 // reads outside content and can act without a person approving. A note, not a light (Paul, 30 Nov 2026).
 function aiRisk(t){return t.kind==="AI tool"&&personal(t)&&t.reads==="Yes"&&t.act==="Yes";}
-function aiFlag(t){return aiRisk(t)?'<div class="pause" role="note"><b>This combination needs care.</b><span>You said '+esc(t.name)+' holds personal data, reads content from outside and can act without a person approving. Someone could hide instructions in an email, page or document it reads, and it might follow them; no setting fully prevents this. To lower the risk, limit what it can reach (such as email or a shared drive) or what it can do, or have a person approve each action.</span></div>':"";}
+function aiFlag(t){return aiRisk(t)?'<div class="pause" role="note"><b>This combination needs care.</b><span>You said '+esc(t.name)+' holds people\'s details, reads content from outside and can act without a person approving. Someone could hide instructions in an email, page or document it reads, and it might follow them; no setting fully prevents this. To lower the risk, limit what it can reach (such as email or a shared drive) or what it can do, or have a person approve each action.</span></div>':"";}
 // Library entries that belong to the same company (Paul, 30 Nov 2026, item 4). Kept by hand: the library's company
 // fields name contracting entities, which differ by country. Any other library tool is its own supplier; a tool
 // typed in by hand has no supplier we know, so it is not counted.
@@ -1261,9 +1266,9 @@ function board(){
     else L.push(We+" keep "+our+put+tools+(kt===kc?", and "+(kc===1?"have set it up":"have set each up")+" in another tool to check.":kt?", and have set "+kt+" of them up in another tool to check.":", but have not tried "+(kc===1?"it":"them")+" in another tool."));}
   // Names start no line and carry no line break, so a pasted summary cannot turn a name into a spreadsheet formula.
   var risky=ais.filter(aiRisk);
-  if(risky.length)L.push((risky.length===1?"One AI tool, "+oneLine(risky[0].name)+", holds":risky.length+" AI tools ("+risky.map(function(t){return oneLine(t.name);}).join(", ")+") hold")+" personal data, read"+(risky.length===1?"s":"")+" content from outside and can act without a person approving. Limit what "+(risky.length===1?"it":"each")+" can reach or do, or have a person approve each action.");
+  if(risky.length)L.push((risky.length===1?"One AI tool, "+oneLine(risky[0].name)+", holds":risky.length+" AI tools ("+risky.map(function(t){return oneLine(t.name);}).join(", ")+") hold")+" information about people, read"+(risky.length===1?"s":"")+" content from outside and can act without a person approving. Limit what "+(risky.length===1?"it":"each")+" can reach or do, or have a person approve each action.");
   // Not sure whether it can act, with the other two parts true: a line to check, not a warning (audience test, 30 Nov).
-  ais.filter(function(t){return personal(t)&&t.reads==="Yes"&&t.act==="Don't know";}).forEach(function(t){L.push("Check whether "+oneLine(t.name)+" can act without a person approving: it holds personal data and reads content from outside.");});
+  ais.filter(function(t){return personal(t)&&t.reads==="Yes"&&t.act==="Don't know";}).forEach(function(t){L.push("Check whether "+oneLine(t.name)+" can act without a person approving: it holds information about people and reads content from outside.");});
   if(open)L.push(plural(open,"tool")+" "+(open===1?"is":"are")+" not answered yet and not included below.");
   L.push("");
   // 3.5 (Paul, 1 Dec 2026): the same list as the plan on screen, in the same kinds and counts, with done ones marked.

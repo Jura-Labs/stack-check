@@ -38,6 +38,7 @@ const WORD = { G: "Green", A: "Amber", R: "Red", N: "not checked", "-": "not ans
 const LISTED = new Proxy({}, { get: (o, a) => (!a || a === "Keep" ? null : a) });
 const NOBODY = "Nobody yet: name an owner"; // the owners section's heading (ownerTasks), unchanged in 3.2
 // 3.2: a "What to do" line for a tool with nobody responsible says "(Nobody yet)".
+// 3.5 r3 (F18): "backup sign-in codes" (was "recovery codes"); a sole trader's codes card is labelled This year (was Plan for it).
 const NOBODY_LINE = "Nobody yet";
 const ORDER = ["Fix it ourselves, now", "Fix now", "A decision for the trustees", "A decision for the board", "A decision for the team", "A decision for you", "This year"];
 // What the tool shows: a sole trader reads "Fix now" (Paul, 30 Nov 2026); the CSV keeps the register's words.
@@ -534,7 +535,7 @@ S.ukGrouped = {
   ],
   // 3.0 (WEIGHTS): Slack safe+people+independence 7 comes before the admin card (independence+safe 5); KeePassXC 5 after it.
   groupAt: 1,
-  group: { title: "3 tools can only be managed by one person", names: "Xero, HubSpot, Slack.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the recovery codes and keep them with the chair." },
+  group: { title: "3 tools can only be managed by one person", names: "Xero, HubSpot, Slack.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the backup sign-in codes and keep them with the chair." },
   // 3.5: actions per kind, worked out by hand: the admin line (Xero, HubSpot, Slack), Slack's sign-in, KeePassXC.
   plan: [3, 0, 0],
   tiles: { tools: 5, pers: 4, fix: 4, dec: 0, year: 0 }, zones: [2, 2, 0, 1],
@@ -550,7 +551,7 @@ S.soleCodes = {
     { lib: "canva", name: "Canva", a: g({ owner: "", admins: "One person", data: "None", where: ELSE, based: ELSE }), L: "GAGGN", act: "Keep", zone: "out", map: "United States", owner: null },
     { lib: "freeagent", name: "FreeAgent", a: g({ owner: "Me", data: "Personal" }), L: "GGGGN", act: "Keep", zone: "in", map: "Ireland", owner: null },
   ],
-  group: { title: "You are the only person who can get into 2 tools", names: "Xero, Canva.", when: "Plan for it", bold: "For each one, write down the recovery codes and keep them somewhere a person you trust can reach if you cannot. Tell them where." },
+  group: { title: "You are the only person who can get into 2 tools", names: "Xero, Canva.", when: "This year", bold: "For each one, write down the backup sign-in codes and keep them somewhere a person you trust can reach if you cannot. Tell them where." },
   // 3.5: actions per kind, worked out by hand: "Only me" is not a fix: the recovery codes for Xero and Canva are one line under this year.
   plan: [0, 0, 1],
   tiles: { tools: 3, pers: 2, fix: 0, dec: 0, year: 0 }, zones: [1, 2, 0, 0], noOwners: true, costLine: "No costs entered",
@@ -741,7 +742,7 @@ S.canada = {
   ],
   // 3.0 (WEIGHTS): ChatGPT safe+people+purpose+newthings 9 comes before the admin card (5).
   groupAt: 1,
-  group: { title: "2 tools can only be managed by one person", names: "Google Workspace, Zoom.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the recovery codes and keep them with the chair of the board.",
+  group: { title: "2 tools can only be managed by one person", names: "Google Workspace, Zoom.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the backup sign-in codes and keep them with the chair of the board.",
     lines: ["Zoom also has a values concern. It does not fit your mission. After the fix, take it to your board."] },
   // 3.5: actions per kind, worked out by hand: the admin line (Google Workspace, Zoom) and ChatGPT; Zoom and ChatGPT after the fix; the costs card for ChatGPT.
   plan: [2, 2, 1],

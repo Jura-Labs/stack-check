@@ -113,13 +113,13 @@ test("1: Decide marks reasons from our research and from More detail answers not
   await expect(item.locator("p.small.muted").first()).toContainText("Personal information is kept outside the UK, EU or EEA.");
   const note = item.locator("p.srcnote");
   // Fix round 1: one short line per item, the explanation once above the list, and a way to the answer.
-  await expect(note).toHaveText("Filled in from the supplier's pages: where the data is kept. Not answered yet: data protection terms and full export. Check it in step 2 for Mailchimp");
+  await expect(note).toHaveText("Filled in from the supplier's pages: where the information is kept. Not answered yet: a written agreement about people's information and downloading everything. Check it in step 2 for Mailchimp" /* 3.5 r3 (F18): information, not data */);
   await expect(note).not.toContainText("not your own answer");
   await expect(page.locator("#srcIntro")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Check it in step 2 for Mailchimp" })).toBeVisible();
   // Once the person answers, their answer is no longer marked.
   await page.evaluate(() => { state.tools[0].terms = "No"; state.tools[0].exp = "No"; state.tools[0].where = "Elsewhere"; render(); });
-  await expect(note).toHaveText("Filled in from the supplier's pages: where the data is kept. Check it in step 2 for Mailchimp");
+  await expect(note).toHaveText("Filled in from the supplier's pages: where the information is kept. Check it in step 2 for Mailchimp"); // 3.5 r3 (F18)
   // The button goes to that tool's More detail, open and focused.
   await note.getByRole("button").click();
   await expect.poll(() => page.evaluate(() => state.step)).toBe(3); // 3.0: the questions are state.step 3
@@ -141,7 +141,7 @@ test("1: a blank answer is not called 'not answered' when the supplier does not 
   expect(r.note).not.toContain("where the data is kept");
   // A tool added by hand with the same blank answer is told it is not answered.
   await page.evaluate(() => { state.tools[0].lib = null; });
-  expect(await page.evaluate(() => { const t = state.tools[0]; return detailNote(t, why(t).control); })).toContain("Not answered yet: where the data is kept.");
+  expect(await page.evaluate(() => { const t = state.tools[0]; return detailNote(t, why(t).control); })).toContain("Not answered yet: where the information is kept.");
 });
 
 test("1: step 2 says that some answers are pre-filled", async ({ page }) => {
@@ -152,7 +152,7 @@ test("1: step 2 says that some answers are pre-filled", async ({ page }) => {
   await expect(page.locator("details.moredetail")).not.toHaveAttribute("open", "");
   await expect(page.locator("#preNote")).toHaveCount(0);
   await page.locator("details.moredetail > summary").click();
-  await expect(page.locator("details.moredetail h3", { hasText: "Where the data is" })).toContainText("(some answers filled in from the supplier's pages: check them)");
+  await expect(page.locator("details.moredetail h3", { hasText: "Where the information is" })).toContainText( /* 3.5 r3 (F18) */"(some answers filled in from the supplier's pages: check them)");
   await page.click("#nextT");
   await expect(page.locator("details.moredetail")).not.toContainText("filled in from the supplier's pages");
 });

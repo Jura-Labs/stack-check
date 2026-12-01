@@ -103,7 +103,7 @@ function orgCards(done){
   if(sup.length)out.push({id:"suppliers",kind:"year",themes:["independence","safe"],title:"Know where you stand with your critical suppliers",list:sup,
     problem:"For these critical tools you do not know who to contact, whether they warn you before changes, or who else handles your information for them.",
     steps:["Find the supplier's support contact and account manager, and write them next to the tool.","Check the terms for how much notice they give of changes and price rises.","Ask for their list of sub-processors (the other companies that handle your information for them). The supplier email on each tool's questions asks this."],
-    meta:{who:sole?"You":"Each tool's owner",when:"Within the next few months",look:"In six months"}});
+    meta:{who:sole?"You":"Each tool's person responsible",when:"Within the next few months",look:"In six months"}});
   return out;
 }
 function orgCardHtml(c){
@@ -151,7 +151,9 @@ function bindMatters(){
 function basicsLine(done){
   var n=done.filter(function(t){return action(t)!=="Keep";}).length;
   if(!done.length)return "No tools are answered yet.";
-  return n?n+" of "+done.length+" tools need something doing. "+(SOLE()?"Everyone gets the same checks.":"Every organisation gets the same checks."):"Yes. None of the "+done.length+" tools needs action now. Look again in 12 months.";
+  // 3.5 r3 (F8, text review no. 12; F18): counts in words, and the list is looked at again once a year.
+  if(done.length===1)return n?"Your tool needs something doing.":"Yes. Your tool needs no action now. Look at it again once a year.";
+  return n?n+" of "+done.length+" tools need"+(n===1?"s":"")+" something doing."+(SOLE()?"":" Every organisation gets the same checks."):"Yes. None of the "+done.length+" tools needs action now. Look at this list again once a year.";
 }
 function supportLines(entries){
   var hi=highThemes();
@@ -186,6 +188,6 @@ function forBoardHtml(done,fix,dec){
   if(howAns("rule")&&howAns("rule")!=="Yes")L.push(howAns("rule")==="No"?"There are no agreed rules yet for accounts, AI and new tools.":"Some rules for accounts, AI and new tools are not agreed yet.");
   var why=Object.create(null),n=0;done.forEach(function(t){if(OPT.whyhave.indexOf(t.whyhave)>=0){why[t.whyhave]=(why[t.whyhave]||0)+1;n++;}});
   if(n)L.push('<b>Why we have our tools:</b> '+esc(whyLine(why))+'.');
-  L.push('<b>Next check:</b> in six months. Start by noting what has been done since this one.');
+  L.push('<b>Next check:</b> once a year. Start by noting what has been done since this one.'); // 3.5 r3 (F18): one review interval for the list
   return '<div class="panel stack forboard" role="region" aria-labelledby="fbH"><h3 id="fbH">For the '+who+'</h3>'+L.map(function(x){return '<p class="small">'+x+'</p>';}).join("")+'</div>';
 }
