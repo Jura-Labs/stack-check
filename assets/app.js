@@ -194,6 +194,7 @@ function ACT(a){if(a==="Keep")return "Working well";if(a===FIX)return SOLE()?"Fi
 // The heading over those decisions in the summary.
 function DECS(){return SOLE()?"My decisions":BOARD()==="trustees"?"Decisions for the trustees":BOARD()==="team"?"Decisions for the team":"Decisions for the board";}
 // Devices answered "Not sure" (and nothing answered No) are unknown, not failed.
+function deviceStep(t){var s=[];if(t.enc==="No"||t.enc==="Some of them")s.push("Switch on encryption (BitLocker or FileVault) on every device.");if(t.upd==="No")s.push("Upgrade or replace the ones that no longer get security updates.");return s.join(" ")||"Upgrade, encrypt or replace these devices.";}
 function devUnsure(t){return dev(t)&&t.enc!=="No"&&t.enc!=="Some of them"&&t.upd!=="No"&&(t.enc===DK||t.upd===DK);}
 // A red Mission light nobody has approved (register column AD blank) is still a decision to make.
 function pendingMission(t){return mission(t)==="Red"&&!(t.approved&&String(t.approved).trim());}
@@ -210,7 +211,7 @@ function adminAdvice(list){var nd=list.filter(dev).length;
 function nextStep(t,skipAdmin,skipSignin){
   var a=action(t),s=[];
   if(a===FIX){
-    if(safety(t)==="Red"&&!(skipSignin&&!dev(t)))s.push(dev(t)?(devUnsure(t)?"Check encryption (BitLocker or FileVault) and updates on each device.":"Upgrade, encrypt or replace these devices."):t.signin===DK?(SOLE()?"Check whether two-step sign-in (MFA) is on, and switch it on if not.":"Check whether two-step sign-in (MFA) is on for everyone, and switch it on where it is not."):SOLE()?"Switch on two-step sign-in (MFA).":"Switch on two-step sign-in (MFA) for everyone.");
+    if(safety(t)==="Red"&&!(skipSignin&&!dev(t)))s.push(dev(t)?(devUnsure(t)?"Check encryption (BitLocker or FileVault) and updates on each device.":deviceStep(t)):t.signin===DK?(SOLE()?"Check whether two-step sign-in (MFA) is on, and switch it on if not.":"Check whether two-step sign-in (MFA) is on for everyone, and switch it on where it is not."):SOLE()?"Switch on two-step sign-in (MFA).":"Switch on two-step sign-in (MFA) for everyone.");
     if(!own(t))s.push("Name an owner.");
     if(oneAdmin(t)&&!(skipAdmin&&!app(t)))s.push(app(t)?"Make sure someone else can open the files"+(t.lib==="keepassxc"?", and knows where the master password is kept.":"."):dev(t)?"Make sure a second person can get into them if the user leaves.":"Add a second admin.");
     if(t.account==="Personal"&&personal(t)&&!app(t))s.push(dev(t)?"Agree rules for using personal devices for work, or provide work devices.":SOLE()?"Move it to a business account.":"Move the work to an organisation account.");
@@ -410,29 +411,30 @@ function deviceSignin(t){var e=t.enc,u=t.upd;
   return "";}
 // An app on our computers has no account to ask about (register v2.2, kept in v2.3).
 function essentialsDone(t){return answered(t)&&!!t.signin&&!!t.copy&&(dev(t)||((app(t)||!!t.account)&&!!t.admins))&&!!t.depend;}
-function stepCounts(){var n=state.tools.length,a=state.tools.filter(essentialsDone).length;
+function stepCounts(){var n=state.tools.length,a=state.tools.filter(essentialsDone).length,start=state.step===0;
   var s1=document.querySelector("#nav1 .sub"),s2=document.querySelector("#nav2 .sub");
-  // 3.0: step 1 counts the priorities chosen; step 2 the tools chosen and answered.
-  var hp=typeof nPrio==="function"?nPrio("High"):0;
-  if(s1)s1.textContent=hp?hp+" high priorit"+(hp===1?"y":"ies")+" chosen":"Your priorities";
-  if(s2)s2.textContent=n?"Tools: "+n+", "+a+" answered":"Your tools and the questions";}
+  // Not on the start screen: there the state may be the example, not the person's list (journey review).
+  if(s1)s1.textContent=n&&!start?"Tools: "+n+" chosen":"Tick what you use";
+  if(s2)s2.textContent=n&&!start?a+" of "+n+" answered":"For each tool";}
 function renderStart(){
   var own=state.mode!=="example"&&state.tools.length?state:ownSaved(),n=own?own.tools.length:0,a=own?own.tools.filter(essentialsDone).length:0;
   var h='<section class="panel stack" aria-labelledby="startH"><h2 id="startH">'+(own?"Welcome back":"Start here")+'</h2>'+
     (own?'<p><b>'+a+' of '+n+' tool'+(n===1?"":"s")+' answered</b> in this browser.</p><div class="row"><button type="button" class="btn primary" id="carryOn">Carry on where you left off</button></div>':'')+
     '<p>List every tool your organisation uses, see where your data goes, and get a recommendation on what to do. The essentials take about 3 minutes a tool, '+(own?(n-a?"so the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):"and every tool on your list has them answered"):"so 10 tools take about 30 minutes")+'. You can stop and carry on later.</p>'+
-    '<ol class="startsteps"><li><b>What matters to '+(SOLE()?"me":"us")+':</b> choose your priorities.</li><li><b>Look at '+(SOLE()?"my":"our")+' technology:</b> tick what you use, then answer the questions one tool at a time.</li><li><b>What to do next:</b> what to fix, what '+(SOLE()?"you need to":"your "+BOARD()+" must")+' decide, and what to look at this year.</li></ol>'+
+    '<ol class="startsteps"><li><b>Tick your tools.</b></li><li><b>Answer the questions,</b> one tool at a time: about ten quick ones each.</li><li><b>See what to do:</b> what to fix, what '+(SOLE()?"you need to":"your "+BOARD()+" must")+' decide, and what to look at this year.</li></ol>'+
+    (own?"":orgFields())+
     '<div class="row">'+(own?'<button type="button" class="btn" id="startNew" data-umami-event="start-own" data-umami-event-place="start-new-list">Start a new list</button>':'<button type="button" class="btn primary" id="startNew" data-umami-event="start-own" data-umami-event-place="start">Start your own</button>')+
     '<button type="button" class="btn" id="seeExample">See the example</button><input type="file" id="openFile0" class="vh" accept=".json,application/json"><label class="btn" for="openFile0">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div>'+
     '<p class="small muted">Prefer to work offline, or in a spreadsheet? The same check as a register template: '+DOWNLOADS+'.</p></section>';
   view.innerHTML=h;
+  if(!own)bindOrg();
   var co=document.getElementById("carryOn");if(co)co.addEventListener("click",function(){state=own;RESUME=own.step>0?own.step:RESUME;go(RESUME);});
-  document.getElementById("startNew").addEventListener("click",function(){if(own)openClear();else{state=blank();state.mode="own";go(1);}});
+  document.getElementById("startNew").addEventListener("click",function(){if(own)openClear();else{state=blank();state.mode="own";go(2);}});
   document.getElementById("seeExample").addEventListener("click",function(){state=example();go(4);});
   bindOpenFile(document.getElementById("openFile0"),document.getElementById("fileStatus"));
 }
 // Which of the three steps in the bar each screen belongs to.
-var NAVOF={1:1,2:2,3:2,4:3};
+var NAVOF={1:3,2:1,3:2,4:3};
 var HOWV=false;
 function renderHow(){view.innerHTML=howWorksHtml();document.getElementById("hwBack").addEventListener("click",function(){HOWV=false;render();window.scrollTo({top:0});focusHeading();});}
 function showHow(){HOWV=true;render();window.scrollTo({top:0});focusHeading("#hwH");}
@@ -483,7 +485,7 @@ function renderPick(){
   var chosen={};state.tools.forEach(function(t){if(t.lib)chosen[t.lib]=true;});
   var customs=state.tools.filter(function(t){return !t.lib;});
   var euOpts=PLACE_OPTS.filter(function(c){return c!=="GB"&&c!=="US"&&c!=="OTHER";});
-  var h='';
+  var h='<details class="facts" data-fold1="org"'+(FOLD1.org?" open":"")+'><summary>For: '+esc(orgSummary())+' (change)</summary><div class="s11 stack">'+orgFields()+'</div></details>';
   if(!SOLE())h+='<details class="fold" data-fold1="ask"'+(FOLD1.ask?" open":"")+'><summary>Before you start, ask your team</summary><div class="stack askfold"><p class="muted">Ask "What tools are you using for work?", not "What software does the organisation use?" People will always find tools to get their work done. Copy this message and send it round.</p>'+
     '<div class="askbox">'+esc(ASK)+'</div><div class="row"><button type="button" class="btn" id="copyAsk">Copy the message</button><span id="copied" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea></div></details>';
   h+='<section class="panel stack" aria-labelledby="pickH"><div class="s5 stack"><h2 id="pickH" tabindex="-1">List every service</h2><p class="muted">Include the free ones, AI tools, and your laptops. The essentials take about 3 minutes a tool. You can always return and add more detail later.</p></div>'+
@@ -505,15 +507,15 @@ function renderPick(){
   view.innerHTML=h+(state.tools.length?SAVE_ROW:OPEN_ROW);
   bindSaveRow();
   var ca=document.getElementById("copyAsk");if(ca)ca.addEventListener("click",function(){copy(ASK);});
-  bindPick();
+  bindPick();bindOrg();
   document.getElementById("toAsk").addEventListener("click",function(){go(3);});
 }
 // Step 1: who this is for (moved from the list of tools, 3.0), then what matters and how we work.
-function renderMatters(){
-  view.querySelectorAll("details[data-fold1]").forEach(function(d){FOLD1[d.dataset.fold1]=d.open;});
+// Who this is for: organisation type, place and currency. On the start screen and, folded, above the list (3.1).
+function orgFields(){
   var euOpts=PLACE_OPTS.filter(function(c){return c!=="GB"&&c!=="US"&&c!=="OTHER";});
-  var h='<section class="panel stack" aria-labelledby="orgH"><h2 id="orgH">Who is this for?</h2>'+
-    '<fieldset class="q"><legend class="vh">Who is this for?</legend>'+radios("org",ORGS.map(function(o){return o[0];}),state.org,ORGS.map(function(o){return o[1];}))+'</fieldset>'+
+  var h=
+    '<fieldset class="q"><legend>Who is this for?</legend>'+radios("org",ORGS.map(function(o){return o[0];}),state.org,ORGS.map(function(o){return o[1];}))+'</fieldset>'+
     '<fieldset class="q"><legend>Where are you based?</legend>'+radios("loc",LOCS.map(function(o){return o[0];}),state.loc||"UK",LOCS.map(function(o){return o[1];}))+'</fieldset>'+
     (state.loc==="EU"?'<div class="s3 field"><label for="home">Which country? (for the map)</label><select id="home">'+euOpts.map(function(c){return '<option value="'+c+'"'+((state.home||"EU")===c?" selected":"")+'>'+esc(PLACE[c])+'</option>';}).join("")+'</select></div>':"")+
     OUTSIDE_NOTE();
@@ -522,11 +524,10 @@ function renderMatters(){
   // shown to sole traders.
   h+='<details class="facts" data-fold1="ccy"'+(FOLD1.ccy?" open":"")+'><summary id="ccySum">More detail (optional: the currency for costs, now '+esc(ccyLabel())+')</summary><div class="s11 s3 field"><label for="ccy">Currency for costs</label><select id="ccy">'+CCYS.map(function(o){return '<option value="'+o[0]+'"'+((state.ccy||"GBP")===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select><span class="small muted">It follows where you are based. Use one currency for the whole register. The check does not convert between currencies.</span></div></details></section>';
   h+='<p id="orgStatus" class="small" role="status" aria-live="polite"></p>';
-  h+=mattersHtml()+'<div class="navrow"><button type="button" class="btn ghost" id="toHow">How this works</button><button type="button" class="btn primary" id="toPick">Next: look at '+(SOLE()?"my":"our")+' technology</button></div>'+(state.tools.length?SAVE_ROW:OPEN_ROW);
-  view.innerHTML=h;
-  bindSaveRow();bindMatters();
-  document.getElementById("toPick").addEventListener("click",function(){go(2);});
-  document.getElementById("toHow").addEventListener("click",showHow);
+  return h;
+}
+function orgSummary(){var o=ORGS.find(function(x){return x[0]===state.org;}),l=LOCS.find(function(x){return x[0]===state.loc;});return (o?o[1]:"")+", "+(l?l[1]:"");}
+function bindOrg(){
   // A currency the person chose stays when they change the location (28 Oct 2026).
   document.getElementById("ccy").addEventListener("change",function(e){state.ccy=e.target.value;state.ccyMine=true;save();var cs=document.getElementById("ccySum");if(cs)cs.textContent="More detail (optional: the currency for costs, now "+ccyLabel()+")";var pc=document.getElementById("orgStatus")||document.getElementById("pickCount");if(pc)pc.textContent="Currency for costs: "+ccyLabel()+".";});
   // The country is redrawn too: it can change the currency, and the map's office (28 Oct 2026).
@@ -534,6 +535,14 @@ function renderMatters(){
   view.querySelectorAll('input[name="org"]').forEach(function(r){r.addEventListener("change",function(){state.org=r.value;save();render();var e=document.getElementById(r.id);if(e)e.focus();});});
   view.querySelectorAll('input[name="loc"]').forEach(function(r){r.addEventListener("change",function(){relocate(function(){state.loc=r.value;
     state.home=r.value==="UK"?"GB":r.value==="EU"?(state.home&&PLACE[state.home]&&state.home!=="GB"&&state.home!=="US"?state.home:"EU"):r.value;},r.id);});});
+}
+// What matters to us (3.1, Paul 1 Dec 2026): offered after the results, to put the actions in order.
+function renderMatters(){
+  var h=mattersHtml()+'<div class="navrow"><button type="button" class="btn ghost" id="toHow">How this works</button><button type="button" class="btn primary" id="toResultsM">See the actions in this order</button></div>';
+  view.innerHTML=h;
+  bindMatters();
+  document.getElementById("toResultsM").addEventListener("click",function(){go(4);});
+  document.getElementById("toHow").addEventListener("click",showHow);
 }
 function bindPick(){
   var ft=document.getElementById("findTool");
@@ -582,13 +591,12 @@ function renderAsk(){
   var h='<ul class="progress" aria-label="Your tools">'+state.tools.map(function(x,j){
     return '<li><button type="button" class="pdot'+(essentialsDone(x)?" done":"")+'" data-jump="'+j+'"'+(j===i?' aria-current="true"':"")+'>'+pdotLabel(x)+'</button></li>';}).join("")+'</ul>';
   h+='<section class="panel stack" aria-labelledby="askH"><div class="cardhead"><h2 id="askH">'+esc(t.name)+'</h2><span class="muted small">Tool '+(i+1)+' of '+n+'. '+state.tools.filter(essentialsDone).length+' answered, '+(n-state.tools.filter(essentialsDone).length)+' to go.</span></div>';
-  h+=factsPanel(t)+'<p id="askStatus" class="vh" role="status" aria-live="polite"></p>';
-  // The essentials
-  var sole=SOLE(),loc=app(t),plat=platform(t),records=!!(t.lib&&BYID[t.lib]&&BYID[t.lib].group==="Money");
-  h+='<div class="sect"><h3>The essentials</h3><div class="qgrid">'+
-    txt("job",t,"The job it does","Writing down the job makes duplicates obvious.","For example: shared files")+
-    // Plain questions (28 Oct 2026). For a tool from the list the kind is already known, so it is folded.
-    kindQ(t)+
+  // 3.1 (Paul, 1 Dec 2026, "8 + safeguards"): the questions that set the lights are on screen; everything else is
+  // in one fold, More about this tool. Export and data location are asked on screen only for a tool added by hand,
+  // since a blank export counts against it (journey review, 1 Dec 2026).
+  var sole=SOLE(),loc=app(t),plat=platform(t),records=!!(t.lib&&BYID[t.lib]&&BYID[t.lib].group==="Money"),custom=!t.lib&&!d&&!loc;
+  h+='<p id="askStatus" class="vh" role="status" aria-live="polite"></p><div class="qgrid">'+
+    (t.lib?"":kindQ(t))+
     txt("owner",t,"Who owns it?",sole?"Usually you. Write \"Me\" if so.":"Name a role, not a team, such as Treasurer or Office manager. Leave it blank if nobody owns it: naming someone is the first fix.",sole?"Me":"For example: Treasurer")+
     (loc?"":d?q("account",t,"Whose devices are they?",sole?"Are they business devices, or your own personal ones that you also use for work?":"Does the organisation own them, or are they staff's own?",sole?["Business","Personal"]:["The organisation's","Staff's own"]):q("account",t,"Whose account is it?",plat?"Is the page or account owned by the "+(sole?"business":"organisation")+" (for example in a Business Portfolio), not tied to one person's own profile?":sole?"Is it a business account, or a personal one you also use for work?":"Is it an organisation account, or someone's personal account?",sole?["Business","Personal"]:null))+
     q("admins",t,sole?"Can anyone else get in?":d?"Who can get into them if the user leaves?":loc?"Can someone else open the files?":"Who can manage it?",d?(sole?"If you were ill for a month, could someone you trust get into them?":"If someone leaves, can two or more people get into their laptop or phone and the work on it?"):loc?"If the person who uses it left, could someone else open the files"+(t.lib==="keepassxc"?" and the password file (they need the master password)":"")+"? If so, answer "+(sole?"Yes, someone else can":"Two or more")+".":plat?(sole?"If you were ill for a month, could someone you trust get full control of it?":"Can two or more people get full control of the page or account?"):sole?"If you were ill for a month, could someone you trust get into it?":"Can two or more people manage it?",sole?["Yes, someone else can","Only me","Not sure"]:d?["Two or more people","Only one person","Not sure"]:["Two or more","One person","Not sure"])+
@@ -597,73 +605,57 @@ function renderAsk(){
     (d?q("enc",t,"If one is lost or stolen, is the information on it locked?","This is called encryption. On Windows look for BitLocker or Device encryption in Settings; on a Mac, FileVault. Not sure? Ask whoever set them up.",["Yes, all of them","Only some","No","Not sure"])+
        q("upd",t,"Do they still get security updates?","Windows 10 stopped getting free security updates in October 2025. Windows 11, and recent Mac, iPhone and Android versions, still get them.",["Yes","No","Not sure"])
       :q("signin",t,"Two-step sign-in on for everyone?","Two-step sign-in (also called MFA or 2FA) asks for a code from a phone app, a text message or a security key as well as the password. \"Not offered\" means the tool has no two-step sign-in at all.",["Yes","No","Not offered","Not sure"])+
-       // Register v2.3: account recovery (Paul, 30 Nov 2026), straight after sign-in. Not for apps on our computers.
        (loc||t.signin!=="Yes"?"":q("recovery",t,sole?"If you lose your phone or your sign-in code, could you or someone you trust still get in?":"If the person who signs in leaves or loses their phone, could someone else still get into the account?",sole?"For example, recovery codes kept somewhere safe, and someone you trust knows where they are.":"Yes, if a second person can manage it, or recovery codes are kept where someone you trust can find them.",["Yes","No","Not sure"])))+
     q("copy",t,"Do you have a backup of this data?",records?"Do you download and keep your own records (such as statements"+(state.loc==="UK"?", Gift Aid schedules or payslips":" or payslips")+") somewhere else, and have you checked you can open them? If so, answer Yes.":loc?"Are the files copied somewhere else, such as a backup drive or shared folder, and have you checked you can open the copy?":'Do you hold a recent copy of the data separately, and have you tried restoring from it? "The supplier backs it up" only counts if you know how to get it back.',["Yes, tested","No","Not sure"])+
-    '</div>';
-  if(personal(t))h+='<div class="pause" role="note"><b>If it holds personal data, pause.</b><span>Some information can cause real damage or harm if it is lost or leaked. Are we comfortable putting personal information here? You need a written contract with the supplier, and you may need a data protection impact assessment (DPIA).</span></div>';
-  h+='</div>';
-  // AI questions (Paul, 30 Nov 2026): optional, AI tools only, and summary only: the lights are unchanged.
-  if(t.kind==="AI tool")h+='<div class="sect"><h3>AI (optional)</h3><div class="qgrid">'+
-    q("reads",t,"Does it read content from outside, such as email, web pages, shared documents or meetings?","Content from outside can carry hidden instructions to the AI.",["Yes","No","Not sure"])+
-    q("act",t,"Can it send, change or delete things without a person approving?","For example sending email, editing files, posting, sharing a meeting summary, joining a meeting by itself, or changing settings in another tool. Answer No if a person approves each action first, or if it cannot act at all.",["Yes","No","Not sure"])+
-    q("keep",t,"Do you keep your own copy of what you have put into it (instructions, documents, saved prompts, memory, transcripts)?","Keep the copy somewhere you control. Setting it up in another tool shows you could move if you had to.",["Yes, and set it up in another tool to check","Yes, a copy, not tried elsewhere","No copy","Nothing put in it yet","Not sure"])+
-    '</div><div id="aiFlag" aria-live="polite">'+aiFlag(t)+'</div></div>';
-  // More detail
-  // Not opened by itself, for custom tools too (28 Oct 2026): the essentials come first. What is
-  // pre-filled from our research is said here, outside the fold, so it is seen.
-  var hasDetail=!!(t.cost||t.hours||t.renewal||t.users);
-  if(!d&&!loc&&prefilledAny(t))h+='<p class="small muted" id="preNote">Some answers under More detail are pre-filled from what we found about '+esc(t.name)+'. Check them.</p>';
-  h+='<details class="facts moredetail" data-key="'+esc(k)+'"'+((MORE_OPEN[k]!==undefined?MORE_OPEN[k]:hasDetail)?" open":"")+'><summary>More detail (optional: cost, renewal, where the data is, export)</summary><div class="s11 stack">'+
-    '<div class="qgrid">'+
-    txt("users",t,"How many people use it (optional)","","0","number")+
-    txt("cost",t,"Cost per year: licence, fees or charges ("+SYM()+", optional)","Currency is set in step 1.","0","number")+
-    txt("hours",t,"Hours a month spent running it or working around it (optional)","","0","number")+
-    txt("renewal",t,"Renewal or notice (optional)","A decision is cheapest just before renewal.","For example: Annual, April")+
-    '<div class="field"><label for="renewalDate-'+esc(t.key)+'">Next renewal date (optional)</label><input type="date" id="renewalDate-'+esc(t.key)+'" value="'+esc(t.renewalDate)+'"><span class="small muted">Used for the "Coming up" list on the results page.</span></div>'+
-    '</div>';
-  if(loc)h+='<div class="sect"><h3>Control</h3><p class="small muted">An app on your computers has no supplier holding your data, so where it is kept, the supplier and data protection terms are not asked.</p><div class="qgrid">'+
-      q("open",t,"Open source?","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+'</div></div>';
-  else if(!d){
-    h+='<div class="sect"><h3>Control'+(prefilledAny(t)?' <span class="s12 muted">(some answers pre-filled, check them)</span>':"")+'</h3>'+OUTSIDE_NOTE()+'<div class="qgrid">'+
-      q("where",t,"Where is the data kept?",(plat?"Most platforms do not say. If you cannot find it, answer Not sure: for an account on a platform that gives amber, not red. ":"")+"Check the supplier's privacy page or trust centre. If you cannot find it, ask them. The EEA is the EU plus Norway, Iceland and Liechtenstein, where GDPR applies. Switzerland counts as Elsewhere: transfers there are lawful under adequacy decisions, but it is outside the EEA.",["UK, EU or EEA","Elsewhere","Not sure"])+
-      q("based",t,"Where is the supplier based?","Control is not about where a company is based. It is about whether you understand and manage the relationship.",["UK or Europe","Elsewhere"])+
-      q("terms",t,"Data protection terms in place?",plat?"Not needed for an account on a platform. Record it if you have them.":"A contract or data processing agreement that says what the supplier may do with your data.",["Yes","No","Not sure"])+
-      q("open",t,"Open source?","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+
-      placeSelect("loc",t,"Which country is the data in? (for the map)","Only used for the map. The lights use the answer above.")+
-      placeSelect("hq",t,"Supplier's home country (for the map)","Its own law still applies, wherever the data sits.")+
-      '</div></div>';
-    h+='<div class="sect"><h3>Exit</h3><div class="qgrid">'+
-      q("exp",t,"Full export?","Can you get all your data out in a standard format, such as CSV, ODF, iCal or vCard?",["Yes","Some of it","No","Not sure"])+
-      '</div></div>';
-  }
-  h+='</div></details>';
-  if(!d&&(loc||plat||(t.lib&&NO_EMAIL[t.lib])))h+='<p class="small muted">'+(loc?"There is no supplier holding your data, so there is nothing to ask. The note above says what to check.":"This organisation does not usually answer individual data questions. The note above says what you can check yourself.")+'</p>';
-  else if(!d)h+='<div class="s13 row small"><button type="button" class="btn" id="askSupplier">Copy an email to ask the supplier</button><span class="muted">It asks about anything you answered Not sure, and how much notice they give of changes.</span><span id="copied" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea>';
-  // Value
-  h+='<div class="sect"><h3>Value (you judge)</h3>'+q("value",t,"Is it worth the money and staff time?","",["Used, and worth it","Overlaps, or the cost keeps rising","Unused, or unaffordable"])+'</div>';
-  // People and suppliers (3.0, register v2.4 columns AM to AQ): optional and unscored.
-  var crit=t.depend==="Critical"&&!d&&!loc,nps=["access","whyhave"].concat(crit?["supc","notice","others"]:[]).filter(function(f){return t[f];}).length;
-  h+='<details class="facts" id="peopleFold"'+(nps?" open":"")+'><summary id="peopleSum">People'+(crit?" and the supplier":"")+' (optional, '+nps+' of '+(crit?5:2)+' answered)</summary><div class="s14 qgrid">'+
-    (d?"":q("access",t,"Can everyone who needs it use it?","Including people using a screen reader, an old phone or another language: "+(sole?"your clients":state.org==="cci"?"staff, volunteers, audiences and artists":"staff, volunteers, supporters and the people you serve")+".",["Yes","Some people cannot","Not sure"]))+
-    q("whyhave",t,sole?"Why do you have it?":"Why do we have it?","")+
-    (crit?q("supc",t,"Do you know who to contact at the supplier?","A named contact or a support route you have used, written down next to the tool.")+
-      q("notice",t,"Do they tell you before they change prices, terms or features?","Check the terms for a notice period.")+
-      q("others",t,"Do you know who else handles your information for them?","Suppliers call these sub-processors, and publish a list. The supplier email above asks for it."):"")+
-    '</div></details>';
-  // Mission
-  var nm=["ai","rights","env","fits"].filter(function(f){return t[f];}).length;
-  h+='<details class="facts"'+(nm?" open":"")+'><summary id="missionSum">'+ML()+' check (optional, '+nm+' of 4 answered)</summary><div class="s14 qgrid">'+
-    q("ai",t,"Does the supplier use our data to train AI?","Check its privacy or AI page. Ask this of every supplier, not only AI companies."+(t.lib&&BYID[t.lib]&&BYID[t.lib].ai?' <b>Our research: '+esc({"yes":"yes, by default","no":"no","depends-on-plan":"it depends on the plan","not-applicable":"not applicable","unclear":"unknown"}[BYID[t.lib].ai]||BYID[t.lib].ai)+'.</b> See "What we found" above.':""))+
-    q("rights",t,"Are there human rights concerns?",'Could this supplier or technology contribute to harm to people, for example through surveillance, discrimination, exploitation of workers, or targeting vulnerable groups? The <a href="https://www.business-humanrights.org" target="_blank" rel="noopener noreferrer">Business and Human Rights Resource Centre<span class="vh"> (opens in a new tab)</span></a> is a good place to look.')+
-    q("env",t,"Are there environmental concerns?","Consider energy use and data-centre claims, AI compute, duplicate tools doing the same job, and how long your devices last.")+
+    (custom?q("exp",t,"Can you get all your data out?","In a standard format, such as a spreadsheet (CSV) or calendar file. A blank answer counts as no.",["Yes","Some of it","No","Not sure"])+
+      q("where",t,"Where is the data kept?","Check the supplier's privacy page. If you cannot find it, answer Not sure.",["UK, EU or EEA","Elsewhere","Not sure"]):"")+
+    q("value",t,"Is it worth the money and staff time?","",["Used, and worth it","Overlaps, or the cost keeps rising","Unused, or unaffordable"])+
     q("fits",t,NP()?"Does it fit our mission and values?":"Does it fit our values?",PUBHINT())+
+    '</div>';
+  // Only where people's information is held, and not for devices (journey review: it told laptop owners to sign a contract).
+  if(personal(t)&&!d&&!loc)h+='<div class="pause" role="note"><b>It holds personal information.</b><span>You need a written contract with the supplier, and you may need a data protection impact assessment (DPIA).</span></div>';
+  // More about this tool: optional, and closed unless opened on this tool before.
+  var crit=t.depend==="Critical"&&!d&&!loc;
+  h+='<details class="facts moredetail" data-key="'+esc(k)+'"'+(MORE_OPEN[k]?" open":"")+'><summary>More about this tool (optional)</summary><div class="s11 stack">'+factsPanel(t)+
+    '<div class="qgrid">'+txt("job",t,"The job it does","Writing down the job makes duplicates obvious.","For example: shared files")+(t.lib?kindQ(t):"")+
+    txt("users",t,"How many people use it","","0","number")+
+    txt("cost",t,"Cost per year: licence, fees or charges ("+SYM()+")","","0","number")+
+    txt("hours",t,"Hours a month spent running it or working around it","","0","number")+
+    txt("renewal",t,"Renewal or notice","A decision is cheapest just before renewal.","For example: Annual, April")+
+    '<div class="field"><label for="renewalDate-'+esc(t.key)+'">Next renewal date</label><input type="date" id="renewalDate-'+esc(t.key)+'" value="'+esc(t.renewalDate)+'"><span class="small muted">Used for the "Coming up" list in the detail.</span></div></div>';
+  if(loc)h+='<div class="sect"><h3>Control</h3><div class="qgrid">'+q("open",t,"Open source?","It means another provider could run the same software for you.")+'</div></div>';
+  else if(!d){
+    h+='<div class="sect"><h3>Where the data is'+(prefilledAny(t)?' <span class="s12 muted">(some answers filled in from the supplier\'s pages: check them)</span>':"")+'</h3>'+OUTSIDE_NOTE()+'<div class="qgrid">'+
+      (custom?"":q("where",t,"Where is the data kept?",(plat?"Most platforms do not say. If you cannot find it, answer Not sure. ":"")+"The EEA is the EU plus Norway, Iceland and Liechtenstein. Switzerland counts as Elsewhere.",["UK, EU or EEA","Elsewhere","Not sure"]))+
+      q("based",t,"Where is the supplier based?","",["UK or Europe","Elsewhere"])+
+      q("terms",t,"Data protection terms in place?",plat?"Not needed for an account on a platform.":"A contract or data processing agreement that says what the supplier may do with your data.",["Yes","No","Not sure"])+
+      q("open",t,"Open source?","It means another provider could run the same software for you.")+
+      (custom?"":q("exp",t,"Can you get all your data out?","In a standard format, such as a spreadsheet (CSV) or calendar file.",["Yes","Some of it","No","Not sure"]))+
+      placeSelect("loc",t,"Which country is the data in? (for the map)","Only used for the map.")+
+      placeSelect("hq",t,"Supplier's home country (for the map)","")+
+      '</div></div>';
+    if(loc||plat||(t.lib&&NO_EMAIL[t.lib]))h+='<p class="small muted">This organisation does not usually answer individual data questions.</p>';
+    else h+='<div class="s13 row small"><button type="button" class="btn" id="askSupplier">Copy an email to ask the supplier</button><span class="muted">It asks about anything you answered Not sure, and how much notice they give of changes.</span><span id="copied" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea>';
+  }
+  if(t.kind==="AI tool")h+='<div class="sect"><h3>AI</h3><div class="qgrid">'+
+    q("reads",t,"Does it read content from outside, such as email, web pages, shared documents or meetings?","Content from outside can carry hidden instructions to the AI.",["Yes","No","Not sure"])+
+    q("act",t,"Can it send, change or delete things without a person approving?","For example sending email, editing files or posting. Answer No if a person approves each action first.",["Yes","No","Not sure"])+
+    q("keep",t,"Do you keep your own copy of what you have put into it?","Instructions, documents, saved prompts, memory, transcripts.",["Yes, and set it up in another tool to check","Yes, a copy, not tried elsewhere","No copy","Nothing put in it yet","Not sure"])+
+    '</div><div id="aiFlag" aria-live="polite">'+aiFlag(t)+'</div></div>';
+  h+='<div class="sect"><h3>People'+(crit?" and the supplier":"")+'</h3><div class="qgrid">'+
+    (d?"":q("access",t,"Can everyone who needs it use it?","Including people using a screen reader, an old phone or another language.",["Yes","Some people cannot","Not sure"]))+
+    q("whyhave",t,sole?"Why do you have it?":"Why do we have it?","")+
+    (crit?q("supc",t,"Do you know who to contact at the supplier?","")+q("notice",t,"Do they tell you before they change prices, terms or features?","")+q("others",t,"Do you know who else handles your information for them?","Suppliers call these sub-processors."):"")+
+    '</div></div>';
+  h+='<div class="sect"><h3>'+ML()+'</h3><div class="qgrid">'+
+    q("ai",t,"Does the supplier use our data to train AI?","Check its privacy or AI page."+(t.lib&&BYID[t.lib]&&BYID[t.lib].ai?' <b>What we found: '+esc({"yes":"yes, by default","no":"no","depends-on-plan":"it depends on the plan","not-applicable":"not applicable","unclear":"unknown"}[BYID[t.lib].ai]||BYID[t.lib].ai)+'.</b>':""))+
+    q("rights",t,"Are there human rights concerns?",'For example surveillance, discrimination or exploitation of workers. The <a href="https://www.business-humanrights.org" target="_blank" rel="noopener noreferrer">Business and Human Rights Resource Centre<span class="vh"> (opens in a new tab)</span></a> is a good place to look.')+
+    q("env",t,"Are there environmental concerns?","Energy use, AI compute, duplicate tools, and how long your devices last.")+
     txt("approved",t,"Who approved the trade-off?","Write down who accepted it, and when.",sole?"For example: Me, June 2026":"For example: Chair, June 2026")+
-    '</div></details>';
-  h+='<div class="s5 stack"><div class="row small" id="lightsRow">'+lightsRow(t)+'</div><div id="whyBox">'+whyList(t)+'</div></div>';
+    '</div></div></div></details>';
   h+='</section><div class="navrow"><button type="button" class="btn" id="prevT">'+(i===0?"Back to the list":"Previous tool")+'</button><span class="row">'+(i<n-1?'<button type="button" class="btn ghost" id="toResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="nextT">'+(i===n-1?"See what to do":"Next tool")+'</button></span></div>'+SAVE_ROW;
   view.innerHTML=h;
-  var rerender={kind:1,data:1,depend:1};
+  var rerender={kind:1,data:1,depend:1,signin:1};
   Object.keys(OPT).forEach(function(f){view.querySelectorAll('input[name="'+f+'-'+k+'"]').forEach(function(r){r.addEventListener("change",function(){
     t[f]=r.value;leaveExample();
     if(f==="enc"||f==="upd")t.signin=deviceSignin(t);
@@ -681,8 +673,7 @@ function renderAsk(){
   bindSaveRow();
   document.getElementById("nextT").addEventListener("click",function(){if(i===n-1)go(4);else{state.cur++;render();window.scrollTo({top:0});focusHeading("#askH");}});
   function partial(){
-    document.getElementById("lightsRow").innerHTML=lightsRow(t);
-    document.getElementById("whyBox").innerHTML=whyList(t);
+
     // Write the note only when it changes: a live region re-reads a replaced node on every keystroke (a11y audit of PR #47).
     var af=document.getElementById("aiFlag"),fh=aiFlag(t);if(af&&af.innerHTML!==fh)af.innerHTML=fh;
     var ps=document.getElementById("peopleSum");if(ps){var cr=t.depend==="Critical"&&!dev(t)&&!app(t),fs=["access","whyhave"].concat(cr?["supc","notice","others"]:[]);ps.textContent="People"+(cr?" and the supplier":"")+" (optional, "+fs.filter(function(f){return t[f];}).length+" of "+fs.length+" answered)";}
@@ -696,14 +687,14 @@ function renderAsk(){
 var ORDER=[[FIX,"now",FIX],[DECIDE,"dec",DECIDE],[YEAR,"year",YEAR]];
 function renderResults(){
   // A fold's "toggle" event comes after the click, so a redraw straight after it could miss it: read the folds first.
-  view.querySelectorAll("details[data-fold]").forEach(function(d){if(d.dataset.fold==="cards")state.foldCards=d.open;else state.foldCmp=d.open;});
+  view.querySelectorAll("details[data-fold]").forEach(function(d){if(d.dataset.fold==="cards")state.foldCards=d.open;else if(d.dataset.fold==="detail")state.foldDetail=d.open;else state.foldCmp=d.open;});
   var ts=state.tools,done=ts.filter(answered);
   function by(a){return done.filter(function(t){return action(t)===a;});}
   var fix=by(FIX),dec=by(DECIDE),year=by(YEAR),later=fix.filter(pendingMission);
   var pers=done.filter(personal).length,crit=done.filter(function(t){return t.depend==="Critical";}).length;
   var cost=ts.reduce(function(s,t){return s+(Number(t.cost)||0);},0);
-  var h='';
-  if(done.length<ts.length)h+='<div class="banner" role="status"><span>'+(ts.length-done.length)+' of '+ts.length+' tools are not answered yet, so they are not scored.</span><button type="button" class="btn" id="finish">Answer them</button></div>';
+  var h='',banner='';
+  if(done.length<ts.length)banner+='<div class="banner" role="status"><span>'+(ts.length-done.length)+' of '+ts.length+' tools are not answered yet, so they are not scored.</span><button type="button" class="btn" id="finish">Answer them</button></div>';
   h+='<div class="tiles">'+
    '<div class="tile"><span class="eyebrow">Tools</span><span class="num">'+ts.length+'</span><span class="small muted">'+(cost>0?money(cost)+' a year listed':'No costs entered')+'</span></div>'+
    '<div class="tile"><span class="eyebrow">Personal data</span><span class="num">'+pers+'</span><span class="small muted">tools hold this data</span></div>'+
@@ -729,11 +720,21 @@ function renderResults(){
   var entries=[];
   if(groupCard)entries.push({k:SOLE()?2:0,themes:["independence","safe"],html:groupCard});
   if(signCard)entries.push({k:0,themes:["safe","people"],html:signCard});
-  var items=pri.map(function(p){var w=why(p.t),r=[].concat(w.safety.filter(function(){return safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t));}),w.control.filter(function(x){return !(grouped&&!app(p.t)&&x==="Only one person can manage it.");}),w.exit.filter(function(){return exitL(p.t)==="Red";}),w.mission);
+  var items=pri.map(function(p){if(!nextStep(p.t,grouped,sGrouped)&&!(p.t.next&&String(p.t.next).trim())&&p.c!=="dec")return "";var w=why(p.t),r=[].concat(w.safety.filter(function(){return safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t));}),w.control.filter(function(x){return !(grouped&&!app(p.t)&&x==="Only one person can manage it.");}),w.exit.filter(function(){return exitL(p.t)==="Red";}),w.mission);
     return '<li><span class="when '+p.c+'">'+esc(p.w)+'</span><div class="s15 stack"><h3>'+esc(p.t.name)+'</h3>'+(r.length?'<p class="small muted">'+esc(r.join(" "))+'</p>':"")+(function(n){if(!n)return "";anyNote=true;return '<p class="small muted srcnote">'+esc(n)+' <button type="button" class="btn ghost small" data-detail="'+esc(p.t.key)+'">Check it in step 2<span class="vh"> for '+esc(p.t.name)+'</span></button></p>';})(detailNote(p.t,r))+'<p class="small"><b>'+esc(nextStep(p.t,grouped,sGrouped))+(p.c!=="dec"&&pendingMission(p.t)?" "+(SOLE()?"Then decide whether you accept the "+ML()+" concern.":"Then take the "+ML()+" concern to your "+TR()+"."):"")+'</b></p>'+(p.t.next?'<p class="small">Your next step: '+esc(p.t.next)+' '+dueChip(p.t.due)+'</p>':"")+
       prioLine(toolThemes(p.t))+(p.t.kind==="AI tool"&&pendingMission(p.t)?aiChoice():"")+metaHtml(cardMeta(p.c,p.t,p.c==="year"&&nextStep(p.t)==="Check whether you still need it, before it next renews."),p.c==="now"?helpFor(null,safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t))?(dev(p.t)?"devices":"passwords and two-step sign-in"):p.t.account==="Personal"&&personal(p.t)?"accounts":""):"")+'</div></li>';});
-  items.forEach(function(html,i){var p=pri[i];entries.push({k:p.c==="now"?0:p.c==="dec"?1:2,themes:toolThemes(p.t),html:html});});
+  items.forEach(function(html,i){var p=pri[i];if(!html)return;entries.push({k:p.c==="now"?0:p.c==="dec"?1:2,themes:toolThemes(p.t),html:html});});
   var orgs=orgCards(done);orgs.forEach(function(c){entries.push({k:c.kind==="now"?0:2,themes:c.themes,html:orgCardHtml(c),org:1});});
+  // 3.1 (Paul, 1 Dec 2026, "One screen + detail"): the same actions as one line each, with who does it.
+  var lines=[];function names(l){return l.map(function(t){return t.name;}).join(", ");}
+  function addLine(k,themes,text,who){lines.push({k:k,themes:themes,text:text,who:who,i:lines.length});}
+  if(sGrouped)addLine(0,["safe","people"],(signs.some(function(t){return t.signin===DK;})?"Check two-step sign-in (MFA) is on":"Switch on two-step sign-in (MFA)")+(SOLE()?"":" for everyone")+" in "+names(signs)+".",SOLE()?"":"Each tool's owner");
+  if(grouped)addLine(SOLE()?2:0,["independence","safe"],SOLE()?"Write down the recovery codes for "+names(solo)+", and tell someone you trust where they are.":"Make sure a second person can manage "+names(solo)+".",SOLE()?"":"Each tool's owner");
+  pri.forEach(function(p){var k=p.c==="now"?0:p.c==="dec"?1:2,txt=p.c==="dec"?[].concat(why(p.t).mission).join(" ")+" "+(SOLE()?"Decide whether you accept it.":"Take it to your "+TR()+"."):nextStep(p.t,grouped,sGrouped);
+    if(!txt)return;addLine(k,toolThemes(p.t),p.t.name+": "+txt,p.c==="dec"?cardMeta("dec",p.t).who:own(p.t)?ownerName(p.t):(SOLE()?"":"Nobody yet: name an owner"));});
+  fix.filter(pendingMission).forEach(function(t){addLine(1,["purpose","people"],t.name+", once it is fixed: "+[].concat(why(t).mission).join(" ")+" "+(SOLE()?"Decide whether you accept it.":"Take it to your "+TR()+"."),cardMeta("dec",t).who);});
+  orgs.forEach(function(c){addLine(c.kind==="now"?0:2,c.themes,c.title+(c.list?": "+names(c.list):"")+".",c.meta.who);});
+  lines.forEach(function(l){l.w=weightOf(l.themes);});lines.sort(function(a,b){return a.k-b.k||b.w-a.w||a.i-b.i;});
   // Priorities change the order within one kind of action only (Paul, 30 Nov 2026): never the kind, never what is shown.
   entries.forEach(function(e,i){e.i=i;e.w=weightOf(e.themes);});
   entries.sort(function(a,b){return a.k-b.k||b.w-a.w||a.i-b.i;});
@@ -827,6 +828,13 @@ function renderResults(){
 
   h+='</section>';
   h+=whereSection();
+  var needs=done.filter(function(t){return action(t)!=="Keep";}).length,fine0=done.filter(function(t){return action(t)==="Keep";});
+  var top='<section class="stack todo" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p class="lead">'+(!done.length?"Answer the questions for at least one tool to see what to do.":needs?needs+" of your "+done.length+" tool"+(done.length===1?"":"s")+" need"+(needs===1?"s":"")+" something doing.":"All "+done.length+" of your tools are working well. Look again in 12 months.")+'</p>'+
+    [[0,ACT(FIX)],[1,ACT(DECIDE)],[2,YEAR]].map(function(g){var ls=lines.filter(function(l){return l.k===g[0];});if(!ls.length)return "";
+      return '<div class="todogroup"><h3><span class="when '+["now","dec","year"][g[0]]+'">'+esc(g[1])+'</span></h3><ul>'+ls.map(function(l){return '<li>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</li>';}).join("")+'</ul></div>';}).join("")+
+    (fine0.length&&needs?'<p class="small"><b>Working well:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
+    '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="toMatters">Put these in order: what matters to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyAreaTop" class="copyout" readonly aria-label="Copied text" hidden></textarea></section>';
+  h=banner+top+'<details class="fold detail" data-fold="detail"'+(state.foldDetail?" open":"")+'><summary>See the detail: the lights, your register and decisions, owners, the map and downloads</summary><div class="stack detailbody">'+h+'</div></details>';
   h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><button type="button" class="btn ghost" id="toHow2">How this works</button><span class="row"><button type="button" class="btn ghost" id="clearAll">Clear everything</button><button type="button" class="btn" id="printDecide">Print or save as PDF</button></span></div>';
   view.innerHTML=h;
 
@@ -836,7 +844,9 @@ function renderResults(){
   document.getElementById("toData").addEventListener("click",function(){var w=document.getElementById("whereH");if(w){w.setAttribute("tabindex","-1");w.focus({preventScroll:true});w.scrollIntoView({block:"start"});}});
   document.getElementById("toHow2").addEventListener("click",showHow);
   document.getElementById("printDecide").addEventListener("click",function(){window.print();});
-  view.querySelectorAll("details[data-fold]").forEach(function(d){d.addEventListener("toggle",function(){if(d.dataset.fold==="cards")state.foldCards=d.open;else state.foldCmp=d.open;save();});});
+  view.querySelectorAll("details[data-fold]").forEach(function(d){d.addEventListener("toggle",function(){if(d.dataset.fold==="cards")state.foldCards=d.open;else if(d.dataset.fold==="detail")state.foldDetail=d.open;else state.foldCmp=d.open;save();});});
+  document.getElementById("copyBoardTop").addEventListener("click",function(){copy(board(),"Top");});
+  document.getElementById("toMatters").addEventListener("click",function(){go(1);});
   document.getElementById("dlCsv").addEventListener("click",downloadCsv);
   document.getElementById("printIt").addEventListener("click",function(){window.print();});
   document.getElementById("saveFile").addEventListener("click",function(){saveToFile();document.getElementById("fileStatus").textContent="Saved. Look in your downloads folder.";});
@@ -1007,14 +1017,14 @@ function board(){
   L.push("");L.push(me?"Everything else stays as it is. I review the register once a year, and whenever I start using a new tool.":"Everything else stays as it is. We review the register once a year, and whenever someone starts using a new tool.");
   return L.join("\n");
 }
-function copy(text){
-  var area=document.getElementById("copyArea"),msg=document.getElementById("copied");
+function copy(text,where){
+  var area=document.getElementById("copyArea"+(where||"")),msg=document.getElementById("copied"+(where||""));
   area.value=text;
   function fallback(){area.hidden=false;area.focus();area.select();msg.textContent="Select all and copy the text below.";}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){area.hidden=true;msg.textContent="Copied. Paste it where you need it.";},fallback);}
   else fallback();
 }
-var STEP_NAMES=["What matters to us","Look at our technology","What to do next"];
+var STEP_NAMES=["Your tools","The questions","What to do"];
 function stepTitle(){document.title=HOWV?"How this works: Technology Check":state.step?"Step "+NAVOF[state.step]+" of 3, "+STEP_NAMES[NAVOF[state.step]-1]+": Technology Check":"Technology Check by Jura Labs: stay in command of your technology";}
 // On a step change, move focus to the new step's first heading, so keyboard and
 // screen-reader users start at the top of the new content (WCAG 2.4.3).
