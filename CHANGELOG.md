@@ -29,6 +29,15 @@ rules, the five lights and the suggested actions are unchanged.
   laptop advice ignored the answers given; the start screen showed the
   example's counts; the personal data note showed on devices.
 - Lists saved by earlier versions may not open in the same place.
+## 3.0.3 (1 December 2026)
+
+- Security fix (privacy check of 1 December 2026): in 3.0.2 the decision
+  count on What to do showed tool names without escaping them, so a tool
+  name containing page markup, typed in or in an opened file, could change
+  the page or send part of the list to another website. Names are now
+  shown as text there. The copied summary also keeps every tool name,
+  owner and next step on one line, so a name cannot start a line that a
+  spreadsheet reads as a formula. Tests added for both.
 
 ## 3.0.2 (1 December 2026)
 
