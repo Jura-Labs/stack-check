@@ -11,7 +11,8 @@ const KEY = "stackcheck.v5";
 async function ownExample(page) {
   await fresh(page);
   await page.evaluate(() => {
-    state = example(); state.mode = "own"; state.step = 4;
+    // 3.5 r3 (decision 1): the glance is in the fold "See how it fits together", opened here.
+    state = example(); state.mode = "own"; state.step = 4; state.foldFits = true;
     render(); save();
   });
   await page.waitForFunction(() => state.step === 4);
@@ -60,10 +61,9 @@ test("plan: the three columns, a heading count, a box per line, and the progress
   const p = await plan(page);
   expect(p.length).toBe(cols.reduce((a, c) => a + c[3], 0));
   // #planProgress comes after the lead and before the plan, and is a polite status.
-  // 3.5: between the lead and #planProgress is the line "<N> actions across <M> tools. Ticking a box records ...";
-  // the example has 5 tools needing something (4 to fix, 1 this year).
-  expect(await page.evaluate(() => { const pp = document.getElementById("planProgress"), h = pp.previousElementSibling; return [h.previousElementSibling.classList.contains("lead"), h.textContent, pp.nextElementSibling.classList.contains("plan"), pp.getAttribute("role"), pp.getAttribute("aria-live")]; }))
-    .toEqual([true, `${p.length} actions across 5 tools. Ticking a box records that it is done; the checks change when you update the answers.`, true, "status", "polite"]);
+  // 3.5 r3: the lead, then "Start with this" (F4), then the line "<N> actions. Tick each one ..." (text review no. 1).
+  expect(await page.evaluate(() => { const pp = document.getElementById("planProgress"), h = pp.previousElementSibling; return [h.previousElementSibling.id, h.previousElementSibling.previousElementSibling.classList.contains("lead"), h.textContent, pp.nextElementSibling.classList.contains("plan"), pp.getAttribute("role"), pp.getAttribute("aria-live")]; }))
+    .toEqual(["firstStep", true, `${p.length} actions. Tick each one when it is done. A check changes only when you change the answer in step 2.`, true, "status", "polite"]);
   await expect(page.locator("#planProgress")).toHaveText(`0 of ${p.length} actions done.`);
   // Each box is labelled by the line's words; who follows outside the label.
   for (const l of await page.locator("section.todo li.pcard").all()) {
@@ -238,7 +238,9 @@ test("glance: the section sits between What to do and the map: health, what to d
   await ownExample(page);
   await expect(page.locator("#glanceH")).toHaveText("Your technology at a glance");
   const order = await page.evaluate(() => [...document.querySelectorAll("#healthH, #todoH, #glanceH, #whereH, details.detail")].map((e) => e.id || "detail"));
-  expect(order).toEqual(["healthH", "todoH", "glanceH", "whereH", "detail"]);
+  // 3.5 r3 (decision 1): plan first, then how each tool is doing, then the glance and the map (one fold), then the detail.
+  expect(order).toEqual(["todoH", "healthH", "glanceH", "whereH", "detail"]);
+  expect(await page.evaluate(() => !!document.getElementById("glanceH").closest('details[data-fold="fits"]') && !!document.getElementById("whereH").closest('details[data-fold="fits"]'))).toBe(true);
   await expect(page.locator("details.detail section.glance")).toHaveCount(0);
   await expect(page.locator("section.glance")).toHaveAttribute("aria-labelledby", "glanceH");
   // No answered tool: no section.
@@ -466,7 +468,7 @@ test("glance: every tool name is shown as text in both views, never as markup, w
       Object.assign(fromLib(BYID["chatgpt"]), a, { name: N.ai, ai: "No", where: "Don't know" }),
       Object.assign(fromLib(BYID["win11"]), { name: N.device, owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "Yes", upd: "Yes", signin: "Yes", copy: "Yes", value: "Green" }), // 3.5: signin as the form writes it
     ];
-    state.step = 4; render();
+    state.step = 4; state.foldFits = true; render(); // 3.5 r3: the glance is in the fold "See how it fits together"
   }, NAMES);
   for (const tab of ["layers", "holders"]) {
     await page.click("#tab-" + tab);

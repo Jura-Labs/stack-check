@@ -29,7 +29,9 @@ test("priorities never change a light, an action, a tile, or which cards show (e
       // 3.1: the one-screen list: the lead, and each kind's lines (as a set: priorities may reorder them).
       const lead = document.querySelector("section.todo p.lead").textContent;
       // 3.3: the h3 now ends with "(n)" and each li holds a checkbox label; compared only with itself, so no change needed.
-      const groups = [...document.querySelectorAll("section.todo .todogroup")].map((g) => g.querySelector("h3").textContent + ": " + [...g.querySelectorAll("li")].map((l) => l.textContent).sort().join(" | ")).join(" || ");
+      const groups = [...document.querySelectorAll("section.todo .todogroup")].map((g) => g.querySelector("h3").textContent + ": " + [...g.querySelectorAll("li")].map((l) => l.querySelector("label").textContent).sort().join(" | ")).join(" || ");
+      // 3.5 r3 (F9): each line's own words and who (its label); the "Linked to your priority" note under it follows the
+      // priorities by design.
       return { lights, tiles, cards, kinds, lead, groups };
     }
     state.prio = {}; state.pace = "";
@@ -97,8 +99,8 @@ test("What matters to us: up to three high priorities and one lower, safety fixe
   await page.click("#toResultsM");
   await page.waitForFunction(() => state.step === 4);
   await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "step");
-  // 3.2: the results open on How each tool is doing, the first heading, above What to do.
-  await expect(page.locator("#healthH")).toBeFocused();
+  // 3.5 r3 (decision 1): the results open on What to do, the first heading, above How each tool is doing.
+  await expect(page.locator("#todoH")).toBeFocused();
 });
 
 test("How we work answers add one organisation card and summary lines, and no tool's action", async ({ page }) => {

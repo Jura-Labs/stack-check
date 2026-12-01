@@ -54,11 +54,24 @@ async function step(page, n) {
   else await page.click(NAV[m]);
   await page.waitForFunction((m) => state.step === m, m);
   if (n === 4) await openDetail(page);
-  if (n === 4) await page.evaluate(() => document.getElementById("whereH").scrollIntoView());
+  // 3.5 r3 (decision 1): the glance and the map moved from the results page into the fold "See how it fits together";
+  // the results (3) open it, as the screen before 3.5 r3 showed them.
+  if (n === 3) await openFits(page);
+  // 3.5 r3: the map is drawn only when a tool is checked (F2).
+  if (n === 4) await page.evaluate(() => { const w = document.getElementById("whereH"); if (w) w.scrollIntoView(); });
 }
 // 3.1: everything that was on the results page before is inside details.detail (state.foldDetail).
+async function openFits(page) {
+  await page.evaluate(() => { const f = document.querySelector('details[data-fold="fits"]'); if (f && !f.open) { f.open = true; state.foldFits = true; } });
+}
+// 3.5 r3 (decision 1): the glance and the map are in their own fold ("See how it fits together", state.foldFits), and the
+// health table is in a fold that starts closed on a phone; both are opened here too, as a person reading on would.
 async function openDetail(page) {
-  await page.evaluate(() => { const d = document.querySelector("details.detail"); if (d && !d.open) { d.open = true; state.foldDetail = true; } });
+  await page.evaluate(() => {
+    const d = document.querySelector("details.detail"); if (d && !d.open) { d.open = true; state.foldDetail = true; }
+    const f = document.querySelector('details[data-fold="fits"]'); if (f && !f.open) { f.open = true; state.foldFits = true; }
+    const h = document.querySelector('details[data-fold="health"]'); if (h && !h.open) { h.open = true; HEALTH_OPEN = true; }
+  });
 }
 async function matters(page) {
   await page.evaluate(() => go(1));
@@ -154,4 +167,4 @@ async function kindsAgree(page, msg) {
   return { plan, tiles, board: b, pb, total, done };
 }
 
-module.exports = { watchErrors, fresh, step, matters, openDetail, stubAnalytics, toJob, pick, parseBoard, readPlan, readTiles, kindsAgree };
+module.exports = { watchErrors, fresh, step, matters, openDetail, openFits, stubAnalytics, toJob, pick, parseBoard, readPlan, readTiles, kindsAgree };

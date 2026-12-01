@@ -49,7 +49,10 @@ const SAFETY_REASONS = ["a password alone gets in", "needs more than a password 
 const EXIT_REASONS = ["You can only download some of the information.", "You may not be able to get your information out.", "You have no spare copy you have tried"];
 // 3.5 (flow review): the five checks have one set of names everywhere (checkName in assets/app.js): the "So far" row,
 // the register's minis and the health table. A sole trader's second check is "Not just me".
-const LABELS = (sc) => ["Safe to use", sc.org === "sole" ? "Not just me" : "Someone in charge", "Free to leave", "Worth the cost", "Fits our values"];
+// 3.5 r3 (decision 4): a sole trader reads "Fits my values".
+const LABELS = (sc) => ["Safe to use", sc.org === "sole" ? "Not just me" : "Someone in charge", "Free to leave", "Worth the cost", sc.org === "sole" ? "Fits my values" : "Fits our values"];
+// 3.5 r3 (F18): the register table's minis say OK, Check and Problem, as the health table does (the CSV keeps the register's words).
+const MINI = { G: "OK", A: "Check", R: "Problem", N: "not checked", "-": "not answered" };
 const MISSION_REASONS = ["It does not fit your mission.", "A serious human rights concern.", "A serious environmental concern.", "The supplier uses information about people that you keep in it to train its AI."];
 
 // 3.1: device advice follows the answers (deviceStep). Worked out by hand: encryption No or Some of them asks to
@@ -229,8 +232,9 @@ async function run(page, sc) {
   const s3 = await readStep3(page);
   const tile = (i) => s3.tiles[i] || {};
   // 3.5: "People's details"; the three action tiles count actions (the plan's lines, sc.plan), not tools.
-  soft(s3.tiles.map((x) => x.label), "tile labels").toEqual(["Tools", "People's details", SHOW(sc, "Fix it ourselves, now"), sc.decLabel, "This year"]);
-  soft(s3.tiles.map((x) => x.num), "tile numbers").toEqual([sc.tiles.tools, sc.tiles.pers, ...sc.plan]);
+  // 3.5 r3 (F2): the first tile counts the tools that are checked (fully answered), not every tool listed.
+  soft(s3.tiles.map((x) => x.label), "tile labels").toEqual(["Tools checked", "People's details", SHOW(sc, "Fix it ourselves, now"), sc.decLabel, "This year"]);
+  soft(s3.tiles.map((x) => x.num), "tile numbers").toEqual([T.filter((t) => t.act).length, sc.tiles.pers, ...sc.plan]);
   soft(tile(3).sub, "decision tile sub-label").toBe(sc.decSub || (sc.plan[1] === 1 ? "decision" : "decisions"));
   soft([tile(2).sub, tile(4).sub], "3.5: action tiles say actions").toEqual([sc.plan[0] === 1 ? "action" : "actions", sc.plan[2] === 1 ? "action" : "actions"]);
   // Literals: a decision line for each decision, and for each decision waiting on a fix.
@@ -240,7 +244,9 @@ async function run(page, sc) {
   const unanswered = T.filter((t) => !t.act).length;
   // 3.5: a tool counts once its essential questions are answered. As the app words it: "tool is/tools are" follows
   // the number of tools, "it is/they are" the number not answered.
-  soft(s3.banner, "not-answered banner").toBe(unanswered ? `${unanswered} of ${T.length} tool${T.length === 1 ? " is" : "s are"} not fully answered yet, so ${unanswered === 1 ? "it is" : "they are"} not checked.` : null);
+  // 3.5 r3 (F2): the tools not fully answered are named once, in the banner.
+  const notYet = T.filter((t) => !t.act).map((t) => t.name);
+  soft(s3.banner, "not-answered banner").toBe(unanswered ? `Not answered yet: ${notYet.join(", ")}. ${unanswered === 1 ? "It still has questions to answer, so it is not checked yet." : "They still have questions to answer, so they are not checked yet."}` : null);
 
   // 3. "What to do".
   const groupItem = s3.items.find((x) => /can only be managed by one person|You are the only person/.test(x.title));
@@ -290,7 +296,8 @@ async function run(page, sc) {
   const how = s3.cards.find((c) => c.id === "how");
   if (how) soft(how.when, "how card label").toBe(SHOW(sc, "Fix it ourselves, now"));
   soft(single.map((x) => [x.title, x.when]), "What to do: tools, labels and order").toEqual(wantList);
-  soft(s3.intro, "What to do intro").toBe(sc.nothing ? "Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool." : "Everything not listed here can stay as it is. Please review again in 12 months.");
+  // 3.5 r3 (F18): the whole list is looked at again once a year.
+  soft(s3.intro, "What to do intro").toBe(sc.nothing ? "Nothing needs attention. Look at this list again once a year, or when " + (sc.org === "sole" ? "you start" : "someone starts") + " using a new tool." : "Everything not listed here can stay as it is. Look at this list again once a year.");
   for (const t of T) {
     const it = single.find((x) => x.title === t.name);
     if (!it) continue;
@@ -331,8 +338,8 @@ async function run(page, sc) {
   const fineN = answeredT.filter((t) => t.act === "Keep").length;
   soft(td.lead, "3.1: What to do lead").toBe(!answeredT.length ? "Answer the questions for at least one tool to see what to do." : needT.length
     // 3.2: "N of your M tools need attention. K are fine." (K left out when no tool is fine).
-    ? `${needT.length} of your ${answeredT.length} tool${answeredT.length === 1 ? "" : "s"} need${needT.length === 1 ? "s" : ""} attention.${fineN ? ` ${fineN} ${fineN === 1 ? "is" : "are"} fine.` : ""}`
-    : `${answeredT.length === 1 ? "Your one tool is working well." : `All ${answeredT.length} of your tools are working well.`} ${td.groups.some((g) => g.lines.length) ? "There is one thing to plan for." : "Look again in 12 months."}`); // 3.5: one tool
+    ? (answeredT.length === 1 ? "Your tool needs attention." : `${needT.length} of your ${answeredT.length} tools need${needT.length === 1 ? "s" : ""} attention.${fineN ? ` ${fineN} ${fineN === 1 ? "is" : "are"} fine.` : ""}`) // 3.5 r3 (text review no. 2)
+    : `${answeredT.length === 1 ? "Your tool is working well." : `All ${answeredT.length} of your tools are working well.`} ${((n) => n > 1 ? `There are ${n} things to plan for.` : n ? "There is one thing to plan for." : "Look at this list again once a year.")(td.groups.reduce((a, g) => a + g.lines.length, 0))}`); // 3.5: one tool; 3.5 r3: "Your tool", "once a year"
   const fixL = SHOW(sc, "Fix it ourselves, now"), groupKind = (w) => (w === fixL ? 0 : w === sc.decLabel ? 1 : w === "This year" ? 2 : 9);
   soft(td.groups.map((g) => groupKind(g.when)).every((k, i, a) => k < 9 && (!i || k > a[i - 1])), `3.1: groups in order, once each: ${td.groups.map((g) => g.when).join(" / ")}`).toBe(true);
   // 3.3: each group's heading counts its lines.
@@ -398,11 +405,12 @@ async function run(page, sc) {
   if (s3.owners.length) soft(s3.owners.findIndex((o) => o.head === NOBODY), "Nobody yet comes first").toBeLessThanOrEqual(0);
 
   // 6. Register table.
-  soft(s3.reg.map((r) => r.name), "register rows").toEqual(T.map((t) => t.name));
+  // 3.5 r3 (F2): the register table lists the checked tools only; a tool not fully answered is named once, in the banner.
+  soft(s3.reg.map((r) => r.name), "register rows").toEqual(T.filter((t) => t.act).map((t) => t.name));
   for (const t of T) {
     const r = s3.reg.find((x) => x.name === t.name);
     if (!r) continue;
-    soft(r.minis, `register lights for ${t.name}`).toEqual(LABELS(sc).map((l, k) => l + ": " + WORD[t.L[k]])); // 3.5: the checks' names
+    soft(r.minis, `register lights for ${t.name}`).toEqual(LABELS(sc).map((l, k) => l + ": " + MINI[t.L[k]])); // 3.5: the checks' names
     soft(r.act, `register action for ${t.name}`).toBe(t.act ? SHOW(sc, t.act) : "–");
   }
 
@@ -426,19 +434,23 @@ async function run(page, sc) {
   soft([regN("Fix it ourselves, now"), regN(sc.decLabel), regN("This year")], "tools per action (register)").toEqual([sc.board.fix, sc.board.dec, sc.board.year + (sc.board.ren || 0)]);
   if (unanswered) soft(b, "board: unanswered").toContain(`${unanswered} tool${unanswered === 1 ? " is" : "s are"} not answered yet`);
   // 3.2: "... could not work without N. M hold information about people."
-  const pers = (b.match(/ (\d+) hold information about people\./) || [])[1];
+  const pers = (b.match(/ (\d+) holds? information about people\./) || [])[1]; // 3.5 r3 (F8): "1 holds"
   soft(Number(pers), "board personal = tile").toBe(sc.tiles.pers);
 
   // 9. registerRows() and the downloaded CSV: the action column.
   soft(s3.rows[0][1], "registerRows header").toBe("Suggested action");
   soft(s3.rows.slice(1).map((r) => [r[0], r[1], r[2], r[3], r[4], r[5], r[6]]), "registerRows action and lights").toEqual(
     // 3.4: register v2.5 says "No action needed" for Keep.
-    T.map((t) => [t.name, t.act === "Keep" ? "No action needed" : t.act, ...t.L.split("").map((c, k) => (c === "-" ? (k === 3 ? "" : "") : c === "N" ? (k === 4 ? "Not checked" : "") : WORD[c]))]));
+    // 3.5 r3 (F2): a tool not fully answered has no action and no checks in the export either (its L is "-----").
+    T.map((t) => [t.name, t.act === "Keep" ? "No action needed" : t.act || "", ...t.L.split("").map((c, k) => (c === "-" ? (k === 3 ? "" : "") : c === "N" ? (k === 4 ? "Not checked" : "") : WORD[c]))]));
   const csv = await readCsv(page);
-  soft(csv.slice(1).map((r) => [r[0], r[1]]), "CSV action column").toEqual(T.map((t) => [t.name, t.act === "Keep" ? "No action needed" : t.act]));
+  soft(csv.slice(1).map((r) => [r[0], r[1]]), "CSV action column").toEqual(T.map((t) => [t.name, t.act === "Keep" ? "No action needed" : t.act || ""]));
 
   // 7. Where your data lives: the step 3 summary against step 4.
-  const [zi, zo, zu, zd] = sc.zones;
+  // 3.5 r3 (F2): the summary line and the zones count the checked tools only.
+  const zs = { in: 0, out: 0, unk: 0, dev: 0 };
+  T.filter((t) => t.act).forEach((t) => zs[t.zone]++);
+  const [zi, zo, zu, zd] = [zs.in, zs.out, zs.unk, zs.dev];
   soft(s3.summary, "step 3 summary").toBe(`${zi} in the UK, EU or EEA, ${zo} outside, ${zu} not sure, and ${zd} on your devices.`);
   if (sc.dups) for (const dline of sc.dups) soft(s3.dups.join(" | "), "duplicates").toContain(dline);
 
@@ -448,7 +460,7 @@ async function run(page, sc) {
   const zoneKey = ["in", "out", "unk", "dev"];
   for (const t of T) {
     const z = s4.zones.findIndex((zz) => zz.tools.includes(t.name));
-    soft(zoneKey[z], `step 4 zone of ${t.name}`).toBe(t.zone);
+    soft(zoneKey[z], `step 4 zone of ${t.name}`).toBe(t.act ? t.zone : undefined);
     const pins = s4.pins.filter((p) => pinHas(p.title, t.name));
     if (!t.map) { soft(pins.length, `${t.name} is not on the map`).toBe(0); continue; }
     soft(pins.map((p) => p.title.slice(0, p.title.indexOf(": "))), `map pin for ${t.name}`).toEqual([t.map]);
@@ -878,7 +890,7 @@ test("platform with location 'Don't know' or blank is amber; Software with 'Don'
   const reg = s3.reg;
   // Facebook Page: platform, Don't know: amber. Forum: Software, Don't know: red.
   // X: platform, blank: counts like Don't know, amber (change 2). Rota app: Software, blank: neutral, green.
-  soft(reg.map((r) => r.minis[1])).toEqual(["Someone in charge: Amber", "Someone in charge: Red", "Someone in charge: Amber", "Someone in charge: Green"]); // 3.5: the check's name
+  soft(reg.map((r) => r.minis[1])).toEqual(["Someone in charge: Check", "Someone in charge: Problem", "Someone in charge: Check", "Someone in charge: OK"]); // 3.5: the check's name; 3.5 r3: OK, Check, Problem
   soft(reg.map((r) => r.act)).toEqual(["No action needed", "No action needed", "No action needed", "No action needed"]); // 3.2: ACT("Keep") // internal data, not critical, at most one red
   await step(page, 2);
   soft((await readStep2(page, 2)).why, "X with a blank location").toContain("The platform does not say where it keeps information.");
@@ -949,7 +961,7 @@ test("Jotform: pre-filled as Elsewhere, and the summary, Control and map agree",
   soft(s4.pins.map((p) => p.title), "map").toEqual(["United States: Jotform"]);
   soft(s4.pins[0] && s4.pins[0].cls, "outside pin").toContain("m-out");
   soft(s3.summary, "summary agrees with the map").toBe("0 in the UK, EU or EEA, 1 outside, 0 not sure, and 0 on your devices.");
-  soft(s3.reg[0].minis[1], "Control for personal data stored in the US").toBe("Someone in charge: Amber"); // 3.5: the check's name
+  soft(s3.reg[0].minis[1], "Control for personal data stored in the US").toBe("Someone in charge: Check"); // 3.5: the check's name; 3.5 r3: Check
 });
 
 // Fixed (was BUG): Liechtenstein has a name, is offered, and sits on the Austria point.

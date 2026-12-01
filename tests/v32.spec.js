@@ -381,13 +381,13 @@ test("the map is outside the detail fold: health, what to do, the map, then the 
   const d = page.locator("details.detail");
   await expect(d).not.toHaveAttribute("open", "");
   await expect(d.locator("> summary")).toHaveText("See the detail: results for each tool, who does what, and downloads");
-  await expect(page.locator("#whereH")).toHaveText("Where your data lives: the map");
+  await expect(page.locator("#whereH")).toHaveText("Where your information is kept: the map"); // 3.5 r3: information, not data
   await expect(page.locator("#whereH")).toBeVisible();
   await expect(page.locator("#view svg.map").first()).toBeVisible();
   await expect(page.locator("details.detail #whereH, details.detail svg.map")).toHaveCount(0);
-  // 3.3: Your technology at a glance sits between What to do and the map.
+  // 3.3: Your technology at a glance sits before the map. 3.5 r3 (decision 1): What to do comes first.
   const order = await page.evaluate(() => [...document.querySelectorAll("#healthH, #todoH, #glanceH, #whereH, details.detail")].map((e) => e.id || "detail"));
-  expect(order).toEqual(["healthH", "todoH", "glanceH", "whereH", "detail"]);
+  expect(order).toEqual(["todoH", "healthH", "glanceH", "whereH", "detail"]);
   await openDetail(page);
   for (const [sel, text] of [["#regH", "Your list of tools"], ["#ownH", "Who does what"], ["#clearAll", "Delete all my answers"]]) await expect(page.locator(sel)).toHaveText(text);
   await expect(page.locator(".s4 h3", { hasText: "Save your check" })).toBeVisible();
@@ -474,6 +474,9 @@ const SCREENS = {
   report: async (page) => {
     await own(page, "nonprofit", MIX);
     await step(page, 3);
+    // 3.5 r3 (decision 1): at 320px the health cards are in a fold that starts closed; open it, so axe sees the cards
+    // with a Why row open.
+    await page.evaluate(() => { const h = document.querySelector('details[data-fold="health"]'); if (h) h.open = true; });
     await page.locator("table.health [data-hwhy]").first().click();
     await page.locator("details.facts", { has: page.locator("summary", { hasText: "What the five checks mean" }) }).locator("summary").click();
   },

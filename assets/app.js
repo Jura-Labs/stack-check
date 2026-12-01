@@ -145,6 +145,8 @@ function why(t){
     if(t.data==="Sensitive"&&(t.where===ELSE||t.based===ELSE)){w.control.push(sx);w.from[sx]=t.where===ELSE?"where":"based";}
     else if(t.data==="Personal"&&t.where===ELSE){w.control.push(px);w.from[px]="where";}
     // Register v2.3: account recovery.
+    // 3.5 r3 (F16): for a sole trader "Only me" is not a fix, but it is the reason Not just me is Check.
+    if(SOLE()&&t.admins==="One person")w.control.push(dev(t)?"Nobody else could get into them if you were ill.":app(t)?"Only you can open the files. Keep a copy where someone you trust can reach it.":"Only you can get in. Keep backup sign-in codes where someone you trust can find them, and tell them where.");
     if((t.recovery==="No"||t.recovery===DK)&&!dev(t)&&!app(t)&&t.signin==="Yes")w.control.push(t.recovery==="No"?(SOLE()?"If you lost your phone or sign-in code, nobody else could get in. Keep backup sign-in codes somewhere someone you trust can reach.":"If the person with the sign-in code left or lost their phone, nobody else could get in. Keep backup sign-in codes where a second person can reach them."):(SOLE()?"You are not sure whether someone else could get in if you lose your sign-in code. Check, and keep backup sign-in codes somewhere someone you trust can reach.":"You are not sure whether someone else could get in if the sign-in code is lost. Ask the owner to check, and keep backup sign-in codes where a second person can reach them."));
   }
   var e=exitL(t);
@@ -164,7 +166,16 @@ function why(t){
   if((sf==="Amber"||sf==="Red")&&!w.safety.length)w.safety.push("Check how people sign in, and whether it needs a second step.");
   if((cf==="Amber"||cf==="Red")&&!w.control.length)w.control.push(platform(t)?"Check who can manage the account, and that it is in the organisation's name.":"Some of who is in charge is not answered or not in place: see More questions (who has full access, where the information is kept, a written agreement).");
   if((ef==="Amber"||ef==="Red")&&!w.exit.length)w.exit.push(t.exp?"You can only download some of the information, or you have no copy of your own.":"You have not said whether you can download everything: see More questions.");
-  if(mf==="Amber"&&!w.mission.length)w.mission.push(t.fits==="Yes"&&!(t.ai&&t.rights&&t.env)?"Not fully checked: answer the three values questions under More questions (AI training, human rights, environment).":"Some of the values questions raise a concern, or need talking about.");
+  if(mf==="Amber"){
+    if(t.fits==="Needs discussion")w.mission.push(SOLE()?"You said you need to think about whether you are happy to say in public that you use it.":"You said you need to talk about whether you are happy to say in public that you use it.");
+    if(!t.fits)w.mission.push("You have not said whether you are happy to say in public that you use it.");
+    if(t.rights==="Some concerns")w.mission.push("You noted some concern about its human rights record.");
+    if(t.env==="Some concerns")w.mission.push("You noted some concern about its effect on the environment.");
+    if(t.ai==="Yes"&&!personal(t))w.mission.push("The supplier trains its AI on what you keep in it.");
+    // Decision 3 (Paul, 1 Dec 2026): the rule is unchanged; name the questions that would let it be OK.
+    var vm=valuesMissing(t);if(vm.length)w.mission.push("To check it fully, answer the values questions under More questions: "+(vm.length===1?vm[0]:vm.slice(0,-1).join(", ")+" and "+vm[vm.length-1])+".");
+    if(!w.mission.length)w.mission.push("Some of the values questions raise a concern, or need talking about.");
+  }
   return w;
 }
 var CCY_FOR={UK:"GBP",EU:"EUR",CA:"CAD",US:"USD"};
@@ -198,7 +209,10 @@ function TR(){return BOARD()||"records";}
 // The register says "Keep"; the tool says "Working well" (Paul, 30 Nov 2026, register v2.3 plan choice C).
 // A sole trader reads "Fix now" and "A decision for you", so "Your decision" is only the column of four decision words (Paul, 30 Nov 2026).
 var CHECKS=[["safety","Safe to use","A stolen password or laptop is not enough to get in."],["control","Someone in charge","A named person is responsible, the account is the organisation's, a second person can get in, and you know where the information is kept."],["exit","Free to leave","You have your own copy you have tried, and can download everything."],["value","Worth the cost","Used, and worth the money and staff time."],["mission","Fits our values","You would be happy to say in public that you use it."]];
-function checkName(k){return k==="control"&&SOLE()?"Not just me":CHECKS.find(function(c){return c[0]===k;})[1];}
+// Decision 4 (Paul, 1 Dec 2026): a sole trader reads "Not just me" and "Fits my values" on screen and in the summary; the
+// register and its CSV keep the register's words.
+function checkName(k){return k==="control"&&SOLE()?"Not just me":k==="mission"&&SOLE()?"Fits my values":CHECKS.find(function(c){return c[0]===k;})[1];}
+function checkLine(c){if(!SOLE())return c[2];return {control:"Someone you trust could get in if you could not, and you know where the information is kept.",value:"Used, and worth the money and your time."}[c[0]]||c[2];}
 function checkVal(t,k){return k==="safety"?safety(t):k==="control"?control(t):k==="exit"?exitL(t):k==="value"?t.value:mission(t);}
 function pill(v){var c=v==="Green"?"ok":v==="Amber"?"warn":v==="Red"?"bad":"none",w=v==="Green"?"OK":v==="Amber"?"Check":v==="Red"?"Problem":"Not checked";return '<span class="pill '+c+'"><i aria-hidden="true"></i>'+w+'</span>';}
 // Report concept B (Paul, 1 Dec 2026): each tool's five checks at a glance, and what to do, with the reasons one click away.
@@ -269,21 +283,31 @@ function setDone(l,on){state.done=Object.assign({},state.done||{});doneKeys(l).f
 // 3.5 r3 (F6): ticks saved by 3.3 and 3.4 were keyed on the kind and the words. Each is carried to its line's new key
 // once, when the plan is next shown; the old key is then dropped with the other keys no line uses.
 function migrateDone(lines){if(!state.done||state.mode==="example")return;lines.forEach(function(l){if(l.old!=null&&state.done[djb(l.k+"|"+l.old)]===true&&!lineDone(l))setDone(l,true);});}
+// F4: "Start with this": the first action not yet done, and who does it (a sole trader does everything, so no who).
+function firstStepHtml(l){if(!l)return "";var tx=l.text,who=SOLE()?"":l.who==="Nobody yet"?"":l.who;return '<b>Start with this:</b> '+esc(tx)+(/[.!?]$/.test(tx)?"":".")+(who?' <span class="muted">Who: '+esc(who)+'.</span>':"");}
 function planProgress(lines){var n=lines.filter(lineDone).length;return n+" of "+plural(lines.length,"action")+" done."+(n&&n===lines.length?" Everything on the plan is done.":"");}
 // 3.5 r3 (F8): one way to count things in words: "1 tool", "2 tools".
 function plural(n,one,many){return n+" "+(n===1?one:(many||one+"s"));}
 function scored(t){return essentialsDone(t);}
+// 3.5 r3 (decision 1, Paul 1 Dec 2026): the colour key comes first, before the cards it explains, then what the checks mean,
+// the filters and the table (one card per tool on a phone).
+function healthKey(){return '<div class="legend small hkey"><span>'+pill("Green")+' no problem found</span><span>'+pill("Amber")+' something is unclear or could be better</span><span>'+pill("Red")+' something is wrong</span><span>'+pill("")+' the values questions are not answered</span></div>';}
+// Every reason a tool gets a Check or Problem, and the value answer's own (used by the health table and Worth a look).
+function allReasons(t){var w=why(t),r=[].concat(w.safety,w.control,w.exit,w.mission);if(t.value==="Amber")r.push("You said it is only partly worth the cost.");if(t.value==="Red")r.push("You said it is hardly used, or you cannot afford it.");return r;}
+// Decision 3 (Paul, 1 Dec 2026): the rule for Fits our values is unchanged; where its Check is only for want of answers,
+// a button opens that tool's More questions, where the three values questions are.
+function valuesOpen(t){return mission(t)==="Amber"&&valuesMissing(t).length>0;}
+function valuesMissing(t){var m=[];if(!t.ai||t.ai===DK)m.push("AI training");if(!t.rights||t.rights==="Not checked")m.push("human rights");if(!t.env||t.env==="Not checked")m.push("the environment");return m;}
+function valuesBtn(t){return valuesOpen(t)?' <button type="button" class="btn ghost small" data-detail="'+esc(t.key)+'">Answer the values questions<span class="vh"> for '+esc(t.name)+'</span></button>':"";}
 function healthTable(done){
   var ord=[FIX,DECIDE,YEAR,"Keep"],rows=done.slice().sort(function(a,b){return ord.indexOf(action(a))-ord.indexOf(action(b));});
-  return '<p id="hfStatus" class="vh" role="status" aria-live="polite"></p><div class="filters row" role="group" aria-label="Filter tools"><button type="button" class="chip" data-hf="all" aria-pressed="true">All '+done.length+'</button><button type="button" class="chip" data-hf="act" aria-pressed="false">Needs something ('+done.filter(function(t){return action(t)!=="Keep";}).length+')</button><button type="button" class="chip" data-hf="ok" aria-pressed="false">No action needed ('+done.filter(function(t){return action(t)==="Keep";}).length+')</button></div>'+
+  return healthKey()+'<details class="facts"><summary>What the five checks mean</summary><ul class="small">'+CHECKS.map(function(c){return '<li><b>'+esc(checkName(c[0]))+':</b> '+esc(checkLine(c))+'</li>';}).join("")+'<li>The colours show what we found. The action beside each tool says what to do and when.</li></ul></details>'+
+    '<p id="hfStatus" class="vh" role="status" aria-live="polite"></p><div class="filters row" role="group" aria-label="Filter tools"><button type="button" class="chip" data-hf="all" aria-pressed="true">All '+done.length+'</button><button type="button" class="chip" data-hf="act" aria-pressed="false">Needs something ('+done.filter(function(t){return action(t)!=="Keep";}).length+')</button><button type="button" class="chip" data-hf="ok" aria-pressed="false">No action needed ('+done.filter(function(t){return action(t)==="Keep";}).length+')</button></div>'+
     '<div class="tablewrap" role="region" aria-label="Each tool\'s checks, scrolls sideways" tabindex="0"><table class="health"><thead><tr><th scope="col">Tool</th>'+CHECKS.map(function(c){return '<th scope="col">'+esc(checkName(c[0]))+'</th>';}).join("")+'<th scope="col">What to do</th><th scope="col"><span class="vh">Reasons</span></th></tr></thead><tbody>'+
-    rows.map(function(t){var a=action(t),w=why(t),r=[].concat(w.safety,w.control,w.exit,w.mission),ns=nextStep(t),id="hw-"+esc(t.key);
-      if(t.value==="Amber")r.push("You said it is only partly worth the cost.");if(t.value==="Red")r.push("You said it is hardly used, or you cannot afford it.");
+    rows.map(function(t){var a=action(t),r=allReasons(t),ns=nextStep(t),id="hw-"+esc(t.key);
       return '<tr data-hrow="'+(a==="Keep"?"ok":"act")+'"><th scope="row">'+esc(t.name)+'<div class="small muted">'+(own(t)?esc(ownerName(t)):"Nobody responsible yet")+'</div></th>'+CHECKS.map(function(c){return '<td data-label="'+esc(checkName(c[0]))+'">'+pill(checkVal(t,c[0]))+'</td>';}).join("")+
         '<td data-label="What to do"><span class="when '+(a===FIX?"now":a===DECIDE?"dec":a===YEAR?"year":"ok")+'">'+esc(ACT(a))+'</span></td><td>'+(r.length||ns?'<button type="button" class="btn ghost small" aria-expanded="false" aria-controls="'+id+'" data-hwhy>Why<span class="vh"> for '+esc(t.name)+'</span></button>':"")+'</td></tr>'+
-        (r.length||ns?'<tr class="hwhy" id="'+id+'" hidden><td colspan="8"><span class="vh">Reasons for '+esc(t.name)+': </span>'+esc(r.join(" "))+(ns?' <b>'+esc(ns)+'</b>':"")+'</td></tr>':"");}).join("")+'</tbody></table></div>'+
-    '<div class="legend small"><span>'+pill("Green")+' no problem found</span><span>'+pill("Amber")+' something unclear or could be better</span><span>'+pill("Red")+' problem found</span></div>'+
-    '<details class="facts"><summary>What the five checks mean</summary><ul class="small">'+CHECKS.map(function(c){return '<li><b>'+esc(checkName(c[0]))+':</b> '+esc(c[2])+'</li>';}).join("")+'<li>The colours show what we found. The action beside each tool says what to do and when.</li></ul></details>';
+        (r.length||ns?'<tr class="hwhy" id="'+id+'" hidden><td colspan="8"><span class="vh">Reasons for '+esc(t.name)+': </span>'+esc(r.join(" "))+(ns?' <b>'+esc(ns)+'</b>':"")+valuesBtn(t)+'</td></tr>':"");}).join("")+'</tbody></table></div>';
 }
 function ACT(a){if(a==="Keep")return "No action needed";if(a===FIX)return SOLE()?"Fix now":FIX;if(a!==DECIDE)return a;return SOLE()?"A decision for you":BOARD()==="trustees"?DECIDE:BOARD()==="team"?"A decision for the team":"A decision for the board";}
 // The heading over those decisions in the summary.
@@ -419,18 +443,18 @@ function overviewMap(tools){
     var r=Math.min(9+n*2.2,M.box[g.c]?15:20),y=p[1]+(M.box[g.c]?4:0);places.push({c:g.c,site:g.site,p:[p[0],y]});
     pins+='<g class="m-pin'+(outside(g.c)?" m-out":g.c==="UNKNOWN"?" m-unk":"")+'"><title>'+esc((g.site?SITE_NAME[g.site]:PLACE[g.c])+": "+g.ts.map(function(t){return t.name;}).join(", "))+'</title><circle cx="'+p[0]+'" cy="'+y+'" r="'+r+'"'+(sens?' class="m-sens"':pers?' class="m-pers"':"")+'/><text x="'+p[0]+'" y="'+(y+4)+'" text-anchor="middle">'+n+'</text></g>';});
   s+=lines+pins+labelsFor(M,places);
-  return svgWrap(M,s,"Map of where your tools keep data: "+Object.keys(by).map(function(k){return (by[k].site?SITE_NAME[by[k].site]:PLACE[by[k].c])+" "+by[k].ts.length;}).join(", ")+". The table after the map lists each place, its tools, and whose law applies.")+mapTable(by);
+  return svgWrap(M,s,"Map of where your tools keep information: "+Object.keys(by).map(function(k){return (by[k].site?SITE_NAME[by[k].site]:PLACE[by[k].c])+" "+by[k].ts.length;}).join(", ")+". The table after the map lists each place, its tools, and whose law applies.")+mapTable(by);
 }
 // The map as a table: every place, the tools there, and the supplier's home
 // country where it differs (whose law applies). Everything the map shows.
 function mapTable(by){
   var rows=Object.keys(by).map(function(k){var g=by[k];
     var law=g.ts.filter(function(t){return lawAway(t);}).map(function(t){return t.name+": "+placeName(lawAway(t));});
-    return '<tr><th scope="row">'+esc(g.site?SITE_NAME[g.site]+", "+placeName(g.c):placeName(g.c))+'</th><td>'+esc(g.ts.map(function(t){return t.name+(t.data==="Sensitive"?" (sensitive data)":personal(t)?" (personal data)":"");}).join(", "))+'</td><td>'+(law.length?esc(law.join("; ")):'<span class="muted">Same country, or not stated</span>')+'</td></tr>';}).join("");
-  return '<details class="maptable" open><summary>The map as a table</summary><div class="tablewrap" role="region" aria-label="The map as a table (scrolls sideways)" tabindex="0"><table class="cmp"><thead><tr><th scope="col">Where the data is kept</th><th scope="col">Tools</th><th scope="col">Supplier based elsewhere (whose law applies)</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+    return '<tr><th scope="row">'+esc(g.site?SITE_NAME[g.site]+", "+placeName(g.c):placeName(g.c))+'</th><td>'+esc(g.ts.map(function(t){return t.name+(t.data==="Sensitive"?" (sensitive details)":personal(t)?" (people's details)":"");}).join(", "))+'</td><td>'+(law.length?esc(law.join("; ")):'<span class="muted">Same country, or not stated</span>')+'</td></tr>';}).join("");
+  return '<details class="maptable" open><summary>The map as a table</summary><div class="tablewrap" role="region" aria-label="The map as a table (scrolls sideways)" tabindex="0"><table class="cmp"><thead><tr><th scope="col">Where it is kept</th><th scope="col">Tools</th><th scope="col">Supplier based elsewhere (whose law applies)</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
 }
 function mapLegend(){
-  return '<div class="legend small"><span>Numbers: how many tools keep data there. A dark ring means sensitive data.</span>'+
+  return '<div class="legend small"><span>Numbers: how many tools keep information there. A dark ring means sensitive details.</span>'+
     '<span><label class="s2 row"><input type="checkbox" id="lawToggle" data-law'+(state.showLaw?" checked":"")+'> Show whose law applies <span class="lg lg-law"></span></label></span></div>';
 }
 function bindLaw(){view.querySelectorAll("[data-law]").forEach(function(l){l.addEventListener("change",function(){state.showLaw=l.checked;render();var e=document.getElementById(l.id);if(e)e.focus();});});}
@@ -476,9 +500,10 @@ function bare(v,label){ // light without label, for tables
   return '<span class="light '+c+'" title="'+esc(label+": "+v)+'">'+SHAPE[v]+esc(v)+'</span>';
 }
 // A light in the register's Lights column: the shape and colour, the light's name, and the value for screen readers.
+var DATAW={None:"Nothing about people",Internal:"Own documents",Personal:"People's details",Sensitive:"Sensitive details"};
 function mini(v,label){
   var c=!v||v==="Not checked"?"n":v==="Green"?"g":v==="Amber"?"a":"r";
-  var val=!v?"not answered":v==="Not checked"?"not checked":v;
+  var val=!v?"not answered":v==="Not checked"?"not checked":v==="Green"?"OK":v==="Amber"?"Check":"Problem";
   return '<span class="light '+c+'" title="'+esc(label+": "+val)+'">'+(SHAPE[v]||"")+esc(label)+'<span class="vh">: '+esc(val)+'</span></span>';
 }
 function radios(name,options,val,labels){
@@ -671,7 +696,7 @@ function renderMatters(){
   var h=(state.mode==="example"?'<p class="note">This is the example. Try choosing what matters: the actions are put in that order. Nothing here is saved.</p>':"")+mattersHtml()+'<div class="navrow"><button type="button" class="btn ghost" id="toHow">How this works</button><button type="button" class="btn primary" id="toResultsM">Show my actions</button></div>';
   view.innerHTML=h;
   bindMatters();
-  document.getElementById("toResultsM").addEventListener("click",function(){go(4);});
+  document.getElementById("toResultsM").addEventListener("click",function(){FROM_MATTERS=true;go(4);});
   document.getElementById("toHow").addEventListener("click",showHow);
 }
 function bindPick(){
@@ -736,7 +761,7 @@ function renderGrid(){
         GRID_COLS.map(function(c){return gridCell(t,c[0],c[2]);}).join("")+'<td class="gstat" data-stat="'+esc(t.key)+'">'+gridStatus(t)+'</td></tr>';}).join("")+
     '</tbody></table></div></section><div class="navrow"><button type="button" class="btn" id="gridBack">Back to the list</button><button type="button" class="btn primary" id="gridDone">See what to do</button></div>'+SAVE_ROW;
   view.innerHTML=h;bindSaveRow();
-  ts.forEach(function(t){view.querySelectorAll('input[type=radio][name$="-'+t.key+'"]').forEach(function(r){r.addEventListener("change",function(){var f=r.name.slice(0,r.name.length-t.key.length-1);t[f]=r.value;if(f==="enc"||f==="upd")t.signin=deviceSignin(t);leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);stepCounts();var gl=document.getElementById("gridLive");if(gl)gl.textContent=t.name+": "+(answered(t)?ACT(action(t)):"not answered yet")+".";});});});
+  ts.forEach(function(t){view.querySelectorAll('input[type=radio][name$="-'+t.key+'"]').forEach(function(r){r.addEventListener("change",function(){var f=r.name.slice(0,r.name.length-t.key.length-1);t[f]=r.value;if(f==="enc"||f==="upd")t.signin=deviceSignin(t);leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);stepCounts();var gl=document.getElementById("gridLive");if(gl)gl.textContent=t.name+": "+(scored(t)?ACT(action(t)):"not answered yet")+".";});});});
   view.querySelectorAll("[data-owner]").forEach(function(e){e.addEventListener("input",function(){var t=ts.find(function(x){return x.key===e.dataset.owner;});t.owner=e.value;leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);});});
   view.querySelectorAll("[data-page]").forEach(function(b){b.addEventListener("click",function(){state.grid=false;state.cur=+b.dataset.page;render();focusHeading("#askH");});});
   document.getElementById("toPages").addEventListener("click",function(){state.grid=false;render();focusHeading("#askH");});
@@ -745,6 +770,7 @@ function renderGrid(){
 }
 // ---------- Step 2 ----------
 function pdotLabel(x){return (essentialsDone(x)?'<span aria-hidden="true">✓ </span><span class="vh">Answered: </span>':"")+esc(x.name);}
+// The questions page's "So far" lights and reasons, as before 3.1. Not on screen now; the scenario tests read them.
 function lightsRow(t){
   var a=action(t);
   return '<span class="muted">So far:</span>'+light(safety(t),checkName("safety"))+light(control(t),checkName("control"))+light(exitL(t),checkName("exit"))+light(t.value,checkName("value"))+light(mission(t),checkName("mission"))+
@@ -866,9 +892,14 @@ function renderAsk(){
 
 // ---------- Step 3 ----------
 var ORDER=[[FIX,"now",FIX],[DECIDE,"dec",DECIDE],[YEAR,"year",YEAR]];
+// The report's folds remember whether they are open. The health table's fold (3.5 r3) is open on wider screens and
+// closed on phones until the person opens or closes it; it is not saved.
+var HEALTH_OPEN=null,FROM_MATTERS=false;
+function foldRead(d){var f=d.dataset.fold;if(f==="cards")state.foldCards=d.open;else if(f==="detail")state.foldDetail=d.open;else if(f==="fits")state.foldFits=d.open;else if(f==="health")HEALTH_OPEN=d.open;else if(f==="cmp")state.foldCmp=d.open;}
+function narrow(){return !!(window.matchMedia&&matchMedia("(max-width:560px)").matches);}
 function renderResults(){
   // A fold's "toggle" event comes after the click, so a redraw straight after it could miss it: read the folds first.
-  view.querySelectorAll("details[data-fold]").forEach(function(d){if(d.dataset.fold==="cards")state.foldCards=d.open;else if(d.dataset.fold==="detail")state.foldDetail=d.open;else state.foldCmp=d.open;});
+  view.querySelectorAll("details[data-fold]").forEach(foldRead);
   var ts=state.tools,done=ts.filter(scored);
   if(!ts.length){view.innerHTML='<section class="panel stack" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p>Add your tools first, and answer the questions for each. Then this page shows what to do.</p><div class="row"><button type="button" class="btn primary" id="toTools0">Find your tools</button>'+(state.mode==="example"?"":'<button type="button" class="btn ghost" id="clearAll">Delete all my answers</button>')+'<span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div></section>';document.getElementById("toTools0").addEventListener("click",function(){go(2);});var cz=document.getElementById("clearAll");if(cz)cz.addEventListener("click",openClear);return;}
   function by(a){return done.filter(function(t){return action(t)===a;});}
@@ -876,11 +907,13 @@ function renderResults(){
   var pers=done.filter(personal).length,crit=done.filter(function(t){return t.depend==="Critical";}).length;
   var cost=ts.reduce(function(s,t){return s+(Number(t.cost)||0);},0);
   var h='',banner='';
-  if(done.length<ts.length)banner+='<div class="banner" role="status"><span>'+(ts.length-done.length)+' of '+ts.length+' tool'+(ts.length===1?" is":"s are")+' not fully answered yet, so '+(ts.length-done.length===1?"it is":"they are")+' not checked.</span><button type="button" class="btn" id="finish">Answer them</button></div>';
+  // 3.5 r3 (F2): a tool not fully answered is not checked anywhere (no light, no action, no map count), and is named here once.
+  var notYet=ts.filter(function(t){return !scored(t);});
+  if(notYet.length)banner+='<div class="banner" role="status" id="notYet"><span><b>Not answered yet:</b> '+esc(notYet.map(function(t){return t.name;}).join(", "))+'. '+(notYet.length===1?"It still has questions to answer, so it is not checked yet.":"They still have questions to answer, so they are not checked yet.")+'</span><button type="button" class="btn" id="finish">Answer them</button></div>';
   var lines0=planLines(done),nk=function(k){return lines0.filter(function(l){return l.k===k;}).length;};
   h+='<div class="tiles">'+
-   '<div class="tile"><span class="eyebrow">Tools</span><span class="num">'+ts.length+'</span><span class="small muted">'+(cost>0?money(cost)+' a year listed':'No costs entered')+'</span></div>'+
-   '<div class="tile"><span class="eyebrow">People\'s details</span><span class="num">'+pers+'</span><span class="small muted">tools hold them</span></div>'+
+   '<div class="tile"><span class="eyebrow">Tools checked</span><span class="num">'+done.length+'</span><span class="small muted">'+(notYet.length?"of "+ts.length+" listed. ":"")+(cost>0?money(cost)+' a year listed':'No costs entered')+'</span></div>'+
+   '<div class="tile"><span class="eyebrow">People\'s details</span><span class="num">'+pers+'</span><span class="small muted">'+(pers===1?"tool holds them":"tools hold them")+'</span></div>'+
    '<div class="tile'+(nk(0)?" alert":"")+'"><span class="eyebrow">'+esc(ACT(FIX))+'</span><span class="num">'+nk(0)+'</span><span class="small muted">action'+(nk(0)===1?"":"s")+'</span></div>'+
    '<div class="tile'+(nk(1)?" warn":"")+'"><span class="eyebrow">'+esc(ACT(DECIDE))+'</span><span class="num">'+nk(1)+'</span><span class="small muted">'+(later.length?"including "+later.length+" once "+esc(later.map(function(t){return t.name;}).join(", "))+(later.length>1?" are":" is")+" fixed":"decision"+(nk(1)===1?"":"s"))+'</span></div>'+
    '<div class="tile'+(nk(2)?" warn":"")+'"><span class="eyebrow">'+YEAR+'</span><span class="num">'+nk(2)+'</span><span class="small muted">action'+(nk(2)===1?"":"s")+'</span></div></div>';
@@ -921,7 +954,7 @@ function renderResults(){
     '<div class="panel stack"><h2 class="h3" id="supportH">Does it support what matters to '+(SOLE()?"me":"us")+'?</h2><ul class="small">'+supportLines(entries).map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+'</ul>'+
     (paceText()?'<p class="small muted">'+(SOLE()?"My":"Our")+' approach to new technology: '+esc((SOLE()?paceText():paceText().charAt(0).toLowerCase()+paceText().slice(1)))+'.</p>':"")+
     '<p class="small muted">Your priorities set the order. Serious problems always show.</p></div></div></section>';
-  h+='<section class="stack" aria-labelledby="prioH"><div class="s4 stack"><h2 id="prioH">Every action, in order</h2>'+(slow&&entries.length?'<p class="small">You said skills or time hold you back, so start each action with its first step, and do one at a time.</p>':"")+'<p class="muted">'+(entries.length?"Everything not listed here can stay as it is. Please review again in 12 months.":"Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool.")+'</p>'+
+  h+='<section class="stack" aria-labelledby="prioH"><div class="s4 stack"><h2 id="prioH">Every action, in order</h2>'+(slow&&entries.length?'<p class="small">You said skills or time hold you back, so start each action with its first step, and do one at a time.</p>':"")+'<p class="muted">'+(entries.length?"Everything not listed here can stay as it is. Look at this list again once a year.":"Nothing needs attention. Look at this list again once a year, or when "+(SOLE()?"you start":"someone starts")+" using a new tool.")+'</p>'+
     (anyNote?'<p class="small muted" id="srcIntro">Some answers were filled in for you from the suppliers\' own pages, or are still blank. Where a step below rests on one, it says so, with a link to check it.</p>':"")+'</div>';
   if(entries.length)h+='<ol class="prio">'+entries.map(function(e){return e.html;}).join("")+'</ol>';
   h+=forBoardHtml(done,fix,dec);
@@ -929,8 +962,8 @@ function renderResults(){
   var worth=done.filter(function(t){return action(t)==="Keep"&&((t.signin==="Not offered"&&safety(t)==="Amber")||((t.recovery==="No"||t.recovery===DK)&&!dev(t)&&!app(t)&&t.signin==="Yes"));});
   var fine=done.filter(function(t){return action(t)==="Keep"&&worth.indexOf(t)<0;});
   // 3.5: Worth a look is beside the plan now, on the first screen.
-  if(fine.length)h+='<div class="s4 stack"><h3>Working well</h3><p class="small">'+esc(fine.map(function(t){return t.name;}).join(", "))+'. Nothing to do: look again in 12 months.</p></div>';
-  h+='<p class="small muted"><b>Note:</b> If you are considering moving to a new service, weigh the short-term cost in money and staff time against the benefits in the future. Alternatively, consider how you can reduce your dependency on that service.</p></section>';
+  if(fine.length)h+='<div class="s4 stack"><h3>Working well</h3><p class="small">'+esc(fine.map(function(t){return t.name;}).join(", "))+'. Nothing to do: look at them again once a year.</p></div>';
+  h+='<p class="small muted"><b>Note:</b> Before you move to a new tool, weigh the cost now, in money and '+(SOLE()?"your ":"")+'time, against what you gain later. You could also rely on this one less.</p></section>';
 
   // Who does what
   var byO=ownerTasks(),owners=Object.keys(byO);
@@ -946,16 +979,16 @@ function renderResults(){
   var dupGroups=[];DUPS.forEach(function(f){var g=ts.filter(f[1]);if(g.length>=2)dupGroups.push({name:f[0],tools:g});});
   if(dupGroups.length){h+='<section class="stack" aria-labelledby="dupH"><div class="s4 stack"><h2 id="dupH">Tools that may be doing a similar job</h2><p class="muted">Can any of these tools be retired?</p></div><ul class="dup">'+dupGroups.map(function(g){var c=g.tools.reduce(function(a,t){return a+(Number(t.cost)||0);},0);return '<li><b>'+esc(g.name.charAt(0).toUpperCase()+g.name.slice(1))+':</b> '+esc(g.tools.map(function(t){return t.name;}).join(", "))+(c?'. <span class="muted">Together: '+money(c)+' a year.</span>':"")+(g.name==="donations, payments and tickets"?' <span class="muted">(Offering donors a choice of how to pay is fine.)</span>':"")+'</li>';}).join("")+'</ul></section>';}
   // Where your data lives: a one-line summary here; the map is on step 4 (Paul, 29 Sep)
-  var zc=function(f){return ts.filter(f).length;};
-  h+='<section class="stack" aria-labelledby="whereSumH"><div class="s17 row"><h2 id="whereSumH">Where your data lives, in short</h2><button type="button" class="btn" id="toData">See it on the map below</button></div><p class="muted">'+zc(function(t){return !onDevice(t)&&t.where===EU;})+' in the UK, EU or EEA, '+zc(function(t){return !onDevice(t)&&t.where===ELSE;})+' outside, '+zc(function(t){return !onDevice(t)&&(t.where===DK||!t.where);})+' not sure, and '+zc(onDevice)+' on your devices.</p></section>';
+  var zc=function(f){return done.filter(f).length;};
+  h+='<section class="stack" aria-labelledby="whereSumH"><div class="s17 row"><h2 id="whereSumH">Where your information is kept, in short</h2><button type="button" class="btn" id="toData">See it on the map below</button></div><p class="muted">'+zc(function(t){return !onDevice(t)&&t.where===EU;})+' in the UK, EU or EEA, '+zc(function(t){return !onDevice(t)&&t.where===ELSE;})+' outside, '+zc(function(t){return !onDevice(t)&&(t.where===DK||!t.where);})+' not sure, and '+zc(onDevice)+' on your devices.</p></section>';
 
   // Register table: four columns so it fits the page (Paul, 30 Sep: twelve were too many).
   // The five lights share one column; decision, next step and date stack in the last.
-  h+='<section class="stack" aria-labelledby="regH"><div class="s17 row"><h2 id="regH">Your list of tools</h2><div class="legend" aria-hidden="true"><span>'+bare("Green","")+'</span><span>'+bare("Amber","")+'</span><span>'+bare("Red","")+'</span></div></div>'+
+  h+='<section class="stack" aria-labelledby="regH"><div class="s17 row"><h2 id="regH">Your list of tools</h2></div>'+
    '<div class="tablewrap" role="region" aria-label="Register table" tabindex="0"><table class="reg"><thead><tr><th scope="col">Tool</th><th scope="col">The five checks</th><th scope="col">What to do</th><th scope="col">What we decided</th></tr></thead><tbody>';
-  ts.forEach(function(t){
+  done.forEach(function(t){
     h+='<tr><td><b>'+esc(t.name)+'</b>'+(t.job?'<div class="small muted">'+esc(t.job)+'</div>':"")+
-      '<div class="small">Owner: '+(own(t)?esc(ownerName(t)):'<span class="light r">'+SHAPE.Red+'Nobody</span>')+'</div><div class="small muted">Data: '+esc(t.data||"not answered")+'</div></td>'+
+      '<div class="small">Responsible: '+(own(t)?esc(ownerName(t)):'<span class="light r">'+SHAPE.Red+'Nobody</span>')+'</div><div class="small muted">Kept in it: '+esc(DATAW[t.data]||"not answered")+'</div></td>'+
       '<td data-label="The five checks"><div class="minis">'+mini(safety(t),checkName("safety"))+mini(control(t),checkName("control"))+mini(exitL(t),checkName("exit"))+mini(t.value,checkName("value"))+mini(mission(t),checkName("mission"))+'</div></td>'+
       '<td data-label="Suggested action">'+esc(ACT(action(t))||"–")+'</td>'+
       '<td class="decision"><div class="decgrid"><div class="field"><label for="dec-'+esc(t.key)+'">Decision<span class="vh"> for '+esc(t.name)+'</span></label><select id="dec-'+esc(t.key)+'" data-dec="'+esc(t.key)+'"><option value="">Choose</option>'+OPT.decision.map(function(d){return '<option value="'+d+'"'+(t.decision===d?" selected":"")+'>'+({"Reduce dependency":"Rely on it less","Retire":"Stop using"}[d]||d)+'</option>';}).join("")+'</select></div>'+
@@ -1005,30 +1038,52 @@ function renderResults(){
 
   h+='</section>';
   var needs=done.filter(function(t){return action(t)!=="Keep";}).length,fine0=done.filter(function(t){return action(t)==="Keep";});
-  var top='<section class="stack health-s" aria-labelledby="healthH"><h2 id="healthH">How each tool is doing</h2>'+(done.length?healthTable(done):"")+'</section>'+
-    '<section class="stack todo" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p class="lead">'+(!done.length?"Answer the questions for at least one tool to see what to do.":needs?needs+" of your "+done.length+" tool"+(done.length===1?"":"s")+" need"+(needs===1?"s":"")+" attention."+(fine0.length?" "+fine0.length+" "+(fine0.length===1?"is":"are")+" fine.":""):lines.length?(done.length===1?"Your one tool is working well.":(done.length===1?"Your one tool is working well.":"All "+done.length+" of your tools are working well.")+"")+" There is one thing to plan for.":(done.length===1?"Your one tool is working well.":(done.length===1?"Your one tool is working well.":"All "+done.length+" of your tools are working well.")+"")+" Look again in 12 months.")+'</p>'+
-    (state.mode==="example"&&lines.length?'<p class="small muted">This is the example: you can tick actions to see how the plan works, but nothing is saved.</p>':"")+(lines.length?'<p class="small"><b>'+lines.length+' action'+(lines.length===1?"":"s")+'</b> across '+needs+' tool'+(needs===1?"":"s")+'. Ticking a box records that it is done; the checks change when you update the answers.</p><p class="small" id="planProgress" role="status" aria-live="polite">'+planProgress(lines)+'</p><div class="plan">':"")+
+  // 3.5 r3 (F8): counts in words through plural(); one tool is "your tool".
+  var lead=!done.length?"Answer the questions for at least one tool to see what to do.":
+    needs?(done.length===1?"Your tool needs attention.":needs+" of your "+done.length+" tools need"+(needs===1?"s":"")+" attention."+(fine0.length?" "+fine0.length+" "+(fine0.length===1?"is":"are")+" fine.":"")):
+    (done.length===1?"Your tool is working well.":"All "+done.length+" of your tools are working well.")+(lines.length?" "+(lines.length===1?"There is one thing to plan for.":"There are "+lines.length+" things to plan for."):" Look at this list again once a year.");
+  // F4: one place to start: the first action not yet done, and who does it.
+  var first=lines.filter(function(l){return !lineDone(l);})[0];
+  // F9: the plan says which actions are linked to a high priority.
+  function prioTag(l){var hi=l.themes.filter(function(id){return id!=="safe"&&prioOf(id)==="High";}).map(themeName);return hi.length?'<span class="small whyprio" title="'+esc(hi.join(", "))+'">Linked to your '+(hi.length>1?"priorities":"priority")+'<span class="vh">: '+esc(hi.join(", "))+'</span></span>':"";}
+  var wl=fine0.filter(function(t){return [safety(t),control(t),exitL(t),mission(t)].indexOf("Amber")>=0||t.value==="Amber";});
+  var hi0=highThemes();
+  var todo='<section class="stack todo" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p class="lead">'+esc(lead)+'</p>'+
+    (lines.length?'<p class="firststep" id="firstStep"'+(first?"":" hidden")+'>'+firstStepHtml(first)+'</p>':"")+
+    (state.mode==="example"&&lines.length?'<p class="small muted">This is the example: you can tick actions to see how the plan works, but nothing is saved.</p>':"")+
+    (FROM_MATTERS?'<p class="small" id="prioDone">'+esc(hi0.length?"Your actions are now in the order of your priorities: "+hi0.map(themeName).join(", ")+".":"You chose no high priorities, so the most urgent actions come first.")+'</p>':"")+
+    (lines.length?'<p class="small"><b>'+plural(lines.length,"action")+'.</b> Tick each one when it is done. A check changes only when you change the answer in step 2.</p><p class="small" id="planProgress" role="status" aria-live="polite">'+planProgress(lines)+'</p><div class="plan">':"")+
     [[0,ACT(FIX)],[1,ACT(DECIDE)],[2,YEAR]].map(function(g){var ls=lines.filter(function(l){return l.k===g[0];});if(!ls.length)return "";
       return '<div class="todogroup pcol k'+g[0]+'"><h3><span class="when '+["now","dec","year"][g[0]]+'">'+esc(g[1])+'</span> <span class="small muted">('+ls.length+')</span></h3><ul>'+ls.map(function(l){var key=lineKey(l),on=lineDone(l);
-        return '<li class="pcard'+(on?" done":"")+'"><label><input type="checkbox" data-done="'+key+'"'+(on?" checked":"")+'><span>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</span></label></li>';}).join("")+'</ul></div>';}).join("")+(lines.length?'</div>':"")+
-    (function(){var wl=fine0.filter(function(t){return [safety(t),control(t),exitL(t),mission(t)].indexOf("Amber")>=0||t.value==="Amber";});if(!wl.length)return "";
-      return '<div class="worthlook"><h3>Worth a look</h3><p class="small muted">No action needed, but each has something unclear or that could be better.</p><ul class="small">'+wl.map(function(t){var w=why(t),r=[].concat(w.safety,w.control,w.exit,w.mission);if(t.value==="Amber")r.push("You said it is only partly worth the cost.");return '<li><b>'+esc(t.name)+':</b> '+esc(r[0]||"")+'</li>';}).join("")+'</ul></div>';})()+
+        return '<li class="pcard'+(on?" done":"")+'"><label><input type="checkbox" data-done="'+key+'"'+(on?" checked":"")+'><span>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</span></label>'+prioTag(l)+'</li>';}).join("")+'</ul></div>';}).join("")+(lines.length?'</div>':"")+
+    // Worth a look: every reason, and the values questions' button where that is all that is missing (F16, decision 3).
+    (wl.length?'<div class="worthlook"><h3>Worth a look</h3><p class="small muted">No action needed, but each has something unclear or that could be better.</p><ul class="small">'+wl.map(function(t){return '<li><b>'+esc(t.name)+':</b> '+esc(allReasons(t).join(" "))+valuesBtn(t)+'</li>';}).join("")+'</ul></div>':"")+
     (fine0.length&&needs?'<p class="small"><b>No action needed:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
-    '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea></section>';
-  h=banner+top+stackSection(done)+whereSection()+'<details class="fold detail" data-fold="detail"'+(state.foldDetail?" open":"")+'><summary>See the detail: results for each tool, who does what, and downloads</summary><div class="stack detailbody">'+h+'</div></details>';
+    '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="shareTop" hidden>Share the summary</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea><button type="button" class="btn ghost small" id="selAllTop" hidden>Select all</button></section>';
+  FROM_MATTERS=false;
+  // Decision 1 (Paul, 1 Dec 2026): plan first, then how each tool is doing (folded on a phone, key first), then the glance
+  // and the map together in one fold, then the detail.
+  var hOpen=HEALTH_OPEN==null?!narrow():HEALTH_OPEN;
+  var health=done.length?'<section class="stack health-s" aria-labelledby="healthH"><h2 id="healthH">How each tool is doing</h2><details class="fold healthfold" data-fold="health"'+(hOpen?" open":"")+'><summary>The five checks for each tool ('+done.length+')</summary><div class="stack">'+healthTable(done)+'</div></details></section>':"";
+  var fits=done.length?'<details class="fold fits" data-fold="fits"'+(state.foldFits?" open":"")+'><summary>See how it fits together: your tools at a glance, and where your information is kept</summary><div class="stack">'+stackSection(done)+whereSection()+'</div></details>':"";
+  h=banner+todo+health+fits+'<details class="fold detail" data-fold="detail"'+(state.foldDetail?" open":"")+'><summary>See the detail: results for each tool, who does what, and downloads</summary><div class="stack detailbody">'+h+'</div></details>';
   h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><button type="button" class="btn ghost" id="toHow2">How this works</button><span class="row">'+(state.mode==="example"?"":'<button type="button" class="btn ghost" id="clearAll">Delete all my answers</button>')+'<button type="button" class="btn" id="printDecide">Print or save as PDF</button></span></div>';
   view.innerHTML=h;
 
   bindLaw();
   var co=document.getElementById("copyOwners");if(co)co.addEventListener("click",function(){copy(ownersText());});
   // The map is at the end of this step now (3.0): the button scrolls to it.
-  document.getElementById("toData").addEventListener("click",function(){var w=document.getElementById("whereH");if(w){w.setAttribute("tabindex","-1");w.focus({preventScroll:true});w.scrollIntoView({block:"start"});}});
+  document.getElementById("toData").addEventListener("click",function(){var ff=view.querySelector('details[data-fold="fits"]');if(ff&&!ff.open){ff.open=true;state.foldFits=true;save();}var w=document.getElementById("whereH");if(w){w.setAttribute("tabindex","-1");w.focus({preventScroll:true});w.scrollIntoView({block:"start"});}});
   document.getElementById("toHow2").addEventListener("click",showHow);
   document.getElementById("printDecide").addEventListener("click",function(){window.print();});
-  view.querySelectorAll("details[data-fold]").forEach(function(d){d.addEventListener("toggle",function(){if(d.dataset.fold==="cards")state.foldCards=d.open;else if(d.dataset.fold==="detail")state.foldDetail=d.open;else state.foldCmp=d.open;save();});});
+  view.querySelectorAll("details[data-fold]").forEach(function(d){d.addEventListener("toggle",function(){foldRead(d);save();});});
   document.getElementById("copyBoardTop").addEventListener("click",function(){copy(board(),"Top");});
+  // F12: on a phone that has a share sheet, the summary can go straight to Mail or a message (the person chooses where).
+  var sh=document.getElementById("shareTop");if(sh&&navigator.share&&window.matchMedia&&matchMedia("(pointer:coarse)").matches){sh.hidden=false;sh.addEventListener("click",function(){navigator.share({text:board()}).catch(function(){});});}
+  var sa=document.getElementById("selAllTop");if(sa)sa.addEventListener("click",function(){var a=document.getElementById("copyAreaTop");a.focus();a.select();});
   view.querySelectorAll("[data-done]").forEach(function(c){c.addEventListener("change",function(){var l=lines.find(function(x){return lineKey(x)===c.dataset.done;});if(!l)return;setDone(l,c.checked);leaveExample();save();
-    c.closest("li").classList.toggle("done",c.checked);var pp=document.getElementById("planProgress");if(pp)pp.textContent=planProgress(lines);});});
+    c.closest("li").classList.toggle("done",c.checked);var pp=document.getElementById("planProgress");if(pp)pp.textContent=planProgress(lines);
+    var fs=document.getElementById("firstStep"),nx=lines.filter(function(x){return !lineDone(x);})[0];if(fs){fs.innerHTML=firstStepHtml(nx);fs.hidden=!nx;}});});
   bindStack();
   view.querySelectorAll("[data-hwhy]").forEach(function(b){b.addEventListener("click",function(){var r=document.getElementById(b.getAttribute("aria-controls")),o=b.getAttribute("aria-expanded")==="true";b.setAttribute("aria-expanded",o?"false":"true");r.hidden=o;});});
   view.querySelectorAll("[data-hf]").forEach(function(f){f.addEventListener("click",function(){view.querySelectorAll("[data-hf]").forEach(function(x){x.setAttribute("aria-pressed",x===f?"true":"false");});
@@ -1039,7 +1094,7 @@ function renderResults(){
   document.getElementById("printIt").addEventListener("click",function(){window.print();});
   document.getElementById("saveFile").addEventListener("click",function(){saveToFile();document.getElementById("fileStatus").textContent="Saved. Look in your downloads folder.";});
   bindOpenFile(document.getElementById("openFile"),document.getElementById("fileStatus"));
-  var f=document.getElementById("finish");if(f)f.addEventListener("click",function(){state.cur=ts.findIndex(function(t){return !scored(t);});state.grid=false;go(3);});
+  var f=document.getElementById("finish");if(f)f.addEventListener("click",function(){state.cur=ts.findIndex(function(t){return !scored(t);});state.grid=false;state.howPage=false;go(3);});
   view.querySelectorAll("[data-dec]").forEach(function(s){s.addEventListener("change",function(){var t=ts.find(function(x){return x.key===s.dataset.dec;});t.decision=s.value;leaveExample();render();var e=document.getElementById(s.id);if(e)e.focus();var ds=document.getElementById("decStatus");if(ds&&(s.value==="Replace"||s.value==="Retire"||s.value==="Reduce dependency")&&cardFam(t))ds.textContent="Advice for "+t.name+" is under Thinking of changing a tool, below.";});});
   view.querySelectorAll("[data-next]").forEach(function(s){s.addEventListener("input",function(){var t=ts.find(function(x){return x.key===s.dataset.next;});t.next=s.value;leaveExample();save();});});
   view.querySelectorAll("[data-due]").forEach(function(s){s.addEventListener("change",function(){var t=ts.find(function(x){return x.key===s.dataset.due;});t.due=s.value;leaveExample();render();var e=document.getElementById(s.id);if(e)e.focus();});});
@@ -1047,7 +1102,7 @@ function renderResults(){
   cA.addEventListener("change",function(){state.cmpA=cA.value;state.cmpB="";render();document.getElementById("cmpA").focus();});
   cB.addEventListener("change",function(){state.cmpB=cB.value;render();document.getElementById("cmpB").focus();});
   view.querySelectorAll("[data-cmpb]").forEach(function(b){b.addEventListener("click",function(){state.cmpB=b.dataset.cmpb;render();var e=view.querySelector('[data-cmpb="'+b.dataset.cmpb+'"]');if(e)e.focus();});});
-  document.getElementById("back2").addEventListener("click",function(){go(3);});
+  document.getElementById("back2").addEventListener("click",function(){state.grid=false;state.howPage=false;if(state.cur>=ts.length)state.cur=0;go(3);});
   // "Check it in step 2": that tool's questions, with More detail open and focused.
   view.querySelectorAll("[data-detail]").forEach(function(b){b.addEventListener("click",function(){var key=b.dataset.detail,i=ts.findIndex(function(x){return x.key===key;});if(i<0)return;
     MORE_OPEN[key]=true;state.cur=i;state.grid=false;go(3);var s=view.querySelector("details.moredetail>summary");if(s){s.focus({preventScroll:true});s.scrollIntoView({block:"center"});}});});
@@ -1086,10 +1141,10 @@ function ownersText(){
 
 // ---------- Step 4: your data ----------
 function whereSection(){
-  var ts=state.tools,done=ts.filter(scored),h='';
+  var done=state.tools.filter(scored),h='';
   var zones=[["UK, EU or EEA","",function(t){return !onDevice(t)&&t.where===EU;}],["Outside the UK, EU or EEA","out",function(t){return !onDevice(t)&&t.where===ELSE;}],["Not sure","unk",function(t){return !onDevice(t)&&(t.where===DK||!t.where);}],["On your devices","dev",onDevice]];
-  h+='<section class="stack" aria-labelledby="whereH"><div class="s4 stack"><h2 id="whereH">Where your data lives: the map</h2><p class="muted">Where a company is based matters less than whether you know where your information is and who can reach it.</p></div>'+overviewMap(done)+mapLegend()+'<p class="small muted">Tools with a heavy border hold sensitive data.</p><div class="strip">';
-  zones.forEach(function(z){var here=ts.filter(z[2]);
+  h+='<section class="stack" aria-labelledby="whereH"><div class="s4 stack"><h2 id="whereH">Where your information is kept: the map</h2><p class="muted">Where a company is based matters less than whether you know where your information is and who can reach it.</p></div>'+overviewMap(done)+mapLegend()+'<p class="small muted">Tools with a heavy border hold sensitive details.</p><div class="strip">';
+  zones.forEach(function(z){var here=done.filter(z[2]);
     h+='<div class="zone '+z[1]+'"><h3>'+esc(z[0])+' <span class="muted small">('+here.length+')</span></h3><div class="tchips">'+(here.length?here.map(function(t){return '<span class="tchip'+(t.data==="Sensitive"?" sens":t.data==="Personal"?" pers":"")+'">'+esc(t.name)+(t.based===ELSE&&z[1]===""?' <span class="muted">(supplier elsewhere)</span>':"")+'</span>';}).join(""):'<span class="small muted">None</span>')+'</div></div>';});
   h+='</div></section>';
 
@@ -1122,7 +1177,8 @@ function registerRows(){
   // Register v2.5 column names (Paul, 1 Dec 2026, "Full rename"), in the spreadsheet's order (A to AQ).
   var H=["Tool","Suggested action","SAFE TO USE","SOMEONE IN CHARGE","FREE TO LEAVE","WORTH THE COST (you judge)","FITS OUR VALUES","Job it does","Kind","Who is responsible (a role)","Whose name the account is in","People with full access","Someone else can get in if the code is lost","Users","Cost per year ("+(state.ccy||"GBP")+")","Staff hours per month","How much we rely on it","What we keep in it","Renewal or notice date","Two-step sign-in on (MFA)","Where the information is kept","Supplier based in","Open source","Written agreement about people's information","Can download everything","Own copy, tried getting it back","Uses our information to train AI?","Human rights concerns","Environmental concerns","Happy to say in public that we use it","Who agreed to keep using it, and when","What we decided","Next step","Next renewal date","Next step by","Reads content from outside","Acts without a person approving","Own copy of what we put in","Can everyone who needs it use it","Why we have it","Critical tools: we know who to contact at the supplier","Critical tools: they tell us before changes","Critical tools: we know who else handles our information for them"];
   var KEEPW={Tested:"Tested in another tool",Kept:"Copy kept",No:"No copy",Nothing:"Nothing put in","Don't know":"Don't know"};
-  var rows=state.tools.map(function(t){var a=action(t);return [t.name,a==="Keep"?"No action needed":a===FIX?a:ACT(a),safety(t),control(t),exitL(t),t.value,mission(t),t.job,t.kind,t.owner,t.account,t.admins,dev(t)||app(t)?"":t.recovery,t.users,t.cost,t.hours,t.depend,t.data,t.renewal,t.signin,t.where,t.based,dev(t)?"":t.open,t.terms,t.exp,t.copy,t.ai,t.rights,t.env,t.fits,t.approved,({"Reduce dependency":"Rely on it less","Retire":"Stop using"}[t.decision]||t.decision),t.next,t.renewalDate,t.due,t.kind==="AI tool"?t.reads:"",t.kind==="AI tool"?t.act:"",t.kind==="AI tool"?(KEEPW[t.keep]||""):"",dev(t)?"":t.access,t.whyhave,critTool(t)?t.supc:"",critTool(t)?t.notice:"",critTool(t)?t.others:""]
+  // 3.5 r3 (F2): a tool not fully answered has its answers, but no action and no checks, as on screen.
+  var rows=state.tools.map(function(t){var sc=scored(t),a=sc?action(t):"";return [t.name,!sc?"":a==="Keep"?"No action needed":a===FIX?a:ACT(a),sc?safety(t):"",sc?control(t):"",sc?exitL(t):"",sc?t.value:"",sc?mission(t):"",t.job,t.kind,t.owner,t.account,t.admins,dev(t)||app(t)?"":t.recovery,t.users,t.cost,t.hours,t.depend,t.data,t.renewal,t.signin,t.where,t.based,dev(t)?"":t.open,t.terms,t.exp,t.copy,t.ai,t.rights,t.env,t.fits,t.approved,({"Reduce dependency":"Rely on it less","Retire":"Stop using"}[t.decision]||t.decision),t.next,t.renewalDate,t.due,t.kind==="AI tool"?t.reads:"",t.kind==="AI tool"?t.act:"",t.kind==="AI tool"?(KEEPW[t.keep]||""):"",dev(t)?"":t.access,t.whyhave,critTool(t)?t.supc:"",critTool(t)?t.notice:"",critTool(t)?t.others:""]
     .map(function(v){return String(v==null?"":v).replace(/[\t\n\r]/g," ");});});
   return [H].concat(rows);
 }
@@ -1135,7 +1191,7 @@ function board(){
   var cost=state.tools.reduce(function(s,t){return s+(Number(t.cost)||0);},0);
   var today=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
   // A sole trader's summary is written as "I" throughout; everyone else's as "we" (28 Oct 2026).
-  var me=SOLE(),my=function(s){return me?s.replace(/\byour\b/g,"my").replace(/\byou (hold|still|can|accept|need|keep)\b/g,"I $1").replace(/\bcheck you can\b/g,"check I can").replace(/\byou trust\b/g,"I trust"):s;};
+  var me=SOLE(),my=function(s){return me?s.replace(/\byour\b/g,"my").replace(/\byou (hold|still|can|accept|need|keep)\b/g,"I $1").replace(/\bcheck you can\b/g,"check I can").replace(/\byou trust\b/g,"I trust").replace(/\b[Yy]ou are\b/g,function(m){return m[0]==="Y"?"I am":"I am";}).replace(/\bYou (can|have|said|noted|keep|need|may)\b/g,"I $1").replace(/\byou (have|said|noted|may|rely)\b/g,"I $1"):s;};
   var L=[(me?"Technology check: summary":"Technology check: summary for our "+TR())+", "+today,""];
   // What matters to us (3.0): said first, so the reader knows what was weighed. It changes no count below.
   var hi=highThemes(),lo=THEMES.filter(function(x){return prioOf(x[0])==="Lower";});
@@ -1146,7 +1202,7 @@ function board(){
     L.push("");}
   var open=state.tools.length-d.length;
   L.push(me?"1. What I depend on":"1. What we depend on");
-  L.push((me?"I use ":"We use ")+state.tools.length+" tool"+(state.tools.length===1?"":"s")+(ai?", including "+ai+" AI tool"+(ai===1?"":"s"):"")+". "+(me?"I could":"We could")+" not work without "+crit+". "+pers+" hold information about people."+(cost>0?" Together they cost "+money(cost)+" a year.":""));
+  L.push((me?"I use ":"We use ")+state.tools.length+" tool"+(state.tools.length===1?"":"s")+(ai?", including "+ai+" AI tool"+(ai===1?"":"s"):"")+". "+(me?"I could":"We could")+" not work without "+crit+". "+pers+" "+(pers===1?"holds":"hold")+" information about people."+(cost>0?" Together they cost "+money(cost)+" a year.":""));
   // Exit for critical tools (Paul, 16 Nov 2026, decisions/2026-11-16-stack-check-open-source.md, item 2): how many
   // could be moved, from the Exit answers the tool already has, in place of an open-source count. Summary only: the
   // lights and the suggested action are unchanged. Devices and desktop apps have no export question, so they are counted
@@ -1177,7 +1233,7 @@ function board(){
   if(risky.length)L.push((risky.length===1?"One AI tool, "+oneLine(risky[0].name)+", holds":risky.length+" AI tools ("+risky.map(function(t){return oneLine(t.name);}).join(", ")+") hold")+" personal data, read"+(risky.length===1?"s":"")+" content from outside and can act without a person approving. Limit what "+(risky.length===1?"it":"each")+" can reach or do, or have a person approve each action.");
   // Not sure whether it can act, with the other two parts true: a line to check, not a warning (audience test, 30 Nov).
   ais.filter(function(t){return personal(t)&&t.reads==="Yes"&&t.act==="Don't know";}).forEach(function(t){L.push("Check whether "+oneLine(t.name)+" can act without a person approving: it holds personal data and reads content from outside.");});
-  if(open)L.push(open+" tool"+(open===1?" is":"s are")+" not answered yet and not included below.");
+  if(open)L.push(plural(open,"tool")+" "+(open===1?"is":"are")+" not answered yet and not included below.");
   L.push("");
   // 3.5 (Paul, 1 Dec 2026): the same list as the plan on screen, in the same kinds and counts, with done ones marked.
   var plan=planLines(d),me2=me;
@@ -1190,6 +1246,9 @@ function board(){
   sec(0,me2?"2. What I am fixing now":"2. What we are fixing now","Nothing");
   sec(1,me2?"3. What I need to decide":"3. What we need you to decide","None");
   sec(2,me2?"4. What I will look at this year":"4. What we will look at this year","None");
+  // 3.5 r3 (F7): Worth a look reaches the summary too: no action, but something unclear or that could be better.
+  var wl=d.filter(function(t){return action(t)==="Keep"&&([safety(t),control(t),exitL(t),mission(t)].indexOf("Amber")>=0||t.value==="Amber");});
+  if(wl.length){L.push("Worth a look (no action needed):");wl.forEach(function(t){var r=oneLine(allReasons(t).join(" "));L.push("- "+oneLine(t.name)+": "+(me?my(r):r.replace(/\bYou\b/g,"We").replace(/\byour\b/g,"our").replace(/\byou\b/g,"we")));});L.push("");}
   var cu=comingUp();if(cu.length){L.push("");L.push("Coming up in the next 90 days:");cu.forEach(function(i){L.push("- "+fmtDate(i.d)+": "+oneLine(i.tool)+", "+oneLine(i.what)+(i.who?" ("+oneLine(i.who)+")":""));});}
   L.push("");L.push(me?"Everything else stays as it is. I look at this list again once a year, and whenever I start using a new tool.":"Everything else stays as it is. We look at this list again once a year, and whenever someone starts using a new tool.");
   return L.join("\n");
@@ -1197,8 +1256,8 @@ function board(){
 function copy(text,where){
   var area=document.getElementById("copyArea"+(where||"")),msg=document.getElementById("copied"+(where||""));
   area.value=text;
-  function fallback(){area.hidden=false;area.focus();area.select();msg.textContent="Select all and copy the text below.";}
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){area.hidden=true;msg.textContent="Copied. Paste it where you need it.";},fallback);}
+  function fallback(){area.hidden=false;var sa=document.getElementById("selAll"+(where||""));if(sa)sa.hidden=false;area.focus();area.select();msg.textContent="Select all and copy the text below.";}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){area.hidden=true;var sa=document.getElementById("selAll"+(where||""));if(sa)sa.hidden=true;msg.textContent="Copied. Paste it where you need it.";},fallback);}
   else fallback();
 }
 var STEP_NAMES=["Your tools","The questions","What to do"];
@@ -1218,8 +1277,8 @@ function padForSteps(){var nav=document.querySelector("nav.steps");if(!nav)retur
   document.documentElement.style.scrollPaddingTop=getComputedStyle(nav).position==="sticky"?(h+8)+"px":"";}
 window.addEventListener("resize",padForSteps);
 var PRINT_OPENED=null;
-window.addEventListener("beforeprint",function(){var d=document.querySelector("details.detail");if(d&&!d.open){d.open=true;PRINT_OPENED=d;}});
-window.addEventListener("afterprint",function(){if(PRINT_OPENED){PRINT_OPENED.open=false;PRINT_OPENED=null;}});
+window.addEventListener("beforeprint",function(){PRINT_OPENED=[];document.querySelectorAll('#view details[data-fold="detail"], #view details[data-fold="fits"], #view details[data-fold="health"]').forEach(function(d){if(!d.open){d.open=true;PRINT_OPENED.push(d);}});});
+window.addEventListener("afterprint",function(){if(PRINT_OPENED){PRINT_OPENED.forEach(function(d){d.open=false;});PRINT_OPENED=null;}});
 // Text size can change without a resize, so the bar's own size is watched too.
 if(window.ResizeObserver&&document.querySelector("nav.steps"))new ResizeObserver(function(){padForSteps();}).observe(document.querySelector("nav.steps"));
 

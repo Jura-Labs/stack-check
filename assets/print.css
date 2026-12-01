@@ -14,8 +14,8 @@ select,input[type=text],input[type=date]{border:0;background:transparent;appeara
 
 /* Decide prints as the board paper: folded extras are not printed.
    "Your data" prints the map and its table. */
-details.fold:not(.detail){display:none}
-details.detail>summary{display:none}
+details.fold:not(.detail):not(.healthfold):not(.fits){display:none}
+details.detail>summary,details.healthfold>summary,details.fits>summary{display:none}
 /* Not printed: the copy and save buttons' section, and "Thinking of changing a tool?".
    The date is printed under the title (28 Oct 2026). */
 section[aria-labelledby="outH"],section[aria-labelledby="chgH"]{display:none}

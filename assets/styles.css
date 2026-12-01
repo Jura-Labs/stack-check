@@ -519,3 +519,9 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
   table.health td[data-label]::before{content:attr(data-label);font-size:.82rem;color:var(--muted)}
   table.health tr.hwhy td{border-radius:8px;padding:.5rem}
 }
+
+/* 3.5 r3: the first step, the priority line under a plan line, and the report's folds. */
+.todo .firststep{margin:.2rem 0;padding:.55rem .8rem;border-left:4px solid var(--accent);background:var(--tint);border-radius:6px}
+li.pcard .whyprio{display:block;margin:.1rem 0 0 1.9rem}
+details.healthfold>summary,details.fits>summary{font-weight:600}
+.hkey{margin:.4rem 0}

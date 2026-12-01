@@ -38,7 +38,8 @@ test("item 1: the worked example: plan, tiles and summary agree (6 to fix, 1 dec
   await expect(page.locator('[data-hf="act"]')).toHaveText("Needs something (5)");
   await expect(page.locator('[data-hf="ok"]')).toHaveText("No action needed (4)");
   await expect(page.locator("section.todo p.lead")).toHaveText("5 of your 9 tools need attention. 4 are fine.");
-  await expect(page.locator("section.todo p.small").filter({ hasText: /^9 actions across/ })).toHaveText("9 actions across 5 tools. Ticking a box records that it is done; the checks change when you update the answers.");
+  // 3.5 r3 (text review no. 1): no "across N tools" (it counted five while the lines named six).
+  await expect(page.locator("section.todo p.small").filter({ hasText: /^9 actions\./ })).toHaveText("9 actions. Tick each one when it is done. A check changes only when you change the answer in step 2.");
 });
 
 test("item 1: a charity with grouped lines, an organisation card and a decision after a fix: the three agree", async ({ page }) => {
@@ -97,12 +98,14 @@ test("item 2: a half-answered tool is left out of the plan, health table, glance
   expect(await page.evaluate(() => state.tools.map((t) => [answered(t), essentialsDone(t)]))).toEqual([[true, true], [true, false], [true, true]]);
   await results(page);
   const banner = page.locator("#view > .banner");
-  await expect(banner).toContainText("1 of 3 tools");
-  await expect(banner).toContainText("not fully answered yet, so it is not checked.");
+  // 3.5 r3 (F2): the banner names the tools not fully answered.
+  await expect(banner).toContainText("Not answered yet: Zoom.");
+  await expect(banner).toContainText("It still has questions to answer, so it is not checked yet.");
   const plan = await readPlan(page);
   expect(plan.flatMap((c) => c.lines.map((l) => l.text)).filter((t) => /Zoom/.test(t))).toEqual([]);
   expect(await page.$$eval("table.health tr[data-hrow] th", (ths) => ths.map((th) => th.firstChild.textContent))).toEqual(["Trello", "Canva"]);
   expect(await page.locator("section.glance").textContent()).not.toContain("Zoom");
+  expect(await page.locator('details[data-fold="fits"] .strip').textContent()).not.toContain("Zoom"); // 3.5 r3 (F2): nor the map's strip
   const b = await page.evaluate(() => board());
   expect(b).not.toMatch(/- Zoom|Zoom:/);
   expect(b).toContain("1 tool is not answered yet and not included below.");
@@ -130,7 +133,7 @@ test("item 2: a device and an app can be finished through their own questions, a
   ]);
   expect(await page.evaluate(() => state.tools.map(essentialsDone))).toEqual([false, false]);
   await results(page);
-  await expect(page.locator("#view > .banner")).toContainText("2 of 2 tools are not fully answered yet, so they are not checked.");
+  await expect(page.locator("#view > .banner")).toContainText("Not answered yet: Laptops on Windows 10, KeePassXC. They still have questions to answer, so they are not checked yet."); // 3.5 r3 (F2)
   await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
   await page.click("#finish");
   await page.waitForFunction(() => state.step === 3);
@@ -183,7 +186,9 @@ test("item 3: every amber or red check has a reason, in the Why of the health ta
   }
   // The fallback reasons, word for word.
   const r = await page.evaluate(() => state.tools.map((t) => [t.name, [].concat(why(t).control, why(t).exit, why(t).mission)]));
-  expect(r.find((x) => x[0] === "Canva")[1]).toEqual(["Not fully checked: answer the three values questions under More questions (AI training, human rights, environment)."]);
+  // 3.5 r3 (decision 3): the reason names the values questions to answer, and a button opens them.
+  expect(r.find((x) => x[0] === "Canva")[1]).toEqual(["To check it fully, answer the values questions under More questions: AI training, human rights and the environment."]);
+  await expect(page.locator(`#hw-${await page.evaluate(() => state.tools[0].key)} [data-detail]`)).toHaveText(/^Answer the values questions/);
   expect(r.find((x) => x[0] === "Xero")[1]).toEqual(["You may not be able to get your information out."]);
   await expect(page.locator(`#hw-${await page.evaluate(() => state.tools[2].key)}`)).toContainText("You said it is only partly worth the cost.");
 });
@@ -316,11 +321,13 @@ test("item 6: the key to the five marks is above the glance boxes", async ({ pag
   await own(page, "nonprofit", [{ lib: "zoom", a: ok({ signin: "No" }) }, { lib: "canva", a: OK }]);
   await results(page);
   const r = await page.evaluate(() => {
-    const p = document.querySelector("#panel-layers > p.small"), l = document.querySelector("#panel-layers .layers");
-    return [p.textContent.startsWith("Boxes are coloured by what to do"), !!(p.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)];
+    // 3.5 r3 (text review no. 11): the key is three short rows (colour, size, marks) and the marks' order.
+    const p = document.querySelector("#panel-layers > ul.key3"), l = document.querySelector("#panel-layers .layers");
+    return [[...p.querySelectorAll("li")].map((li) => li.textContent.split(":")[0]).join(","), !!(p.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)];
   });
-  expect(r).toEqual([true, true]);
-  await expect(page.locator("#panel-layers > p.small")).toContainText("The five marks on each box are, in order: Safe to use, Someone in charge, Free to leave, Worth the cost, Fits our values.");
+  expect(r).toEqual(["Colour,Size,Marks,In order", true]);
+  for (const li of await page.locator("#panel-layers > ul.key3 li").allTextContents()) if (!li.startsWith("In order")) expect(li.split(/\s+/).length, li).toBeLessThan(11);
+  await expect(page.locator("#panel-layers > ul.key3")).toContainText("In order: Safe to use, Someone in charge, Free to leave, Worth the cost, Fits our values.");
 });
 
 // ---------- 7. Wording ----------
@@ -332,7 +339,7 @@ test("item 7: one vocabulary: the values concern, the checks' names in the regis
   await openDetail(page);
   const reg = page.locator("details.detail table.reg").last();
   await expect(reg.locator("td[data-label='The five checks']").first()).toBeVisible();
-  expect(await reg.locator("tbody tr").first().locator(".minis .light").allTextContents()).toEqual(["Safe to use: Green", "Someone in charge: Green", "Free to leave: Green", "Worth the cost: Green", "Fits our values: Red"].map((x) => x));
+  expect(await reg.locator("tbody tr").first().locator(".minis .light").allTextContents()).toEqual(["Safe to use: OK", "Someone in charge: OK", "Free to leave: OK", "Worth the cost: OK", "Fits our values: Problem"].map((x) => x)); // 3.5 r3 (F18): OK, Check, Problem
   await page.evaluate(() => { state.org = "cci"; render(); });
   expect(await page.evaluate(() => why(state.tools[1]).mission)).toEqual(["It does not fit your values."]);
 });
@@ -343,10 +350,10 @@ test("item 7: a sole trader's words, and one tool", async ({ page }) => {
   await page.evaluate(() => { state.cur = 1; go(3); });
   await expect(page.getByRole("group", { name: "Is it worth the money and your time?" })).toBeVisible();
   await results(page);
-  await expect(page.locator("#panel-layers .stile.personal")).toContainText("Not in your business's name: Dropbox.");
+  await expect(page.locator("#panel-layers .stile.personal")).toContainText("In your personal account: Dropbox. If you lose that account, the work goes with it."); // 3.5 r3 (text review no. 10)
   await own(page, "nonprofit", [{ lib: "canva", a: OK }]);
   await results(page);
-  await expect(page.locator("section.todo p.lead")).toHaveText("Your one tool is working well. Look again in 12 months.");
+  await expect(page.locator("section.todo p.lead")).toHaveText("Your tool is working well. Look at this list again once a year."); // 3.5 r3 (F8, F18)
   expect(await page.evaluate(() => board())).toContain("We use 1 tool. ");
 });
 

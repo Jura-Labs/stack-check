@@ -255,13 +255,13 @@ test("What to do: a card kept only for the person's own next step has its line t
 test("What to do: nothing to do, and no tool answered", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "canva", a: OK }, { lib: "xero", a: OK }]);
   await step(page, 3);
-  await expect(page.locator("section.todo p.lead")).toHaveText("All 2 of your tools are working well. Look again in 12 months.");
+  await expect(page.locator("section.todo p.lead")).toHaveText("All 2 of your tools are working well. Look at this list again once a year."); // 3.5 r3 (F18)
   expect(await todo(page)).toEqual([]);
   await expect(page.locator("section.todo")).not.toContainText("No action needed:"); // 3.2: was "Working well:"
   await own(page, "nonprofit", [{ lib: "canva" }]);
   await step(page, 3);
   await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
-  await expect(page.locator("#view > .banner")).toContainText("1 of 1 tool is not fully answered yet, so it is not checked."); // 3.5 wording
+  await expect(page.locator("#view > .banner")).toContainText("Not answered yet: Canva. It still has questions to answer, so it is not checked yet."); // 3.5 r3 (F2) wording
 });
 
 test("What to do: a sole trader's lines are in their words", async ({ page }) => {
@@ -334,7 +334,8 @@ test("the detail fold: closed at first, holds everything else, and stays open ac
     await expect(page.locator(sel).first(), sel).toBeHidden();
     expect(await page.locator("details.detail " + sel).count(), sel).toBeGreaterThan(0);
   }
-  // Outside it: the health table, what to do, the map (3.2), the way back and print.
+  // Outside it: the health table, what to do, the map (3.2; in the fold "See how it fits together" since 3.5 r3, opened by
+  // step()), the way back and print.
   for (const sel of ["section.health-s", "section.todo", "#whereH", "#view svg.map", "#back2", "#printDecide", "#clearAll"]) await expect(page.locator(sel).first(), sel).toBeVisible();
   for (const sel of ["#whereH", "svg.map", "section.health-s", "section.todo"]) expect(await page.locator("details.detail " + sel).count(), sel).toBe(0);
   await d.locator("> summary").click();
