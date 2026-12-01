@@ -130,34 +130,34 @@ var KIND_OPEN={};
 function why(t){
   var w={safety:[],control:[],exit:[],mission:[],from:{}};
   if(!answered(t))return w;
-  if(safety(t)==="Red")w.safety.push(dev(t)?(devUnsure(t)?"You are not sure the devices are encrypted and still get security updates.":"The devices are not encrypted, or no longer get security updates."):"It holds "+t.data.toLowerCase()+" data, and sign-in is not "+(t.signin===DK?"known to be ":"")+"protected.");
+  if(safety(t)==="Red")w.safety.push(dev(t)?(devUnsure(t)?"You are not sure the devices are locked if lost, and still get security updates.":"Some devices are not locked if lost, or no longer get security updates."):(t.data==="Sensitive"?"It holds sensitive details":"It holds people's details")+(t.signin===DK?", and you are not sure it needs more than a password to get in.":", and a password alone gets in."));
   // Register v2.3: a tool holding personal data that offers no two-step sign-in is Amber (Paul, 30 Nov 2026).
-  if(safety(t)==="Amber")w.safety.push(t.signin==="Not offered"?"It holds "+t.data.toLowerCase()+" data, and it offers no two-step sign-in. Use a password you use nowhere else, keep less personal information in it, and ask the supplier whether two-step sign-in is coming.":"Sign-in is not protected, but it holds no personal data.");
-  if(!own(t))w.control.push("Nobody owns it.");
-  if(t.account==="Personal"&&!app(t))w.control.push(dev(t)?"They are staff's own devices.":SOLE()?"It is on a personal account.":"It is on someone's personal account.");
-  if(oneAdmin(t))w.control.push(app(t)?"Only one person can open the files.":"Only one person can manage it.");
-  if(t.admins===DK)w.control.push("You are not sure who can manage it.");
-  if(t.where===DK&&!app(t)&&!platform(t))w.control.push("You are not sure where the data is stored.");
+  if(safety(t)==="Amber")w.safety.push(t.signin==="Not offered"?(t.data==="Sensitive"?"It holds sensitive details":"It holds people's details")+", and it has no two-step sign-in. Use a password you use nowhere else, keep less about people in it, and ask the supplier whether two-step sign-in is coming.":"A password alone gets in, but it holds nothing about people.");
+  if(!own(t))w.control.push("Nobody is responsible for it.");
+  if(t.account==="Personal"&&!app(t))w.control.push(dev(t)?"They are staff's own devices.":SOLE()?"It is in your personal account.":"It is in one person's name.");
+  if(oneAdmin(t))w.control.push(app(t)?"Only one person can open the files.":"Only one person has full access.");
+  if(t.admins===DK)w.control.push("You are not sure who has full access.");
+  if(t.where===DK&&!app(t)&&!platform(t))w.control.push("You are not sure where the information is kept.");
   if(control(t)==="Amber"){
-    if(platform(t)&&(t.where===DK||!t.where)){w.control.push("The platform does not publish where it keeps data.");w.from["The platform does not publish where it keeps data."]="where";}
-    if(personal(t)&&t.terms!=="Yes"&&!dev(t)&&!app(t)&&!platform(t)){w.control.push("No data protection terms recorded.");w.from["No data protection terms recorded."]="terms";}
+    if(platform(t)&&(t.where===DK||!t.where)){w.control.push("The platform does not say where it keeps information.");w.from["The platform does not say where it keeps information."]="where";}
+    if(personal(t)&&t.terms!=="Yes"&&!dev(t)&&!app(t)&&!platform(t)){w.control.push("No written agreement about people's information is recorded.");w.from["No written agreement about people's information is recorded."]="terms";}
     var sx=t.where===ELSE?"Sensitive information is kept outside the UK, EU or EEA. Write down where it is kept and who agreed to it.":"The supplier is based outside the UK, EU or EEA. Write down where your information is kept and who agreed to it.",px="Personal information is kept outside the UK, EU or EEA. Write down where it is kept and who agreed to it.";
     if(t.data==="Sensitive"&&(t.where===ELSE||t.based===ELSE)){w.control.push(sx);w.from[sx]=t.where===ELSE?"where":"based";}
     else if(t.data==="Personal"&&t.where===ELSE){w.control.push(px);w.from[px]="where";}
     // Register v2.3: account recovery.
-    if((t.recovery==="No"||t.recovery===DK)&&!dev(t)&&!app(t)&&t.signin==="Yes")w.control.push(t.recovery==="No"?(SOLE()?"If you lost your phone or sign-in code, nobody else could get in. Keep recovery codes somewhere someone you trust can reach.":"If the person with the sign-in code left or lost their phone, nobody else could get in. Keep recovery codes where a second person can reach them."):(SOLE()?"You are not sure whether someone else could get in if you lose your sign-in code. Check, and keep recovery codes somewhere someone you trust can reach.":"You are not sure whether someone else could get in if the sign-in code is lost. Ask the owner to check, and keep recovery codes where a second person can reach them."));
+    if((t.recovery==="No"||t.recovery===DK)&&!dev(t)&&!app(t)&&t.signin==="Yes")w.control.push(t.recovery==="No"?(SOLE()?"If you lost your phone or sign-in code, nobody else could get in. Keep backup sign-in codes somewhere someone you trust can reach.":"If the person with the sign-in code left or lost their phone, nobody else could get in. Keep backup sign-in codes where a second person can reach them."):(SOLE()?"You are not sure whether someone else could get in if you lose your sign-in code. Check, and keep backup sign-in codes somewhere someone you trust can reach.":"You are not sure whether someone else could get in if the sign-in code is lost. Ask the owner to check, and keep backup sign-in codes where a second person can reach them."));
   }
   var e=exitL(t);
   if(e&&e!=="Green"){
-    if(!dev(t)&&!app(t)&&t.exp!=="Yes"){var ex=t.exp==="Partial"?"You can only export some of the data.":"You may not be able to get the data out.";w.exit.push(ex);w.from[ex]="exp";}
-    if(t.copy!=="Yes")w.exit.push(t.depend==="Critical"?"You have no backup you have tested, and you rely on this tool.":"You have no backup you have tested.");
+    if(!dev(t)&&!app(t)&&t.exp!=="Yes"){var ex=t.exp==="Partial"?"You can only download some of the information.":"You may not be able to get your information out.";w.exit.push(ex);w.from[ex]="exp";}
+    if(t.copy!=="Yes")w.exit.push(t.depend==="Critical"?"You have no spare copy you have tried, and you rely on this tool.":"You have no spare copy you have tried.");
   }
   var m=mission(t);
   if(m==="Red"){
     if(t.fits==="No")w.mission.push("It does not fit your "+(ML()==="Mission"?"mission":"values")+".");
     if(t.rights==="Serious concern")w.mission.push("A serious human rights concern.");
     if(t.env==="Serious concern")w.mission.push("A serious environmental concern.");
-    if(t.ai==="Yes"&&personal(t))w.mission.push("The supplier trains AI on personal data you hold.");
+    if(t.ai==="Yes"&&personal(t))w.mission.push("The supplier uses information about people that you keep in it to train its AI.");
   }
   return w;
 }
@@ -190,11 +190,27 @@ function money(n){return SYM()+Number(n||0).toLocaleString("en-GB");}
 function TR(){return BOARD()||"records";}
 // The register says "Keep"; the tool says "Working well" (Paul, 30 Nov 2026, register v2.3 plan choice C).
 // A sole trader reads "Fix now" and "A decision for you", so "Your decision" is only the column of four decision words (Paul, 30 Nov 2026).
-function ACT(a){if(a==="Keep")return "Working well";if(a===FIX)return SOLE()?"Fix now":FIX;if(a!==DECIDE)return a;return SOLE()?"A decision for you":BOARD()==="trustees"?DECIDE:BOARD()==="team"?"A decision for the team":"A decision for the board";}
+var CHECKS=[["safety","Safe to use","A stolen password or laptop is not enough to get in."],["control","Someone in charge","A named person is responsible, the account is the organisation's, a second person can get in, and you know where the information is kept."],["exit","Free to leave","You have your own copy you have tried, and can download everything."],["value","Worth the cost","Used, and worth the money and staff time."],["mission","Fits our values","You would be happy to say in public that you use it."]];
+function checkName(k){return k==="control"&&SOLE()?"Not just me":CHECKS.find(function(c){return c[0]===k;})[1];}
+function checkVal(t,k){return k==="safety"?safety(t):k==="control"?control(t):k==="exit"?exitL(t):k==="value"?t.value:mission(t);}
+function pill(v){var c=v==="Green"?"ok":v==="Amber"?"warn":v==="Red"?"bad":"none",w=v==="Green"?"OK":v==="Amber"?"Check":v==="Red"?"Problem":"Not checked";return '<span class="pill '+c+'"><i aria-hidden="true"></i>'+w+'</span>';}
+// Report concept B (Paul, 1 Dec 2026): each tool's five checks at a glance, and what to do, with the reasons one click away.
+function healthTable(done){
+  var ord=[FIX,DECIDE,YEAR,"Keep"],rows=done.slice().sort(function(a,b){return ord.indexOf(action(a))-ord.indexOf(action(b));});
+  return '<div class="filters row" role="group" aria-label="Show"><button type="button" class="chip" data-hf="all" aria-pressed="true">All '+done.length+'</button><button type="button" class="chip" data-hf="act" aria-pressed="false">Needs something ('+done.filter(function(t){return action(t)!=="Keep";}).length+')</button><button type="button" class="chip" data-hf="ok" aria-pressed="false">No action needed ('+done.filter(function(t){return action(t)==="Keep";}).length+')</button></div>'+
+    '<div class="tablewrap" role="region" aria-label="Each tool\'s checks, scrolls sideways" tabindex="0"><table class="health"><thead><tr><th scope="col">Tool</th>'+CHECKS.map(function(c){return '<th scope="col">'+esc(checkName(c[0]))+'</th>';}).join("")+'<th scope="col">What to do</th><th scope="col"><span class="vh">Reasons</span></th></tr></thead><tbody>'+
+    rows.map(function(t){var a=action(t),w=why(t),r=[].concat(w.safety,w.control,w.exit,w.mission),ns=nextStep(t),id="hw-"+esc(t.key);
+      return '<tr data-hrow="'+(a==="Keep"?"ok":"act")+'"><th scope="row">'+esc(t.name)+'<div class="small muted">'+(own(t)?esc(ownerName(t)):"Nobody responsible yet")+'</div></th>'+CHECKS.map(function(c){return '<td>'+pill(checkVal(t,c[0]))+'</td>';}).join("")+
+        '<td><span class="when '+(a===FIX?"now":a===DECIDE?"dec":a===YEAR?"year":"ok")+'">'+esc(ACT(a))+'</span></td><td>'+(r.length||ns?'<button type="button" class="btn ghost small" aria-expanded="false" aria-controls="'+id+'" data-hwhy>Why<span class="vh"> for '+esc(t.name)+'</span></button>':"")+'</td></tr>'+
+        (r.length||ns?'<tr class="hwhy" id="'+id+'" hidden><td colspan="8">'+esc(r.join(" "))+(ns?' <b>'+esc(ns)+'</b>':"")+'</td></tr>':"");}).join("")+'</tbody></table></div>'+
+    '<div class="legend small"><span>'+pill("Green")+' no problem found</span><span>'+pill("Amber")+' something unclear or could be better</span><span>'+pill("Red")+' problem found</span></div>'+
+    '<details class="facts"><summary>What the five checks mean</summary><ul class="small">'+CHECKS.map(function(c){return '<li><b>'+esc(checkName(c[0]))+':</b> '+esc(c[2])+'</li>';}).join("")+'<li>The colours show what we found. The action beside each tool says what to do and when.</li></ul></details>';
+}
+function ACT(a){if(a==="Keep")return "No action needed";if(a===FIX)return SOLE()?"Fix now":FIX;if(a!==DECIDE)return a;return SOLE()?"A decision for you":BOARD()==="trustees"?DECIDE:BOARD()==="team"?"A decision for the team":"A decision for the board";}
 // The heading over those decisions in the summary.
 function DECS(){return SOLE()?"My decisions":BOARD()==="trustees"?"Decisions for the trustees":BOARD()==="team"?"Decisions for the team":"Decisions for the board";}
 // Devices answered "Not sure" (and nothing answered No) are unknown, not failed.
-function deviceStep(t){var s=[];if(t.enc==="No"||t.enc==="Some of them")s.push("Switch on encryption (BitLocker or FileVault) on every device.");if(t.upd==="No")s.push("Upgrade or replace the ones that no longer get security updates.");return s.join(" ")||"Upgrade, encrypt or replace these devices.";}
+function deviceStep(t){var s=[];if(t.enc==="No"||t.enc==="Some of them")s.push("Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read.");if(t.upd==="No")s.push("Some no longer get security updates: move them to a system that does, or replace them.");return s.join(" ")||"Upgrade, encrypt or replace these devices.";}
 function devUnsure(t){return dev(t)&&t.enc!=="No"&&t.enc!=="Some of them"&&t.upd!=="No"&&(t.enc===DK||t.upd===DK);}
 // A red Mission light nobody has approved (register column AD blank) is still a decision to make.
 function pendingMission(t){return mission(t)==="Red"&&!(t.approved&&String(t.approved).trim());}
@@ -211,18 +227,18 @@ function adminAdvice(list){var nd=list.filter(dev).length;
 function nextStep(t,skipAdmin,skipSignin){
   var a=action(t),s=[];
   if(a===FIX){
-    if(safety(t)==="Red"&&!(skipSignin&&!dev(t)))s.push(dev(t)?(devUnsure(t)?"Check encryption (BitLocker or FileVault) and updates on each device.":deviceStep(t)):t.signin===DK?(SOLE()?"Check whether two-step sign-in (MFA) is on, and switch it on if not.":"Check whether two-step sign-in (MFA) is on for everyone, and switch it on where it is not."):SOLE()?"Switch on two-step sign-in (MFA).":"Switch on two-step sign-in (MFA) for everyone.");
-    if(!own(t))s.push("Name an owner.");
-    if(oneAdmin(t)&&!(skipAdmin&&!app(t)))s.push(app(t)?"Make sure someone else can open the files"+(t.lib==="keepassxc"?", and knows where the master password is kept.":"."):dev(t)?"Make sure a second person can get into them if the user leaves.":"Add a second admin.");
-    if(t.account==="Personal"&&personal(t)&&!app(t))s.push(dev(t)?"Agree rules for using personal devices for work, or provide work devices.":SOLE()?"Move it to a business account.":"Move the work to an organisation account.");
+    if(safety(t)==="Red"&&!(skipSignin&&!dev(t)))s.push(dev(t)?(devUnsure(t)?"Check each device is locked if lost (BitLocker or FileVault) and still gets updates.":deviceStep(t)):t.signin===DK?(SOLE()?"Check you use two-step sign-in (MFA), and turn it on if not.":"Check everyone uses two-step sign-in (MFA), and turn it on where they do not."):SOLE()?"Turn on two-step sign-in (MFA).":"Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough.");
+    if(!own(t))s.push("Name someone responsible.");
+    if(oneAdmin(t)&&!(skipAdmin&&!app(t)))s.push(app(t)?"Make sure someone else can open the files"+(t.lib==="keepassxc"?", and knows where the master password is kept.":"."):dev(t)?"Make sure a second person can get into them if the user leaves.":"Give a second person full access.");
+    if(t.account==="Personal"&&personal(t)&&!app(t))s.push(dev(t)?"Agree rules for using personal devices for work, or provide work devices.":SOLE()?"Move it to a business account.":"Move the work to an account in the organisation's name.");
     return s.join(" ");
   }
   if(a===DECIDE)return SOLE()?"Decide whether you accept this "+ML()+" concern, and write down your decision.":"Take the "+ML()+" concern to your "+TR()+". Record who approved the trade-off, or plan a change.";
   if(a===YEAR){
     // Two or more reds without a specific risk (v2.2's "Review at renewal"): look again before it renews.
     if(!((personal(t)&&(control(t)==="Red"||exitL(t)==="Red"))||(t.depend==="Critical"&&exitL(t)==="Red")))return "Check whether you still need it, before it next renews.";
-    if(exitL(t)==="Red")s.push(dev(t)?"Back up what is on them, and test a restore.":app(t)?"Copy the files somewhere else, and check you can open the copy.":"Keep your own copy of the data, and test that you can restore it.");
-    if(control(t)==="Red")s.push(t.where===DK?"Find out where the data is kept. Send the supplier the data questions.":"Sort out who controls the account.");
+    if(exitL(t)==="Red")s.push(dev(t)?"Keep a spare copy of what is on them, and try getting it back.":app(t)?"Copy the files somewhere else, and check you can open the copy.":"Keep your own copy of everything in it, and check you can open it.");
+    if(control(t)==="Red")s.push(t.where===DK?"Find out where the information is kept. Ask the supplier (there is an email to copy on its page).":"Sort out who is responsible and who has access.");
     return s.join(" ");
   }
   return "";
@@ -389,6 +405,12 @@ function radios(name,options,val,labels){
   return '<div class="opts">'+options.map(function(o,i){var id=name+"-"+i;
     return '<label class="opt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o)+'"'+(val===o?" checked":"")+'><span>'+esc(labels&&labels[i]?labels[i]:o)+'</span></label>';}).join("")+'</div>';
 }
+// 3.2: a question with large answers, each with an optional one-line meaning, and a line on why it is asked.
+function qBig(field,t,legend,opts,why){
+  var name=field+"-"+t.key,wid="why-"+field+"-"+t.key;
+  return '<fieldset class="q big"'+(why?' aria-describedby="'+wid+'"':"")+'><legend>'+esc(legend)+'</legend><div class="bigopts">'+opts.map(function(o,i){var id=name+"-"+i;
+    return '<label class="bopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[field]===o[0]?" checked":"")+'><span><b>'+esc(o[1])+'</b>'+(o[2]?'<small>'+esc(o[2])+'</small>':"")+'</span></label>';}).join("")+'</div>'+(why?'<span class="hint why" id="'+wid+'">'+esc(why)+'</span>':"")+'</fieldset>';
+}
 function q(field,t,legend,hint,labels){
   var hid="hint-"+field+"-"+t.key;
   return '<fieldset class="q"'+(hint?' aria-describedby="'+hid+'"':"")+'><legend>'+legend+'</legend>'+radios(field+"-"+t.key,OPT[field],t[field],labels)+(hint?'<span class="hint" id="'+hid+'">'+hint+'</span>':"")+'</fieldset>';
@@ -421,12 +443,12 @@ function renderStart(){
   var own=state.mode!=="example"&&state.tools.length?state:ownSaved(),n=own?own.tools.length:0,a=own?own.tools.filter(essentialsDone).length:0;
   var h='<section class="panel stack" aria-labelledby="startH"><h2 id="startH">'+(own?"Welcome back":"Start here")+'</h2>'+
     (own?'<p><b>'+a+' of '+n+' tool'+(n===1?"":"s")+' answered</b> in this browser.</p><div class="row"><button type="button" class="btn primary" id="carryOn">Carry on where you left off</button></div>':'')+
-    '<p>List every tool your organisation uses, see where your data goes, and get a recommendation on what to do. The essentials take about 3 minutes a tool, '+(own?(n-a?"so the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):"and every tool on your list has them answered"):"so 10 tools take about 30 minutes")+'. You can stop and carry on later.</p>'+
+    '<p>List your software and devices. Get a short list of what to fix, what '+(SOLE()?"you need to":"your "+BOARD()+" must")+' decide and what to look at this year. About 3 minutes a tool'+(own?(n-a?": the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):", and every tool on your list is answered"):": 10 tools take about 30 minutes")+'. You can stop and carry on later.</p>'+
     '<ol class="startsteps"><li><b>Tick your tools.</b></li><li><b>Answer the questions,</b> one tool at a time: about ten quick ones each.</li><li><b>See what to do:</b> what to fix, what '+(SOLE()?"you need to":"your "+BOARD()+" must")+' decide, and what to look at this year.</li></ol>'+
     (own?"":orgFields())+
     '<div class="row">'+(own?'<button type="button" class="btn" id="startNew" data-umami-event="start-own" data-umami-event-place="start-new-list">Start a new list</button>':'<button type="button" class="btn primary" id="startNew" data-umami-event="start-own" data-umami-event-place="start">Start your own</button>')+
     '<button type="button" class="btn" id="seeExample">See the example</button><input type="file" id="openFile0" class="vh" accept=".json,application/json"><label class="btn" for="openFile0">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div>'+
-    '<p class="small muted">Prefer to work offline, or in a spreadsheet? The same check as a register template: '+DOWNLOADS+'.</p></section>';
+    '<p class="small muted">Prefer a spreadsheet? Download the same check: '+DOWNLOADS+'.</p></section>';
   view.innerHTML=h;
   if(!own)bindOrg();
   var co=document.getElementById("carryOn");if(co)co.addEventListener("click",function(){state=own;RESUME=own.step>0?own.step:RESUME;go(RESUME);});
@@ -481,7 +503,19 @@ function relocate(change,focusId){
 }
 var CCYS=[["GBP","Pound sterling (£)"],["EUR","Euro (€)"],["USD","US dollar (US$)"],["CAD","Canadian dollar (CA$)"],["DKK","Danish krone (DKK)"],["SEK","Swedish krona (SEK)"],["NOK","Norwegian krone (NOK)"],["CHF","Swiss franc (CHF)"]];
 function ccyLabel(){return (CCYS.find(function(o){return o[0]===(state.ccy||"GBP");})||CCYS[0])[1];}
+var JOBS=[["How do you send email and keep shared files?",["Email, documents and files"]],
+  ["How do you talk and meet, inside and outside the team?",["Talking and meeting"]],
+  ["How do you keep in touch with SUPPORTERS and send newsletters?",["Supporters and fundraising"]],
+  ["How do you take donations, payments, tickets or bookings?",["Donations, payments and events"]],
+  ["How do you do the accounts, payroll and staff records?",["Money","Staff, payroll and HR"]],
+  ["What runs your website and online forms?",["Websites and forms"]],
+  ["Where are you on social media?",["Social media and advertising"]],
+  ["Does anyone use AI tools for work, even on their own account?",["AI tools"]],
+  ["How do you keep passwords, plan tasks and make graphics?",["Security and task management","Design"]],
+  ["What laptops and phones do people use for work?",["Laptops and phones"]]];
+function jobQ(i){return JOBS[i][0].replace("SUPPORTERS",SOLE()?"clients":state.org==="cci"?"audiences":"supporters");}
 function renderPick(){
+  var J=JOBS.length;state.job=Math.max(0,Math.min(J-1,state.job||0));var findQ=(state.findQ||"").trim();
   view.querySelectorAll("details[data-fold1]").forEach(function(d){FOLD1[d.dataset.fold1]=d.open;});
   var chosen={};state.tools.forEach(function(t){if(t.lib)chosen[t.lib]=true;});
   var customs=state.tools.filter(function(t){return !t.lib;});
@@ -489,19 +523,25 @@ function renderPick(){
   var h='<details class="facts" data-fold1="org"'+(FOLD1.org?" open":"")+'><summary>For: '+esc(orgSummary())+' (change)</summary><div class="s11 stack">'+orgFields()+'</div></details>';
   if(!SOLE())h+='<details class="fold" data-fold1="ask"'+(FOLD1.ask?" open":"")+'><summary>Before you start, ask your team</summary><div class="stack askfold"><p class="muted">Ask "What tools are you using for work?", not "What software does the organisation use?" People will always find tools to get their work done. Copy this message and send it round.</p>'+
     '<div class="askbox">'+esc(ASK)+'</div><div class="row"><button type="button" class="btn" id="copyAsk">Copy the message</button><span id="copied" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea></div></details>';
-  h+='<section class="panel stack" aria-labelledby="pickH"><div class="s5 stack"><h2 id="pickH" tabindex="-1">List every service</h2><p class="muted">Include the free ones, AI tools, and your laptops. The essentials take about 3 minutes a tool. You can always return and add more detail later.</p></div>'+
-    '<div class="s6 field"><label for="findTool">Find a tool</label><input type="search" id="findTool" placeholder="Type to filter the list" autocomplete="off" value="'+esc(state.findQ||"")+'"><span id="findNone" class="small muted" role="status" aria-live="polite">'+(state.findQ?esc(FIND_MSG):"")+'</span></div><p id="pickCount" class="small" role="status" aria-live="polite"></p><div class="groups">';
-  LIB.forEach(function(g){
+  h+='<section class="panel stack" aria-labelledby="pickH"><div class="s5 stack"><h2 id="pickH" tabindex="-1">Find your tools, one job at a time</h2><p class="muted">Ten everyday jobs. Tick what you use for each, or skip it. Count free tools, personal accounts used for work, and laptops. About 3 minutes a tool when you answer the questions; you can stop and carry on later.</p></div>'+
+    '<div class="s6 field"><label for="findTool">Know what you use? Find a tool</label><input type="search" id="findTool" placeholder="Type to filter the list" autocomplete="off" value="'+esc(state.findQ||"")+'"><span id="findNone" class="small muted" role="status" aria-live="polite">'+(state.findQ?esc(FIND_MSG):"")+'</span></div><p id="pickCount" class="small" role="status" aria-live="polite"></p><div class="groups">';
+  var byG={};LIB.forEach(function(g){byG[g.g]=g;});
+  h+='<p class="small" id="jobProgress">'+(findQ?"Showing every job that matches.":"Job "+(state.job+1)+" of "+J+".")+'</p>';
+  JOBS.forEach(function(job,ji){
+  h+='<section class="job" data-job="'+ji+'"'+(findQ||ji===state.job?"":" hidden")+' aria-labelledby="jobH'+ji+'"><h3 id="jobH'+ji+'" tabindex="-1">'+esc(jobQ(ji))+'</h3>';
+  job[1].forEach(function(gn){var g=byG[gn];if(!g)return;
     var extra=g.items.filter(function(t){return SEARCH_ONLY[t.id];});
     // A group whose tools are all search-only keeps its heading, with a line saying how to add one.
     var allExtra=extra.length===g.items.length,names=extra.map(function(t){return t.name.replace(/ \(.*\)$/,"");}).join(", ");
     h+='<div class="group"><h3>'+esc(g.g)+'</h3><div class="chips">';
     byRegion(g.items,state.loc,state.home).forEach(function(t){h+='<button type="button" class="chip"'+(SEARCH_ONLY[t.id]?' data-more="1"'+(chosen[t.id]?"":" hidden"):"")+' data-find="'+esc((t.name+" "+(t.job||"")+" "+(ALIASES[t.id]||"")).trim().toLowerCase())+'" data-lib="'+t.id+'" aria-pressed="'+(chosen[t.id]?"true":"false")+'"><span class="tick" aria-hidden="true">✓</span>'+esc(t.name)+'</button>';});
-    h+='</div>'+(allExtra?'<p class="small muted groupmore">'+esc(g.g)+' tools, such as '+esc(names)+': type a name in Find a tool to add one.</p>':extra.length?'<p class="small muted groupmore">Also in the list: '+esc(names)+'. Type a name in Find a tool.</p>':"")+'</div>';
+    h+='</div>'+(allExtra?'<p class="small muted groupmore">Such as '+esc(names)+': type a name in Find a tool.</p>':extra.length?'<p class="small muted groupmore">More, such as '+esc(names)+': type a name in Find a tool.</p>':"")+'</div>';
   });
-  h+='</div><div class="s7 stack"><h3>Something not on the list?</h3>'+
+  h+='</section>';});
+  h+='<div class="row jobnav"'+(findQ?" hidden":"")+'>'+(state.job>0?'<button type="button" class="btn" id="jobPrev">Previous job</button>':"")+(state.job<J-1?'<button type="button" class="btn" id="jobSkip">Skip</button><button type="button" class="btn primary" id="jobNext">Next job ('+(state.job+2)+' of '+J+')</button>':"")+'</div>';
+  h+='</div><div class="s7 stack"><h3>Something else for this job?</h3>'+
      '<div class="addrow"><div class="field"><label for="newName">Tool name</label><input type="text" id="newName" placeholder="For example: Volunteer rota spreadsheet"><span id="newNameErr" class="small err" role="status"></span></div>'+
-     '<div class="field"><label for="newJob">The job it does</label><input type="text" id="newJob" placeholder="For example: volunteer shifts"></div>'+
+     '<div class="field"><label for="newJob">What you use it for</label><input type="text" id="newJob" placeholder="For example: volunteer shifts" value=""></div>'+
      '<div class="s8 field"><button type="button" class="btn" id="addTool">Add tool</button></div></div>';
   if(customs.length)h+='<div class="chips">'+customs.map(function(t){return '<span class="s9 chip">'+esc(t.name)+' <button type="button" class="s10 btn ghost small" data-remove="'+esc(t.key)+'" aria-label="Remove '+esc(t.name)+'">Remove</button></span>';}).join("")+'</div>';
   h+='</div></section><div class="navrow"><span class="muted small">'+state.tools.length+' tool'+(state.tools.length===1?"":"s")+' listed'+(state.tools.length?", "+timeFor(state.tools.length)+". You can stop and carry on later.":"")+'</span><button type="button" class="btn primary" id="toAsk"'+(state.tools.length?"":" disabled")+'>Next: answer the questions</button></div>';
@@ -509,6 +549,10 @@ function renderPick(){
   bindSaveRow();
   var ca=document.getElementById("copyAsk");if(ca)ca.addEventListener("click",function(){copy(ASK);});
   bindPick();bindOrg();
+  function toJob(n){state.job=n;state.findQ="";render();var hh=document.getElementById("jobH"+n);if(hh)hh.focus();}
+  var jp=document.getElementById("jobPrev");if(jp)jp.addEventListener("click",function(){toJob(state.job-1);});
+  var js=document.getElementById("jobSkip");if(js)js.addEventListener("click",function(){toJob(state.job+1);});
+  var jn=document.getElementById("jobNext");if(jn)jn.addEventListener("click",function(){toJob(state.job+1);});
   document.getElementById("toAsk").addEventListener("click",function(){go(3);});
 }
 // Step 1: who this is for (moved from the list of tools, 3.0), then what matters and how we work.
@@ -539,7 +583,7 @@ function bindOrg(){
 }
 // What matters to us (3.1, Paul 1 Dec 2026): offered after the results, to put the actions in order.
 function renderMatters(){
-  var h=mattersHtml()+'<div class="navrow"><button type="button" class="btn ghost" id="toHow">How this works</button><button type="button" class="btn primary" id="toResultsM">See the actions in this order</button></div>';
+  var h=mattersHtml()+'<div class="navrow"><button type="button" class="btn ghost" id="toHow">How this works</button><button type="button" class="btn primary" id="toResultsM">Show my actions</button></div>';
   view.innerHTML=h;
   bindMatters();
   document.getElementById("toResultsM").addEventListener("click",function(){go(4);});
@@ -548,6 +592,9 @@ function renderMatters(){
 function bindPick(){
   var ft=document.getElementById("findTool");
   function filterTools(typed){var qv=ft.value.trim().toLowerCase(),hits=0;state.findQ=ft.value;
+    view.querySelectorAll(".job").forEach(function(j){j.hidden=qv?false:+j.dataset.job!==state.job;});
+    var jpg=document.getElementById("jobProgress");if(jpg)jpg.textContent=qv?"Showing every job that matches.":"Job "+(state.job+1)+" of "+JOBS.length+".";
+    var jnv=view.querySelector(".jobnav");if(jnv)jnv.hidden=!!qv;
     view.querySelectorAll(".group").forEach(function(g){var any=false;g.querySelectorAll("[data-lib]").forEach(function(c){var show=qv?c.dataset.find.indexOf(qv)>=0:(!c.dataset.more||c.getAttribute("aria-pressed")==="true");c.hidden=!show;if(show){any=true;hits++;}});g.hidden=qv?!any:false;var gm=g.querySelector(".groupmore");if(gm)gm.hidden=!!qv;});
     // The number found is announced too, so a screen-reader user knows the list changed (28 Oct 2026).
     // A redraw after ticking a chip does not write it again, so "found" is not announced twice; while
@@ -572,6 +619,41 @@ function bindPick(){
   });
 }
 
+// ---------- Step 2: all tools in one grid (3.2, Paul 1 Dec 2026) ----------
+var GRID_COLS=[["account","Whose name is the account in?",[["Organisation","Ours"],["Personal","One person's"]]],
+  ["admins","People with full access",[["Two or more","2 or more"],["One person","1"],[DK,"?"]]],
+  ["depend","How much you rely on it",[["Critical","Can't work without"],["Important","Would hurt"],["Minor","Could manage"]]],
+  ["data","What you keep in it",[["None","Nothing"],["Internal","Own documents"],["Personal","People's details"],["Sensitive","Sensitive"]]],
+  ["signin","Second step at sign-in",[["Yes","Yes"],["No","No"],["Not offered","Not offered"],[DK,"?"]]],
+  ["copy","Own copy you have tried",[["Yes","Yes"],["No","No"],[DK,"?"]]],
+  ["value","Worth it",[["Green","Yes"],["Amber","Partly"],["Red","No"]]],
+  ["fits","Happy to say you use it",[["Yes","Yes"],["Needs discussion","Talk about it"],["No","No"]]]];
+function gridCell(t,f,opts){
+  if(f==="account"&&app(t))return '<td class="muted small">Not asked</td>';
+  if(f==="signin"&&dev(t)){f="enc";opts=[["Yes","Locked"],["Some of them","Some"],["No","Not locked"],[DK,"?"]];}
+  var name=f+"-"+t.key;
+  return '<td><div class="seg" role="radiogroup" aria-label="'+esc(t.name)+': '+esc(GRID_COLS.find(function(c){return c[0]===f||(f==="enc"&&c[0]==="signin");})[1])+'">'+opts.map(function(o,i){var id="g-"+name+"-"+i;
+    return '<label class="segopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+esc(o[1])+'</span></label>';}).join("")+'</div></td>';
+}
+function gridStatus(t){var a=answered(t)?action(t):"";return a?'<span class="when '+(a===FIX?"now":a===DECIDE?"dec":a===YEAR?"year":"ok")+'">'+esc(ACT(a))+'</span>':'<span class="small muted">Not answered</span>';}
+function renderGrid(){
+  var ts=state.tools;
+  var h='<section class="panel stack" aria-labelledby="gridH"><div class="cardhead"><h2 id="gridH">Answer for all your tools at once</h2><button type="button" class="btn ghost" id="toPages">One tool at a time</button></div>'+
+    '<p class="muted">One row per tool. "?" means not sure. Laptops and phones show "locked if lost" in the sign-in column. A few tools have one or two more questions on their own page.</p>'+
+    '<div class="tablewrap" role="region" aria-label="All tools, scrolls sideways" tabindex="0"><table class="grid"><thead><tr><th scope="col">Tool</th><th scope="col">Who is responsible</th>'+GRID_COLS.map(function(c){return '<th scope="col">'+esc(c[1])+'</th>';}).join("")+'<th scope="col">So far</th></tr></thead><tbody>'+
+    ts.map(function(t,i){var more=(!t.lib&&!dev(t)&&!app(t))||(t.signin==="Yes"&&!dev(t)&&!app(t));
+      return '<tr><th scope="row"><button type="button" class="linkbtn" data-page="'+i+'">'+esc(t.name)+'</button>'+(more?'<div class="small muted">More on its page</div>':"")+'</th>'+
+        '<td><input type="text" class="gowner" data-owner="'+esc(t.key)+'" aria-label="Who is responsible for '+esc(t.name)+'" value="'+esc(t.owner)+'" placeholder="'+(SOLE()?"Me":"A role")+'"></td>'+
+        GRID_COLS.map(function(c){return gridCell(t,c[0],c[2]);}).join("")+'<td class="gstat" data-stat="'+esc(t.key)+'">'+gridStatus(t)+'</td></tr>';}).join("")+
+    '</tbody></table></div></section><div class="navrow"><button type="button" class="btn" id="gridBack">Back to the list</button><button type="button" class="btn primary" id="gridDone">See what to do</button></div>'+SAVE_ROW;
+  view.innerHTML=h;bindSaveRow();
+  ts.forEach(function(t){view.querySelectorAll('input[type=radio][name$="-'+t.key+'"]').forEach(function(r){r.addEventListener("change",function(){var f=r.name.slice(0,r.name.length-t.key.length-1);t[f]=r.value;if(f==="enc")t.upd=t.upd||"";if(f==="enc"||f==="upd")t.signin=deviceSignin(t);leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);stepCounts();});});});
+  view.querySelectorAll("[data-owner]").forEach(function(e){e.addEventListener("input",function(){var t=ts.find(function(x){return x.key===e.dataset.owner;});t.owner=e.value;leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);});});
+  view.querySelectorAll("[data-page]").forEach(function(b){b.addEventListener("click",function(){state.grid=false;state.cur=+b.dataset.page;render();focusHeading("#askH");});});
+  document.getElementById("toPages").addEventListener("click",function(){state.grid=false;render();focusHeading("#askH");});
+  document.getElementById("gridBack").addEventListener("click",function(){go(2);});
+  document.getElementById("gridDone").addEventListener("click",function(){go(4);});
+}
 // ---------- Step 2 ----------
 function pdotLabel(x){return (essentialsDone(x)?'<span aria-hidden="true">✓ </span><span class="vh">Answered: </span>':"")+esc(x.name);}
 function lightsRow(t){
@@ -585,39 +667,47 @@ function whyList(t){
 }
 function renderAsk(){
   if(!state.tools.length){go(2);return;}
+  if(state.grid){renderGrid();return;}
   if(state.cur>=state.tools.length)state.cur=state.tools.length-1;
   view.querySelectorAll("details.kindfold").forEach(function(d){KIND_OPEN[d.id.slice(9)]=d.open;});
   view.querySelectorAll("details.moredetail").forEach(function(d){MORE_OPEN[d.dataset.key]=d.open;});
   var t=state.tools[state.cur],i=state.cur,n=state.tools.length,k=t.key,d=dev(t);
   var h='<ul class="progress" aria-label="Your tools">'+state.tools.map(function(x,j){
     return '<li><button type="button" class="pdot'+(essentialsDone(x)?" done":"")+'" data-jump="'+j+'"'+(j===i?' aria-current="true"':"")+'>'+pdotLabel(x)+'</button></li>';}).join("")+'</ul>';
-  h+='<section class="panel stack" aria-labelledby="askH"><div class="cardhead"><h2 id="askH">'+esc(t.name)+'</h2><span class="muted small">Tool '+(i+1)+' of '+n+'. '+state.tools.filter(essentialsDone).length+' answered, '+(n-state.tools.filter(essentialsDone).length)+' to go.</span></div>';
+  h+='<section class="panel stack" aria-labelledby="askH"><div class="cardhead"><h2 id="askH">'+esc(t.name)+'</h2><span class="muted small">Tool '+(i+1)+' of '+n+'. '+(function(a){return a?a+' answered, '+(n-a)+' to go.':'Not answered yet.';})(state.tools.filter(essentialsDone).length)+'</span></div>'+
+    (n>1?'<div class="row small"><button type="button" class="btn ghost" id="toGrid">Answer all tools in one grid</button><span class="muted">The same questions, one row per tool.</span></div>':"");
   // 3.1 (Paul, 1 Dec 2026, "8 + safeguards"): the questions that set the lights are on screen; everything else is
   // in one fold, More about this tool. Export and data location are asked on screen only for a tool added by hand,
   // since a blank export counts against it (journey review, 1 Dec 2026).
   var sole=SOLE(),loc=app(t),plat=platform(t),records=!!(t.lib&&BYID[t.lib]&&BYID[t.lib].group==="Money"),custom=!t.lib&&!d&&!loc;
-  h+='<p id="askStatus" class="vh" role="status" aria-live="polite"></p><div class="qgrid">'+
-    (t.lib?"":kindQ(t))+
-    txt("owner",t,"Who owns it?",sole?"Usually you. Write \"Me\" if so.":"Name a role, not a team, such as Treasurer or Office manager. Leave it blank if nobody owns it: naming someone is the first fix.",sole?"Me":"For example: Treasurer")+
-    (loc?"":d?q("account",t,"Whose devices are they?",sole?"Are they business devices, or your own personal ones that you also use for work?":"Does the organisation own them, or are they staff's own?",sole?["Business","Personal"]:["The organisation's","Staff's own"]):q("account",t,"Whose account is it?",plat?"Is the page or account owned by the "+(sole?"business":"organisation")+" (for example in a Business Portfolio), not tied to one person's own profile?":sole?"Is it a business account, or a personal one you also use for work?":"Is it an organisation account, or someone's personal account?",sole?["Business","Personal"]:null))+
-    q("admins",t,sole?"Can anyone else get in?":d?"Who can get into them if the user leaves?":loc?"Can someone else open the files?":"Who can manage it?",d?(sole?"If you were ill for a month, could someone you trust get into them?":"If someone leaves, can two or more people get into their laptop or phone and the work on it?"):loc?"If the person who uses it left, could someone else open the files"+(t.lib==="keepassxc"?" and the password file (they need the master password)":"")+"? If so, answer "+(sole?"Yes, someone else can":"Two or more")+".":plat?(sole?"If you were ill for a month, could someone you trust get full control of it?":"Can two or more people get full control of the page or account?"):sole?"If you were ill for a month, could someone you trust get into it?":"Can two or more people manage it?",sole?["Yes, someone else can","Only me","Not sure"]:d?["Two or more people","Only one person","Not sure"]:["Two or more","One person","Not sure"])+
-    q("depend",t,"How much do you depend on it?","Critical: you would struggle to work for a week without it.")+
-    q("data",t,"What data or content do you store in this tool?",DATAHINT())+
-    (d?q("enc",t,"If one is lost or stolen, is the information on it locked?","This is called encryption. On Windows look for BitLocker or Device encryption in Settings; on a Mac, FileVault. Not sure? Ask whoever set them up.",["Yes, all of them","Only some","No","Not sure"])+
-       q("upd",t,"Do they still get security updates?","Windows 10 stopped getting free security updates in October 2025. Windows 11, and recent Mac, iPhone and Android versions, still get them.",["Yes","No","Not sure"])
-      :q("signin",t,"Two-step sign-in on for everyone?","Two-step sign-in (also called MFA or 2FA) asks for a code from a phone app, a text message or a security key as well as the password. \"Not offered\" means the tool has no two-step sign-in at all.",["Yes","No","Not offered","Not sure"])+
-       (loc||t.signin!=="Yes"?"":q("recovery",t,sole?"If you lose your phone or your sign-in code, could you or someone you trust still get in?":"If the person who signs in leaves or loses their phone, could someone else still get into the account?",sole?"For example, recovery codes kept somewhere safe, and someone you trust knows where they are.":"Yes, if a second person can manage it, or recovery codes are kept where someone you trust can find them.",["Yes","No","Not sure"])))+
-    q("copy",t,"Do you have a backup of this data?",records?"Do you download and keep your own records (such as statements"+(state.loc==="UK"?", Gift Aid schedules or payslips":" or payslips")+") somewhere else, and have you checked you can open them? If so, answer Yes.":loc?"Are the files copied somewhere else, such as a backup drive or shared folder, and have you checked you can open the copy?":'Do you hold a recent copy of the data separately, and have you tried restoring from it? "The supplier backs it up" only counts if you know how to get it back.',["Yes, tested","No","Not sure"])+
-    (custom?q("exp",t,"Can you get all your data out?","In a standard format, such as a spreadsheet (CSV) or calendar file. A blank answer counts as no.",["Yes","Some of it","No","Not sure"])+
-      q("where",t,"Where is the data kept?","Check the supplier's privacy page. If you cannot find it, answer Not sure.",["UK, EU or EEA","Elsewhere","Not sure"]):"")+
-    q("value",t,"Is it worth the money and staff time?","",["Used, and worth it","Overlaps, or the cost keeps rising","Unused, or unaffordable"])+
-    q("fits",t,NP()?"Does it fit our mission and values?":"Does it fit our values?",PUBHINT())+
+  // 3.2 (Paul, 1 Dec 2026): one page per tool in plain English, with answers that explain themselves and a line on why
+  // each question is asked (concept A, plain-English audit). Stored values are unchanged, so the rules are too.
+  var org=sole?"my business's":"the organisation's",people=sole?"clients":state.org==="cci"?"audiences, artists, staff and volunteers":"supporters, staff and volunteers";
+  h+='<p id="askStatus" class="vh" role="status" aria-live="polite"></p><div class="bigqs">'+
+    (t.lib?"":qBig("kind",t,"What kind of tool is it?",[["Software","Online software",""],["AI tool","An AI tool",""],["Devices","Laptops or phones",""],["App on our computers","A program on our computers","No online account, such as GIMP or KeePassXC"],["Account on a platform","A social media or public page","Such as Facebook, LinkedIn or Bluesky"],["Other","Something else",""]],""))+
+    txt("owner",t,"Who is responsible for it?",sole?"Usually you. Write \"Me\" if so.":"A role, such as Treasurer. Leave it blank if nobody is: naming someone is the first fix.",sole?"Me":"For example: Treasurer")+
+    (loc?"":d?qBig("account",t,sole?"Are they your business's devices, or your own?":"Who owns the devices?",[["Organisation",sole?"My business's":"The organisation's",""],["Personal",sole?"My own":"Staff's own","Used for work, but owned by the person"]],"Rules for work on personal devices matter if someone leaves."):
+      qBig("account",t,"Whose name is the account in?",[["Organisation",sole?"My business's":"The organisation's",""],["Personal",sole?"My own personal account":"One person's","Their own account, used for work"]],"If it is in one person's name and they leave, you can lose everything in it."))+
+    (d?qBig("admins",t,sole?"If you were ill for a month, could someone you trust get into them?":"If someone leaves, can another person get into their laptop or phone?",[["Two or more","Yes",""],["One person","No",""],[DK,"Not sure",""]],""):
+      loc?qBig("admins",t,"If the person who uses it left, could someone else open the files?",[["Two or more","Yes",""],["One person","No",""],[DK,"Not sure",""]],""):
+      qBig("admins",t,sole?"If you were ill for a month, could someone you trust get into it?":"How many people can change its settings and add or remove people?",sole?[["Two or more","Yes, someone else can",""],["One person","Only me",""],[DK,"Not sure",""]]:[["Two or more","Two or more",""],["One person","Only one",""],[DK,"Not sure",""]],sole?"":"If the only person with full access is ill or leaves, nobody can reset passwords, pay the bill or get your information out."))+
+    qBig("depend",t,"How much do you rely on it?",[["Critical","We could not work for a week without it",""],["Important","It would hurt to lose it",""],["Minor","We could manage without it",""]],"")+
+    qBig("data",t,"What do you keep in it?",[["None","Nothing about people",""],["Internal",sole?"My own work documents":"Our own documents","No names or contact details"],["Personal","People's details","Names, emails or addresses of "+people],["Sensitive","Sensitive details","Health, safeguarding, money troubles, anything about children"]],"")+
+    (d?qBig("enc",t,"If one is lost or stolen, is the information on it locked?",[["Yes","Yes, all of them",""],["Some of them","Only some",""],["No","No",""],[DK,"Not sure","Look for BitLocker (Windows) or FileVault (Mac) in Settings"]],"A locked (encrypted) laptop cannot be read by whoever finds it.")+
+       qBig("upd",t,"Do they still get security updates?",[["Yes","Yes",""],["No","No","Windows 10 stopped getting free updates in October 2025"],[DK,"Not sure",""]],"")
+      :qBig("signin",t,"Does everyone sign in with a second step, such as a code from their phone?",[["Yes","Yes, everyone","A code from a phone app or a text, as well as the password"],["No","No, just a password",""],["Not offered","This tool does not have it",""],[DK,"Not sure","We will tell you how to check"]],"Called two-step sign-in (MFA). Without it, one stolen password is enough to get in.")+
+       (loc||t.signin!=="Yes"?"":qBig("recovery",t,sole?"If you lost your phone, could you or someone you trust still get in?":"If that person left or lost their phone, could someone else still get in?",[["Yes","Yes","A second person with access, or backup sign-in codes kept where someone can find them"],["No","No",""],[DK,"Not sure",""]],"")))+
+    qBig("copy",t,"Do you keep your own copy, and have you tried getting it back?",[["Yes","Yes, and we have tried it",""],["No","No",""],[DK,"Not sure",""]],records?"For example statements"+(state.loc==="UK"?", Gift Aid schedules or payslips":" or payslips")+" downloaded and kept somewhere else.":loc?"Files copied to a backup drive or shared folder, and opened from there once.":"\"The supplier backs it up\" only counts if you know how to get it back.")+
+    (custom?qBig("exp",t,"Can you download a copy of everything in it?",[["Yes","Yes",""],["Partial","Some of it",""],["No","No",""],[DK,"Not sure","A blank answer counts as no"]],"")+
+      qBig("where",t,"Where is the information kept?",[[EU,"In the UK or EU area",""],[ELSE,"Somewhere else",""],[DK,"Not sure","Check the supplier's privacy page"]],""):"")+
+    qBig("value",t,"Is it worth the money and staff time?",[["Green","Yes","Used, and worth it"],["Amber","Partly","Another tool does the same, or the price keeps rising"],["Red","No","Hardly used, or we cannot afford it"]],"")+
+    qBig("fits",t,"Would you be happy to say in public that you use it?",[["Yes","Yes",""],["Needs discussion","We need to talk about it",""],["No","No",""]],NP()?"This is the "+(sole?"":"charity's ")+"values check: how the supplier uses your information for AI, its record on people and the planet.":"")+
     '</div>';
   // Only where people's information is held, and not for devices (journey review: it told laptop owners to sign a contract).
-  if(personal(t)&&!d&&!loc)h+='<div class="pause" role="note"><b>It holds personal information.</b><span>You need a written contract with the supplier, and you may need a data protection impact assessment (DPIA).</span></div>';
+  if(personal(t)&&!d&&!loc)h+='<div class="pause" role="note"><b>It holds people\'s details.</b><span>You need a written agreement with the supplier about people\'s information, and you may need a written risk check (a DPIA).</span></div>';
   // More about this tool: optional, and closed unless opened on this tool before.
   var crit=t.depend==="Critical"&&!d&&!loc;
-  h+='<details class="facts moredetail" data-key="'+esc(k)+'"'+(MORE_OPEN[k]?" open":"")+'><summary>More about this tool (optional)</summary><div class="s11 stack">'+factsPanel(t)+
+  h+='<details class="facts moredetail" data-key="'+esc(k)+'"'+(MORE_OPEN[k]?" open":"")+'><summary>More questions (optional)</summary><div class="s11 stack">'+factsPanel(t)+
     '<div class="qgrid">'+txt("job",t,"The job it does","Writing down the job makes duplicates obvious.","For example: shared files")+(t.lib?kindQ(t):"")+
     txt("users",t,"How many people use it","","0","number")+
     txt("cost",t,"Cost per year: licence, fees or charges ("+SYM()+")","","0","number")+
@@ -671,6 +761,7 @@ function renderAsk(){
   view.querySelectorAll("[data-jump]").forEach(function(b){b.addEventListener("click",function(){state.cur=+b.dataset.jump;render();focusHeading("#askH");});});
   document.getElementById("prevT").addEventListener("click",function(){if(i===0)go(2);else{state.cur--;render();window.scrollTo({top:0});focusHeading("#askH");}});
   var tr=document.getElementById("toResults");if(tr)tr.addEventListener("click",function(){go(4);});
+  var tg=document.getElementById("toGrid");if(tg)tg.addEventListener("click",function(){state.grid=true;render();focusHeading("#gridH");});
   bindSaveRow();
   document.getElementById("nextT").addEventListener("click",function(){if(i===n-1)go(4);else{state.cur++;render();window.scrollTo({top:0});focusHeading("#askH");}});
   function partial(){
@@ -721,7 +812,7 @@ function renderResults(){
   var entries=[];
   if(groupCard)entries.push({k:SOLE()?2:0,themes:["independence","safe"],html:groupCard});
   if(signCard)entries.push({k:0,themes:["safe","people"],html:signCard});
-  var items=pri.map(function(p){if(!nextStep(p.t,grouped,sGrouped)&&!(p.t.next&&String(p.t.next).trim())&&p.c!=="dec")return "";var w=why(p.t),r=[].concat(w.safety.filter(function(){return safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t));}),w.control.filter(function(x){return !(grouped&&!app(p.t)&&x==="Only one person can manage it.");}),w.exit.filter(function(){return exitL(p.t)==="Red";}),w.mission);
+  var items=pri.map(function(p){if(!nextStep(p.t,grouped,sGrouped)&&!(p.t.next&&String(p.t.next).trim())&&p.c!=="dec")return "";var w=why(p.t),r=[].concat(w.safety.filter(function(){return safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t));}),w.control.filter(function(x){return !(grouped&&!app(p.t)&&x==="Only one person has full access.");}),w.exit.filter(function(){return exitL(p.t)==="Red";}),w.mission);
     return '<li><span class="when '+p.c+'">'+esc(p.w)+'</span><div class="s15 stack"><h3>'+esc(p.t.name)+'</h3>'+(r.length?'<p class="small muted">'+esc(r.join(" "))+'</p>':"")+(function(n){if(!n)return "";anyNote=true;return '<p class="small muted srcnote">'+esc(n)+' <button type="button" class="btn ghost small" data-detail="'+esc(p.t.key)+'">Check it in step 2<span class="vh"> for '+esc(p.t.name)+'</span></button></p>';})(detailNote(p.t,r))+'<p class="small"><b>'+esc(nextStep(p.t,grouped,sGrouped))+(p.c!=="dec"&&pendingMission(p.t)?" "+(SOLE()?"Then decide whether you accept the "+ML()+" concern.":"Then take the "+ML()+" concern to your "+TR()+"."):"")+'</b></p>'+(p.t.next?'<p class="small">Your next step: '+esc(p.t.next)+' '+dueChip(p.t.due)+'</p>':"")+
       prioLine(toolThemes(p.t))+(p.t.kind==="AI tool"&&pendingMission(p.t)?aiChoice():"")+metaHtml(cardMeta(p.c,p.t,p.c==="year"&&nextStep(p.t)==="Check whether you still need it, before it next renews."),p.c==="now"?helpFor(null,safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t))?(dev(p.t)?"devices":"passwords and two-step sign-in"):p.t.account==="Personal"&&personal(p.t)?"accounts":""):"")+'</div></li>';});
   items.forEach(function(html,i){var p=pri[i];if(!html)return;entries.push({k:p.c==="now"?0:p.c==="dec"?1:2,themes:toolThemes(p.t),html:html});});
@@ -729,12 +820,12 @@ function renderResults(){
   // 3.1 (Paul, 1 Dec 2026, "One screen + detail"): the same actions as one line each, with who does it.
   var lines=[];function names(l){return l.map(function(t){return t.name;}).join(", ");}
   function addLine(k,themes,text,who){lines.push({k:k,themes:themes,text:text,who:who,i:lines.length});}
-  if(sGrouped)addLine(0,["safe","people"],(signs.some(function(t){return t.signin===DK;})?"Check two-step sign-in (MFA) is on":"Switch on two-step sign-in (MFA)")+(SOLE()?"":" for everyone")+" in "+names(signs)+".",SOLE()?"":"Each tool's owner");
-  if(grouped)addLine(SOLE()?2:0,["independence","safe"],SOLE()?"Write down the recovery codes for "+names(solo)+", and tell someone you trust where they are.":"Make sure a second person can manage "+names(solo)+".",SOLE()?"":"Each tool's owner");
+  if(sGrouped)addLine(0,["safe","people"],(signs.some(function(t){return t.signin===DK;})?"Check two-step sign-in (MFA) is on, and turn it on where it is not,":"Turn on two-step sign-in (MFA)")+(SOLE()?"":" for everyone")+" in "+names(signs)+", so a password alone is not enough.",SOLE()?"":"Each tool's person responsible");
+  if(grouped)addLine(SOLE()?2:0,["independence","safe"],SOLE()?"Write down the recovery codes for "+names(solo)+", and tell someone you trust where they are.":"Give a second person full access to "+names(solo)+".",SOLE()?"":"Each tool's person responsible");
   pri.forEach(function(p){var k=p.c==="now"?0:p.c==="dec"?1:2,txt=p.c==="dec"?[].concat(why(p.t).mission).join(" ")+" "+(SOLE()?"Decide whether you accept it.":"Take it to your "+TR()+"."):nextStep(p.t,grouped,sGrouped);
     if(!txt&&p.t.next&&String(p.t.next).trim())txt=String(p.t.next).trim();
-    if(!txt)return;addLine(k,toolThemes(p.t),p.t.name+": "+txt,p.c==="dec"?cardMeta("dec",p.t).who:own(p.t)?ownerName(p.t):(SOLE()?"":"Nobody yet: name an owner"));});
-  fix.filter(pendingMission).forEach(function(t){addLine(1,["purpose","people"],t.name+", once it is fixed: "+[].concat(why(t).mission).join(" ")+" "+(SOLE()?"Decide whether you accept it.":"Take it to your "+TR()+"."),cardMeta("dec",t).who);});
+    if(!txt)return;addLine(k,toolThemes(p.t),p.t.name+": "+txt,p.c==="dec"?cardMeta("dec",p.t).who:own(p.t)?ownerName(p.t):(SOLE()?"":"Nobody yet"));});
+  fix.filter(pendingMission).forEach(function(t){addLine(1,["purpose","people"],t.name+", after the fix above: "+[].concat(why(t).mission).join(" ")+" "+(SOLE()?"Decide whether you accept that.":"Your "+TR()+" decide whether to accept that."),cardMeta("dec",t).who);});
   orgs.forEach(function(c){addLine(c.kind==="now"?0:2,c.themes,c.title+(c.list?": "+names(c.list):"")+".",c.meta.who);});
   lines.forEach(function(l){l.w=weightOf(l.themes);});lines.sort(function(a,b){return a.k-b.k||b.w-a.w||a.i-b.i;});
   // Priorities change the order within one kind of action only (Paul, 30 Nov 2026): never the kind, never what is shown.
@@ -744,7 +835,7 @@ function renderResults(){
   var slow=prioOf("skills")==="High"||howAns("skills")==="Often";
   h+='<section class="stack" aria-labelledby="basicsH"><div class="two"><div class="panel stack"><h2 id="basicsH" class="h3">Does '+(SOLE()?"my":"our")+' technology cover the basics?</h2><p class="small">'+esc(basicsLine(done))+'</p></div>'+
     '<div class="panel stack"><h2 class="h3" id="supportH">Does it support what matters to '+(SOLE()?"me":"us")+'?</h2><ul class="small">'+supportLines(entries).map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+'</ul>'+
-    (paceText()?'<p class="small muted">'+(SOLE()?"My":"Our")+' approach to new technology: '+esc(paceText().charAt(0).toLowerCase()+paceText().slice(1))+'.</p>':"")+
+    (paceText()?'<p class="small muted">'+(SOLE()?"My":"Our")+' approach to new technology: '+esc((SOLE()?paceText():paceText().charAt(0).toLowerCase()+paceText().slice(1)))+'.</p>':"")+
     '<p class="small muted">Your priorities set the order. Serious problems always show.</p></div></div></section>';
   h+='<section class="stack" aria-labelledby="prioH"><div class="s4 stack"><h2 id="prioH">Every action, in order</h2>'+(slow&&entries.length?'<p class="small">You said skills or time hold you back, so start each action with its first step, and do one at a time.</p>':"")+'<p class="muted">'+(entries.length?"Everything not listed here can stay as it is. Please review again in 12 months.":"Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool.")+'</p>'+
     (anyNote?'<p class="small muted" id="srcIntro">Some answers were filled in for you from the suppliers\' own pages, or are still blank. Where a step below rests on one, it says so, with a link to check it.</p>':"")+'</div>';
@@ -759,7 +850,7 @@ function renderResults(){
 
   // Who does what
   var byO=ownerTasks(),owners=Object.keys(byO);
-  h+='<section class="stack" aria-labelledby="ownH"><div class="s4 stack"><h2 id="ownH">Who are the owners of your technology</h2><p class="muted">Ensure that every service in your organisation has a named owner. Tools with nobody in charge come first, because naming an owner is the first fix.</p></div>';
+  h+='<section class="stack" aria-labelledby="ownH"><div class="s4 stack"><h2 id="ownH">Who does what</h2><p class="muted">Every tool needs one named person. Tools with nobody responsible come first.</p></div>';
   if(owners.length)h+='<div class="owners">'+owners.map(function(o){return '<div class="s16 panel stack"><h3>'+esc(o)+'</h3><ul class="flags">'+byO[o].map(function(x){return '<li class="'+x.lvl+'">'+(x.lvl==="ok"?'<span aria-hidden="true">·</span>':(x.lvl==="risk"?SHAPE.Red:SHAPE.Amber))+'<span><b>'+esc(x.tool)+':</b> '+esc(x.task)+'</span></li>';}).join("")+'</ul></div>';}).join("")+'</div><div class="row"><button type="button" class="btn" id="copyOwners">Copy each owner\'s list</button></div>';
   else h+='<p class="small muted">No actions for anyone yet.</p>';
   h+='</section>';
@@ -776,22 +867,22 @@ function renderResults(){
 
   // Register table: four columns so it fits the page (Paul, 30 Sep: twelve were too many).
   // The five lights share one column; decision, next step and date stack in the last.
-  h+='<section class="stack" aria-labelledby="regH"><div class="s17 row"><h2 id="regH">Your register</h2><div class="legend" aria-hidden="true"><span>'+bare("Green","")+'</span><span>'+bare("Amber","")+'</span><span>'+bare("Red","")+'</span></div></div>'+
-   '<div class="tablewrap" role="region" aria-label="Register table" tabindex="0"><table class="reg"><thead><tr><th scope="col">Tool</th><th scope="col">Lights</th><th scope="col">Suggested action</th><th scope="col">Your decision</th></tr></thead><tbody>';
+  h+='<section class="stack" aria-labelledby="regH"><div class="s17 row"><h2 id="regH">Your list of tools</h2><div class="legend" aria-hidden="true"><span>'+bare("Green","")+'</span><span>'+bare("Amber","")+'</span><span>'+bare("Red","")+'</span></div></div>'+
+   '<div class="tablewrap" role="region" aria-label="Register table" tabindex="0"><table class="reg"><thead><tr><th scope="col">Tool</th><th scope="col">The five checks</th><th scope="col">What to do</th><th scope="col">What we decided</th></tr></thead><tbody>';
   ts.forEach(function(t){
     h+='<tr><td><b>'+esc(t.name)+'</b>'+(t.job?'<div class="small muted">'+esc(t.job)+'</div>':"")+
       '<div class="small">Owner: '+(own(t)?esc(ownerName(t)):'<span class="light r">'+SHAPE.Red+'Nobody</span>')+'</div><div class="small muted">Data: '+esc(t.data||"not answered")+'</div></td>'+
       '<td data-label="Lights"><div class="minis">'+mini(safety(t),"Safety")+mini(control(t),"Control")+mini(exitL(t),"Exit")+mini(t.value,"Value")+mini(mission(t),ML())+'</div></td>'+
       '<td data-label="Suggested action">'+esc(ACT(action(t))||"–")+'</td>'+
-      '<td class="decision"><div class="decgrid"><div class="field"><label for="dec-'+esc(t.key)+'">Decision<span class="vh"> for '+esc(t.name)+'</span></label><select id="dec-'+esc(t.key)+'" data-dec="'+esc(t.key)+'"><option value="">Choose</option>'+OPT.decision.map(function(d){return '<option'+(t.decision===d?" selected":"")+'>'+d+'</option>';}).join("")+'</select></div>'+
+      '<td class="decision"><div class="decgrid"><div class="field"><label for="dec-'+esc(t.key)+'">Decision<span class="vh"> for '+esc(t.name)+'</span></label><select id="dec-'+esc(t.key)+'" data-dec="'+esc(t.key)+'"><option value="">Choose</option>'+OPT.decision.map(function(d){return '<option value="'+d+'"'+(t.decision===d?" selected":"")+'>'+({"Reduce dependency":"Rely on it less","Retire":"Stop using"}[d]||d)+'</option>';}).join("")+'</select></div>'+
       '<div class="field"><label for="due-'+esc(t.key)+'">By<span class="vh"> (date) for '+esc(t.name)+'</span></label><input type="date" id="due-'+esc(t.key)+'" data-due="'+esc(t.key)+'" value="'+esc(t.due)+'"></div>'+
       '<div class="field decnext"><label for="next-'+esc(t.key)+'">Next step<span class="vh"> for '+esc(t.name)+'</span></label><input type="text" id="next-'+esc(t.key)+'" data-next="'+esc(t.key)+'" value="'+esc(t.next)+'" placeholder="One concrete action"></div></div></td></tr>';
   });
-  h+='</tbody></table></div><p class="small muted">Record your own decision: Keep, Reduce dependency, Replace or Retire. Then add one concrete next step, with a date.</p><p id="decStatus" class="small toast" role="status" aria-live="polite"></p></section>';
+  h+='</tbody></table></div><p class="small muted">Write what you decide: Keep, Rely on it less, Replace or Stop using. Add one next step and a date.</p><p id="decStatus" class="small toast" role="status" aria-live="polite"></p></section>';
   h+='<section class="panel stack" aria-labelledby="outH"><div class="s4 stack"><h2 id="outH">'+(SOLE()?"Keep a summary":"Take it to your "+TR())+'</h2><p class="muted">'+(SOLE()?"Copy three things for your records: what I depend on, what I am fixing now, and what I need to decide":"Copy three things for your "+TR()+": what we depend on, what we are fixing now, and what we need you to decide")+'. Or copy the full register: the columns match the register spreadsheet.</p></div>'+
    '<div class="row"><button type="button" class="btn primary" id="copyBoard">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="copyRows">Copy register for a spreadsheet</button><span id="copied" class="toast" role="status" aria-live="polite"></span></div>'+
    '<div class="row"><button type="button" class="btn" id="dlCsv">Download the register (CSV)</button><button type="button" class="btn" id="printIt">Print or save as PDF</button></div>'+
-   '<div class="s4 stack"><h3>Save a record of your audit</h3><p>Technology Check does not keep your data on any server. You can save a record of your audit to a file on your computer, and open it here at a later date.</p></div>'+
+   '<div class="s4 stack"><h3>Save your check</h3><p>Your answers are only in this browser. Save them to a file to keep them, and open the file here later.</p></div>'+
    '<div class="row"><button type="button" class="btn" id="saveFile">Save to a file</button><input type="file" id="openFile" class="vh" accept=".json,application/json"><label class="btn" for="openFile">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div>'+
    '<textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea></section>';
   // Thinking of changing a tool? Reference cards and Compare, folded (Paul, 29 Sep)
@@ -829,15 +920,15 @@ function renderResults(){
     '</tbody></table></div></section></details>';
 
   h+='</section>';
-  h+=whereSection();
-  var needs=done.filter(function(t){return action(t)!=="Keep";}).length,fine0=done.filter(function(t){return action(t)==="Keep";});
-  var top='<section class="stack todo" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p class="lead">'+(!done.length?"Answer the questions for at least one tool to see what to do.":needs?needs+" of your "+done.length+" tool"+(done.length===1?"":"s")+" need"+(needs===1?"s":"")+" something doing.":lines.length?"All "+done.length+" of your tools are working well. There is one thing to plan for.":"All "+done.length+" of your tools are working well. Look again in 12 months.")+'</p>'+
+  var needs=done.filter(function(t){return action(t)!=="Keep";}).length,fine0=done.filter(function(t){return action(t)==="Keep"&&!orgs.some(function(c){return c.list&&c.list.indexOf(t)>=0;});});
+  var top='<section class="stack health-s" aria-labelledby="healthH"><h2 id="healthH">How each tool is doing</h2>'+(done.length?healthTable(done):"")+'</section>'+
+    '<section class="stack todo" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p class="lead">'+(!done.length?"Answer the questions for at least one tool to see what to do.":needs?needs+" of your "+done.length+" tool"+(done.length===1?"":"s")+" need"+(needs===1?"s":"")+" attention."+(done.length-needs?" "+(done.length-needs)+" "+(done.length-needs===1?"is":"are")+" fine.":""):lines.length?"All "+done.length+" of your tools are working well. There is one thing to plan for.":"All "+done.length+" of your tools are working well. Look again in 12 months.")+'</p>'+
     [[0,ACT(FIX)],[1,ACT(DECIDE)],[2,YEAR]].map(function(g){var ls=lines.filter(function(l){return l.k===g[0];});if(!ls.length)return "";
       return '<div class="todogroup"><h3><span class="when '+["now","dec","year"][g[0]]+'">'+esc(g[1])+'</span></h3><ul>'+ls.map(function(l){return '<li>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</li>';}).join("")+'</ul></div>';}).join("")+
-    (fine0.length&&needs?'<p class="small"><b>Working well:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
-    '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="toMatters">Put these in order: what matters to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea></section>';
-  h=banner+top+'<details class="fold detail" data-fold="detail"'+(state.foldDetail?" open":"")+'><summary>See the detail: the lights, your register and decisions, owners, the map and downloads</summary><div class="stack detailbody">'+h+'</div></details>';
-  h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><button type="button" class="btn ghost" id="toHow2">How this works</button><span class="row"><button type="button" class="btn ghost" id="clearAll">Clear everything</button><button type="button" class="btn" id="printDecide">Print or save as PDF</button></span></div>';
+    (fine0.length&&needs?'<p class="small"><b>No action needed:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
+    '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea></section>';
+  h=banner+top+whereSection()+'<details class="fold detail" data-fold="detail"'+(state.foldDetail?" open":"")+'><summary>See the detail: results for each tool, who does what, and downloads</summary><div class="stack detailbody">'+h+'</div></details>';
+  h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><button type="button" class="btn ghost" id="toHow2">How this works</button><span class="row"><button type="button" class="btn ghost" id="clearAll">Delete all my answers</button><button type="button" class="btn" id="printDecide">Print or save as PDF</button></span></div>';
   view.innerHTML=h;
 
   bindLaw();
@@ -848,6 +939,9 @@ function renderResults(){
   document.getElementById("printDecide").addEventListener("click",function(){window.print();});
   view.querySelectorAll("details[data-fold]").forEach(function(d){d.addEventListener("toggle",function(){if(d.dataset.fold==="cards")state.foldCards=d.open;else if(d.dataset.fold==="detail")state.foldDetail=d.open;else state.foldCmp=d.open;save();});});
   document.getElementById("copyBoardTop").addEventListener("click",function(){copy(board(),"Top");});
+  view.querySelectorAll("[data-hwhy]").forEach(function(b){b.addEventListener("click",function(){var r=document.getElementById(b.getAttribute("aria-controls")),o=b.getAttribute("aria-expanded")==="true";b.setAttribute("aria-expanded",o?"false":"true");r.hidden=o;});});
+  view.querySelectorAll("[data-hf]").forEach(function(f){f.addEventListener("click",function(){view.querySelectorAll("[data-hf]").forEach(function(x){x.setAttribute("aria-pressed",x===f?"true":"false");});
+    view.querySelectorAll("tr[data-hrow]").forEach(function(tr){var show=f.dataset.hf==="all"||f.dataset.hf===tr.dataset.hrow,nx=tr.nextElementSibling;tr.hidden=!show;if(nx&&nx.classList.contains("hwhy")){var b=tr.querySelector("[data-hwhy]");nx.hidden=!show||!b||b.getAttribute("aria-expanded")!=="true";}});});});
   document.getElementById("toMatters").addEventListener("click",function(){go(1);});
   document.getElementById("dlCsv").addEventListener("click",downloadCsv);
   document.getElementById("printIt").addEventListener("click",function(){window.print();});
@@ -902,7 +996,7 @@ function ownersText(){
 function whereSection(){
   var ts=state.tools,done=ts.filter(answered),h='';
   var zones=[["UK, EU or EEA","",function(t){return !onDevice(t)&&t.where===EU;}],["Outside the UK, EU or EEA","out",function(t){return !onDevice(t)&&t.where===ELSE;}],["Not sure","unk",function(t){return !onDevice(t)&&(t.where===DK||!t.where);}],["On your devices","dev",onDevice]];
-  h+='<section class="stack" aria-labelledby="whereH"><div class="s4 stack"><h2 id="whereH">Where your data lives: the map</h2><p class="muted">Control is not about where a company is based. It is about whether you understand and manage the relationship.</p></div>'+overviewMap(done)+mapLegend()+'<p class="small muted">Tools with a heavy border hold sensitive data.</p><div class="strip">';
+  h+='<section class="stack" aria-labelledby="whereH"><div class="s4 stack"><h2 id="whereH">Where your data lives: the map</h2><p class="muted">Where a company is based matters less than whether you know where your information is and who can reach it.</p></div>'+overviewMap(done)+mapLegend()+'<p class="small muted">Tools with a heavy border hold sensitive data.</p><div class="strip">';
   zones.forEach(function(z){var here=ts.filter(z[2]);
     h+='<div class="zone '+z[1]+'"><h3>'+esc(z[0])+' <span class="muted small">('+here.length+')</span></h3><div class="tchips">'+(here.length?here.map(function(t){return '<span class="tchip'+(t.data==="Sensitive"?" sens":t.data==="Personal"?" pers":"")+'">'+esc(t.name)+(t.based===ELSE&&z[1]===""?' <span class="muted">(supplier elsewhere)</span>':"")+'</span>';}).join(""):'<span class="small muted">None</span>')+'</div></div>';});
   h+='</div></section>';
@@ -955,11 +1049,11 @@ function board(){
   if(hi.length||lo.length||paceText()){
     if(hi.length)L.push((me?"My":"Our")+" priorities: "+hi.map(themeName).join("; ")+". "+SAFE_NAME+" is always checked.");
     if(lo.length)L.push("Lower priority for now: "+themeName(lo[0][0])+".");
-    if(paceText())L.push((me?"My":"Our")+" approach to new technology: "+paceText().charAt(0).toLowerCase()+paceText().slice(1)+".");
+    if(paceText())L.push((me?"My":"Our")+" approach to new technology: "+(SOLE()?paceText():paceText().charAt(0).toLowerCase()+paceText().slice(1))+".");
     L.push("");}
   var open=state.tools.length-d.length;
   L.push(me?"1. What I depend on":"1. What we depend on");
-  L.push((me?"I use ":"We use ")+state.tools.length+" tools"+(ai?", including "+ai+" AI tool"+(ai===1?"":"s"):"")+". "+crit+" are critical and "+pers+" hold personal or sensitive data."+(cost>0?" Listed licence costs: "+money(cost)+" a year.":""));
+  L.push((me?"I use ":"We use ")+state.tools.length+" tools"+(ai?", including "+ai+" AI tool"+(ai===1?"":"s"):"")+". "+(me?"I could":"We could")+" not work without "+crit+". "+pers+" hold information about people."+(cost>0?" Together they cost "+money(cost)+" a year.":""));
   // Exit for critical tools (Paul, 16 Nov 2026, decisions/2026-11-16-stack-check-open-source.md, item 2): how many
   // could be moved, from the Exit answers the tool already has, in place of an open-source count. Summary only: the
   // lights and the suggested action are unchanged. Devices and desktop apps have no export question, so they are counted
@@ -967,8 +1061,8 @@ function board(){
   var cr=d.filter(function(t){return t.depend==="Critical";}),our=me?"my":"our";
   function exitLine(list,noun,nouns,has){if(!list.length)return;var g=list.filter(function(t){return exitL(t)==="Green";}).length;
     L.push(list.length===1?(me?"My ":"Our ")+"critical "+noun+(g?" "+has[0]:" "+has[1])+".":g+" of "+our+" "+list.length+" critical "+nouns+" "+(g===1?has[0]:has[2])+".");}
-  exitLine(cr.filter(function(t){return !dev(t)&&!app(t);}),"tool","tools",["has a full export and a tested copy","does not yet have a full export and a tested copy","have a full export and a tested copy"]);
-  exitLine(cr.filter(function(t){return dev(t)||app(t);}),"device or desktop app","devices or desktop apps",["has a tested backup","does not yet have a tested backup","have a tested backup"]);
+  exitLine(cr.filter(function(t){return !dev(t)&&!app(t);}),"tool","tools",["lets us download everything and has a spare copy we have tried","does not yet let us download everything with a spare copy we have tried","let us download everything and have a spare copy we have tried"]);
+  exitLine(cr.filter(function(t){return dev(t)||app(t);}),"device or desktop app","devices or desktop apps",["has a spare copy we have tried","does not yet have a spare copy we have tried","have a spare copy we have tried"]);
   // One company behind several critical tools (Paul, 30 Nov 2026, item 4): one outage or one account problem then
   // reaches all of them. Only library tools, grouped by company; only companies with two or more.
   var byCo={};cr.forEach(function(t){var c=companyOf(t);if(c)(byCo[c]=byCo[c]||[]).push(t);});
@@ -995,28 +1089,30 @@ function board(){
   // One line for the tools whose only fix is a second admin, not one line each.
   // The same tools as the "only one admin" card on Decide, so the two counts agree.
   var solo=soloTools(),adminFix=SOLE()?[]:solo.filter(function(t){return action(t)===FIX;});
-  L.push((me?"2. What I am fixing now (":"2. What we are fixing now (")+fix.length+")");
+  var fixHead=L.length;L.push("");
   var fixLines=L.length;
   var signFix=signinTools();
-  if(signFix.length>1)L.push("- "+(signFix.some(function(t){return t.signin===DK;})?"Check whether two-step sign-in (MFA) is on"+(me?"":" for everyone")+" in these "+signFix.length+" tools, and switch it on where it is not: ":"Switch on two-step sign-in (MFA)"+(me?"":" for everyone")+" in these "+signFix.length+" tools: ")+signFix.map(function(t){return oneLine(t.name);}).join(", ")+".");
+  if(signFix.length>1)L.push("- "+(signFix.some(function(t){return t.signin===DK;})?"Check everyone uses two-step sign-in (MFA) in these "+signFix.length+" tools, and turn it on where they do not, so a password alone is not enough: ":"Turn on two-step sign-in (MFA)"+(me?"":" for everyone")+" in these "+signFix.length+" tools, so a password alone is not enough: ")+signFix.map(function(t){return oneLine(t.name);}).join(", ")+".");
   fix.forEach(function(t){var n=nextStep(t,adminFix.length>1,signFix.length>1);if(n)L.push("- "+oneLine(t.name)+": "+my(n));});
-  if(adminFix.length>1)L.push(adminFix.some(dev)?"- Only one person can get into "+adminFix.length+" tools: "+adminFix.map(function(t){return oneLine(t.name);}).join(", ")+". "+adminAdvice(adminFix):"- Add a second admin to "+adminFix.length+" tools: "+adminFix.map(function(t){return oneLine(t.name);}).join(", ")+".");
+  if(adminFix.length>1)L.push(adminFix.some(dev)?"- Only one person can get into "+adminFix.length+" tools: "+adminFix.map(function(t){return oneLine(t.name);}).join(", ")+". "+adminAdvice(adminFix):"- Give a second person full access to "+adminFix.length+" tools: "+adminFix.map(function(t){return oneLine(t.name);}).join(", ")+".");
   // "Nothing" only when no line at all was written under this heading.
   if(L.length===fixLines)L.push("- Nothing");
+  L[fixHead]=(me?"2. What I am fixing now (":"2. What we are fixing now (")+(L.length===fixLines+1&&L[fixLines]==="- Nothing"?0:L.length-fixLines)+")";
   // A sole trader's recovery codes are not a fix (the "Only me" rule), so they have their own heading
   // and count, as on Decide's "Plan for it" card, and "fixing now (0)" never sits above a line.
   if(me&&solo.length)L.push("Plan for it (1):","- Recovery codes: I am the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s")+" ("+solo.map(function(t){return oneLine(t.name);}).join(", ")+"). Write down the recovery codes and tell someone I trust where they are.");
   L.push("");
   L.push(me?"3. What I need to decide":"3. What we need you to decide");
-  L.push(DECS()+" ("+dec.length+"):");dec.forEach(function(t){L.push("- "+oneLine(t.name)+": "+my([].concat(why(t).mission).join(" ")));if(t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});if(!dec.length)L.push("- None");
+  var alsoDec0=fix.filter(pendingMission);
+  if(dec.length||!alsoDec0.length)L.push(DECS()+" ("+dec.length+"):");dec.forEach(function(t){L.push("- "+oneLine(t.name)+": "+my([].concat(why(t).mission).join(" ")));if(t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});if(!dec.length&&!alsoDec0.length)L.push("- None");
   // A Mission concern on a tool that also needs a fix is still a decision for the board (review, 30 Sep).
   var alsoDec=fix.filter(pendingMission);
-  if(alsoDec.length){L.push("Also to decide, once the fix is done ("+alsoDec.length+"):");alsoDec.forEach(function(t){L.push("- "+oneLine(t.name)+": "+my([].concat(why(t).mission).join(" ")));if(t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});}
+  if(alsoDec.length){L.push((dec.length?"Also to decide, after the fix":"To decide after the fix")+" ("+alsoDec.length+"):");alsoDec.forEach(function(t){L.push("- "+oneLine(t.name)+": "+my([].concat(why(t).mission).join(" ")));if(t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});}
   L.push("");L.push((me?"4. What I will look at this year (":"4. What we will look at this year (")+year.length+")");year.forEach(function(t){L.push("- "+oneLine(t.name)+": "+my(nextStep(t)));});if(!year.length)L.push("- None");
   // Organisation cards (How we work, costs, access, suppliers): their own lines, never in the counts above.
   var oc=orgCards(d);if(oc.length){L.push("");L.push(me?"Also on my list:":"Also on our list:");oc.forEach(function(c){L.push("- "+c.title+(c.list?" ("+c.list.map(function(t){return oneLine(t.name);}).join(", ")+")":"")+": "+c.steps[0]);});}
   var cu=comingUp();if(cu.length){L.push("");L.push("Coming up in the next 90 days:");cu.forEach(function(i){L.push("- "+fmtDate(i.d)+": "+oneLine(i.tool)+", "+oneLine(i.what)+(i.who?" ("+oneLine(i.who)+")":""));});}
-  L.push("");L.push(me?"Everything else stays as it is. I review the register once a year, and whenever I start using a new tool.":"Everything else stays as it is. We review the register once a year, and whenever someone starts using a new tool.");
+  L.push("");L.push(me?"Everything else stays as it is. I look at this list again once a year, and whenever I start using a new tool.":"Everything else stays as it is. We look at this list again once a year, and whenever someone starts using a new tool.");
   return L.join("\n");
 }
 function copy(text,where){

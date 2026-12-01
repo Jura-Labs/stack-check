@@ -114,7 +114,7 @@ function orgCardHtml(c){
 function mattersHtml(){
   var sole=SOLE(),hi=nPrio("High"),lo=nPrio("Lower");
   var h='<section class="panel stack" aria-labelledby="mattersH"><div class="s4 stack"><h2 id="mattersH">'+(sole?"What matters to me?":"What matters to us?")+'</h2>'+
-    '<p>Technology should help '+(sole?"you do your work":state.org==="cci"?"your organisation do its work, reach its audiences":"your organisation do its work, support the people it serves")+' and make good use of '+(sole?"your":"its")+' money. Choose up to three things that matter most, and the actions are put in that order. You can also choose one that is a lower priority for now. Everything else stays important. There are no right or wrong answers.</p></div>'+
+    '<p>Choose up to three things that matter most. Those actions come first. You can also choose one that is a lower priority for now. There are no wrong answers.</p></div>'+
     '<div class="psafe"><b>'+esc(SAFE_NAME)+'</b><span class="small">This is always important, so we always check it. It cannot be set to a lower priority.</span></div>'+
     '<ul class="plist" id="plist">'+THEMES.map(function(x){var id=x[0],v=prioOf(id),nm=themeName(id),canHi=hi<3,canLo=lo<1;
       return '<li class="p" data-t="'+v+'"><span class="pname" id="pn-'+id+'">'+esc(nm)+'</span><span class="pval">'+PRIO_LABEL[v]+'</span><span class="ctl" role="group" aria-labelledby="pn-'+id+'">'+
