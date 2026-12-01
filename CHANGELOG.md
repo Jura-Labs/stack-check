@@ -4,6 +4,19 @@ Technology Check (formerly Stack Check) has its own version. Each release
 names the register version it implements: Technology Check 3.0.x implements
 register v2.4.
 
+## 3.4.0 (1 December 2026)
+
+- **Register v2.5** (`downloads/stay-in-command-register-v2.5.*`) uses the
+  same plain words as the tool (Paul, 1 December 2026, "Full rename"): the
+  five checks are Safe to use, Someone in charge, Free to leave, Worth the
+  cost and Fits our values; "Keep" is "No action needed"; the decision words
+  are Keep, Rely on it less, Replace and Stop using; "owner" is "who is
+  responsible"; Start here and the Summary tab are in plain English. No rule
+  changes: 300 of 300 random answer sets match `scoring.js` in both formats.
+  v2.4, v2.3 and v2.2 stay for older links.
+- The copied register and the CSV use v2.5's column names and words, so
+  they paste straight into the new spreadsheet.
+
 ## 3.3.0 (1 December 2026)
 
 - **What to do is a plan you can tick off.** Three columns (fix it
