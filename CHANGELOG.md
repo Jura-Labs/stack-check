@@ -1,7 +1,16 @@
 # Changelog
 
-Stack Check's version follows the guide and the register it implements:
-register v2.4, Technology Check 3.0.x.
+Technology Check (formerly Stack Check) has its own version. Each release
+names the register version it implements: Technology Check 3.0.x implements
+register v2.4.
+
+## 3.0.1 (1 December 2026)
+
+- Text only, after the claims check of 3.0.0: the start screen no longer
+  gives a second time estimate for What matters to us, beside the one for
+  the tools; the README lists every script and says user testing has not
+  yet taken place; this file no longer says the version follows the
+  register's.
 
 ## 3.0.0 (30 November 2026)
 

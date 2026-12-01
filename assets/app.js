@@ -27,7 +27,7 @@ function timeFor(n){var m=n*MIN_PER_TOOL;if(m>30)m=Math.round(m/5)*5;if(m===60)r
 // The count and the estimate, announced once in #pickCount after a tool is added or removed.
 function announceCount(verb,name){var pc=document.getElementById("pickCount"),nt=state.tools.length;
   if(pc)pc.textContent=verb+" "+name+". "+nt+" tool"+(nt===1?"":"s")+" chosen"+(nt?": "+timeFor(nt)+".":".");}
-// The offline register templates (register v2.3), the same rules as this tool.
+// The offline register templates (register v2.4), the same rules as this tool.
 // Analytics (Paul, 30 Sep 2026, decision 2026-09-30-stack-check-analytics-events): Umami counts clicks on
 // a few buttons and links, with fixed names and values only. Nothing a person types or chooses is sent.
 var DOWNLOADS='<a href="downloads/stay-in-command-register-v2.4.xlsx" download data-umami-event="register-download" data-umami-event-format="xlsx" data-umami-event-place="start">Excel (.xlsx, 95 KB)</a> or <a href="downloads/stay-in-command-register-v2.4.ods" download data-umami-event="register-download" data-umami-event-format="ods" data-umami-event-place="start">LibreOffice (.ods, open format, 110 KB)</a>';
@@ -421,7 +421,7 @@ function renderStart(){
   var h='<section class="panel stack" aria-labelledby="startH"><h2 id="startH">'+(own?"Welcome back":"Start here")+'</h2>'+
     (own?'<p><b>'+a+' of '+n+' tool'+(n===1?"":"s")+' answered</b> in this browser.</p><div class="row"><button type="button" class="btn primary" id="carryOn">Carry on where you left off</button></div>':'')+
     '<p>List every tool your organisation uses, see where your data goes, and get a recommendation on what to do. The essentials take about 3 minutes a tool, '+(own?(n-a?"so the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):"and every tool on your list has them answered"):"so 10 tools take about 30 minutes")+'. You can stop and carry on later.</p>'+
-    '<ol class="startsteps"><li><b>What matters to '+(SOLE()?"me":"us")+':</b> choose your priorities, in about five minutes.</li><li><b>Look at '+(SOLE()?"my":"our")+' technology:</b> tick what you use, then answer the questions one tool at a time.</li><li><b>What to do next:</b> five lights, what to do and where your data lives, ready to '+(SOLE()?"keep with your records":"take to your "+BOARD())+'.</li></ol>'+
+    '<ol class="startsteps"><li><b>What matters to '+(SOLE()?"me":"us")+':</b> choose your priorities.</li><li><b>Look at '+(SOLE()?"my":"our")+' technology:</b> tick what you use, then answer the questions one tool at a time.</li><li><b>What to do next:</b> five lights, what to do and where your data lives, ready to '+(SOLE()?"keep with your records":"take to your "+BOARD())+'.</li></ol>'+
     '<div class="row">'+(own?'<button type="button" class="btn" id="startNew" data-umami-event="start-own" data-umami-event-place="start-new-list">Start a new list</button>':'<button type="button" class="btn primary" id="startNew" data-umami-event="start-own" data-umami-event-place="start">Start your own</button>')+
     '<button type="button" class="btn" id="seeExample">See the example</button><input type="file" id="openFile0" class="vh" accept=".json,application/json"><label class="btn" for="openFile0">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div>'+
     '<p class="small muted">Prefer to work offline, or in a spreadsheet? The same check as a register template: '+DOWNLOADS+'.</p></section>';
@@ -1023,8 +1023,8 @@ function focusHeading(sel){var h=document.querySelector(sel||"#view > .banner, #
 function go(n){HOWV=false;state.step=n;render();window.scrollTo({top:0});focusHeading();}
 // Keep focused fields clear of the sticky step bar (WCAG 2.2, 2.4.11). A bar taller than a fifth of
 // the screen (large text on a phone) scrolls with the page instead, and then needs no padding (2 Nov 2026).
-// Above phone width the four steps are one row where they fit, otherwise two rows of two, never
-// three and one (a11y audit of PR #35). "half" is set only after measuring the row without it.
+// Above phone width the three steps are one row where they fit, otherwise one a row (3.0), never
+// two and one (a11y audit of PR #35; 3.0: "full" is set only after measuring the row without it).
 function stepRows(nav){nav.classList.remove("half","full");if(!matchMedia("(min-width:561px)").matches)return;
   function rows(){var t={};[].forEach.call(nav.querySelectorAll("li"),function(l){t[l.offsetTop]=1;});return Object.keys(t).length;}
   if(rows()===1)return;nav.classList.add("full");}
