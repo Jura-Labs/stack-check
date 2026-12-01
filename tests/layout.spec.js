@@ -22,7 +22,8 @@ test("Decide: summary first, the board panel before the folded extras, and the m
   const ids = await order(page);
   const at = (id) => ids.indexOf(id);
   // 3.2: How each tool is doing, then What to do, then the map, then the fold.
-  expect(ids.slice(0, 3)).toEqual(["healthH", "todoH", "whereH"]);
+  // 3.3: Your technology at a glance sits between What to do and the map.
+  expect(ids.slice(0, 4)).toEqual(["healthH", "todoH", "glanceH", "whereH"]);
   expect(at("todoH")).toBeLessThan(at("basicsH"));
   await expect(page.locator("details.detail #basicsH")).toHaveCount(1);
   expect(at("prioH")).toBeGreaterThanOrEqual(0);
@@ -45,7 +46,8 @@ test("Decide is much shorter: under 10 laptop screens for the example, before th
   // 3.1 (Paul, 1 Dec 2026, "One screen + detail"): with the detail folded, "What to do" fits on about one laptop screen.
   const todo = await page.evaluate(() => document.querySelector("section.todo").getBoundingClientRect().height / window.innerHeight);
   console.log(`layout: What to do is ${todo.toFixed(2)} screens`);
-  expect(todo).toBeLessThan(1.5);
+  // 3.3: the plan is cards in three columns with a progress line, so What to do may take up to two screens.
+  expect(todo).toBeLessThan(2);
   // 3.2: How each tool is doing now sits above What to do; measured and logged (no limit agreed yet).
   const top = await page.evaluate(() => document.querySelector("section.todo").getBoundingClientRect().bottom / window.innerHeight);
   console.log(`layout: the health table and What to do end at ${top.toFixed(2)} screens from the top of the page`);

@@ -16,7 +16,13 @@ async function own(page, org, tools, extra) {
 }
 const OK = { owner: "Office manager", account: "Organisation", admins: "Two or more", data: "Personal", signin: "Yes", recovery: "Yes", depend: "Important", terms: "Yes", where: "UK, EU or EEA", copy: "Yes", exp: "Yes", value: "Green" };
 const ok = (a) => Object.assign({}, OK, a || {});
-const todo = (page) => page.evaluate(() => [...document.querySelectorAll("section.todo .todogroup")].map((g) => [g.querySelector("h3").textContent, [...g.querySelectorAll("li")].map((l) => l.textContent)]));
+// 3.3: each h3 reads "<label> (<count>)": the label is in .when, and the count is checked here against the lines.
+// A line is now a checkbox label then " (who)"; its textContent is the same words as before.
+const todo = async (page) => {
+  const gs = await page.evaluate(() => [...document.querySelectorAll("section.todo .todogroup")].map((g) => [g.querySelector("h3 .when").textContent, [...g.querySelectorAll("li")].map((l) => l.textContent), g.querySelector("h3").textContent]));
+  for (const [when, ls, h3] of gs) expect(h3, "3.3: the heading counts its lines").toBe(`${when} (${ls.length})`);
+  return gs.map(([when, ls]) => [when, ls]);
+};
 
 // ---------- Start with who it is for ----------
 test("the start screen's organisation, place and currency carry into the new list", async ({ page }) => {

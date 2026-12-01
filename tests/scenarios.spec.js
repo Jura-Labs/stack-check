@@ -114,14 +114,17 @@ async function readStep3(page) {
       noOwners: !!sec("ownH") && /No actions for anyone yet/.test(sec("ownH").textContent),
       summary: tx(sec("whereSumH").querySelector("p")),
       dups: sec("dupH") ? [...sec("dupH").querySelectorAll("li")].map(tx) : [],
-      reg: [...document.querySelectorAll("table.reg tbody tr")].map((tr) => ({ name: tx(tr.querySelector("td b")), minis: [...tr.querySelectorAll(".minis .light")].map(tx), act: tx(tr.querySelector('td[data-label="Suggested action"]')), owner: tx(tr.querySelector("td .small")) })),
+      // 3.3: the glance tables also have class "reg"; the register is the one in the detail fold.
+      reg: [...document.querySelectorAll("details.detail table.reg tbody tr")].map((tr) => ({ name: tx(tr.querySelector("td b")), minis: [...tr.querySelectorAll(".minis .light")].map(tx), act: tx(tr.querySelector('td[data-label="Suggested action"]')), owner: tx(tr.querySelector("td .small")) })),
       board: board(),
       rows: registerRows(),
       // 3.1: the one-screen "What to do", outside the detail fold.
       todo: {
         lead: tx(document.querySelector("section.todo p.lead")),
-        groups: [...document.querySelectorAll("section.todo .todogroup")].map((g) => ({ when: tx(g.querySelector("h3")), lines: [...g.querySelectorAll("li")].map(tx) })),
-        fine: tx(document.querySelector("section.todo p.small")),
+        // 3.3: the h3 reads "<label> (<count>)"; the label is in .when, and count is the muted span.
+        groups: [...document.querySelectorAll("section.todo .todogroup")].map((g) => ({ when: tx(g.querySelector("h3 .when")), count: tx(g.querySelector("h3 .muted")), lines: [...g.querySelectorAll("li")].map(tx) })),
+        // 3.3: #planProgress is also a p.small in section.todo.
+        fine: tx(document.querySelector("section.todo p.small:not(#planProgress)")),
         inFold: !!document.querySelector("details.detail section.todo"),
       },
     };
@@ -309,6 +312,8 @@ async function run(page, sc) {
     : `All ${answeredT.length} of your tools are working well. ${td.groups.some((g) => g.lines.length) ? "There is one thing to plan for." : "Look again in 12 months."}`);
   const fixL = SHOW(sc, "Fix it ourselves, now"), groupKind = (w) => (w === fixL ? 0 : w === sc.decLabel ? 1 : w === "This year" ? 2 : 9);
   soft(td.groups.map((g) => groupKind(g.when)).every((k, i, a) => k < 9 && (!i || k > a[i - 1])), `3.1: groups in order, once each: ${td.groups.map((g) => g.when).join(" / ")}`).toBe(true);
+  // 3.3: each group's heading counts its lines.
+  for (const g of td.groups) soft(g.count, `3.3: count in the ${g.when} heading`).toBe(`(${g.lines.length})`);
   const allLines = td.groups.flatMap((g) => g.lines.map((l) => ({ when: g.when, l })));
   const toolLine = (name) => allLines.filter((x) => x.l.startsWith(name + ": "));
   for (const t of T) {
