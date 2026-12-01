@@ -1,13 +1,12 @@
 // Fixes from the persona walk-through of 29 September 2026 (audience-tester):
 // finding tools, knowing where you are, saving on any step, the board summary.
 const { test, expect } = require("@playwright/test");
-const { fresh, step, matters } = require("./helpers");
+const { fresh, step, openDetail } = require("./helpers");
 
 async function startOwn(page) {
   await fresh(page);
   await page.click("#startNew");
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(1);
-  await step(page, 1); // 3.0: Start your own opens What matters to us; the list of tools is step 2
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(2); // 3.1: Start your own opens the list of tools
 }
 
 test("search finds tools by the names people use (SharePoint, Gmail, Vipps)", async ({ page }) => {
@@ -35,17 +34,22 @@ test("no match says so and offers the name for 'Something not on the list?'", as
 });
 
 test("the step bar shows how many tools are chosen and answered", async ({ page }) => {
-  // 3.0: step 1 (What matters to us) counts the high priorities; step 2 (Look at our technology) the tools.
+  // 3.1: step 1 (Your tools) counts the tools chosen; step 2 (The questions) the tools answered. On the start
+  // screen the bar shows its defaults: the state there may be the example, not the person's list.
   await fresh(page);
-  await expect(page.locator("#nav1 .sub")).toHaveText("2 high priorities chosen"); // the example has two
-  await expect(page.locator("#nav2 .sub")).toHaveText("Tools: 9, 9 answered");
+  await expect(page.locator("#nav1 .sub")).toHaveText("Tick what you use");
+  await expect(page.locator("#nav2 .sub")).toHaveText("For each tool");
   await page.click("#startNew");
-  await expect(page.locator("#nav1 .sub")).toHaveText("Your priorities");
-  await expect(page.locator("#nav2 .sub")).toHaveText("Your tools and the questions");
-  await step(page, 1);
+  await expect(page.locator("#nav1 .sub")).toHaveText("Tick what you use");
+  await expect(page.locator("#nav2 .sub")).toHaveText("For each tool");
   await page.click('[data-lib="xero"]');
   await page.click('[data-lib="canva"]');
-  await expect(page.locator("#nav2 .sub")).toHaveText("Tools: 2, 0 answered");
+  await expect(page.locator("#nav1 .sub")).toHaveText("Tools: 2 chosen");
+  await expect(page.locator("#nav2 .sub")).toHaveText("0 of 2 answered");
+  // The example, once opened, is counted: nine tools, all answered.
+  await page.evaluate(() => { state = example(); go(2); });
+  await expect(page.locator("#nav1 .sub")).toHaveText("Tools: 9 chosen");
+  await expect(page.locator("#nav2 .sub")).toHaveText("9 of 9 answered");
 });
 
 test("step 2 says how many are left, and results are one click away", async ({ page }) => {
@@ -56,6 +60,7 @@ test("step 2 says how many are left, and results are one click away", async ({ p
   await expect(page.locator("#view")).toContainText("Tool 1 of 2. 0 answered, 2 to go.");
   await page.click("#toResults");
   await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: the results are step 4
+  await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "step");
 });
 
 test("on Decide, focus starts on the 'not answered yet' warning when there is one", async ({ page }) => {
@@ -67,9 +72,11 @@ test("on Decide, focus starts on the 'not answered yet' warning when there is on
 
 test("Save to a file is on every step", async ({ page }) => {
   await fresh(page);
-  // 3.0: step 1 is What matters to us; the map (old step 4) is the end of the results, where "Save as a file" is.
-  for (const [s, id] of [["matters", "#saveAny"], [1, "#saveAny"], [2, "#saveAny"], [3, "#saveFile"], [4, "#saveFile"]]) {
-    if (s === "matters") await matters(page); else await step(page, s);
+  // 3.0: the map (old step 4) is the end of the results, where "Save as a file" is.
+  // 3.1: What matters to us (now reached from the results) has no save row; "Save as a file" is in the detail fold.
+  for (const [s, id] of [[1, "#saveAny"], [2, "#saveAny"], [3, "#saveFile"], [4, "#saveFile"]]) {
+    await step(page, s);
+    if (s === 3) await openDetail(page);
     const [d] = await Promise.all([page.waitForEvent("download"), page.click(id)]);
     expect(d.suggestedFilename()).toMatch(/^stack-check-.*\.json$/);
   }
@@ -194,7 +201,12 @@ test("desktop apps: on your devices, no supplier email, and no red from pre-fill
   expect(r.action).not.toBe("This year");
   await step(page, 2);
   await expect(page.locator("#askSupplier")).toHaveCount(0);
-  await expect(page.locator("#view")).toContainText("There is no supplier holding your data");
+  // 3.1: the note "There is no supplier holding your data" is gone; an app is asked only whether it is open source
+  // under Control, with no "Where the data is" questions.
+  await page.locator("details.moredetail > summary").click();
+  await expect(page.locator("details.moredetail")).toContainText("Control");
+  await expect(page.locator("details.moredetail")).not.toContainText("Where the data is");
+  await expect(page.locator("details.moredetail")).not.toContainText("does not usually answer individual data questions");
   await step(page, 3);
   await expect(page.locator("#whereSumH").locator("xpath=ancestor::section[1]")).toContainText("1 on your devices");
 });

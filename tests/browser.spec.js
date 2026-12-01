@@ -136,8 +136,9 @@ test("library text never narrates the research, and unknown facts show as Unknow
   // In the tool, an unknown export or two-step sign-in reads "Unknown".
   await page.evaluate(() => { state.mode = "own"; state.tools = [fromLib(BYID["membersite"])]; state.cur = 0; });
   await step(page, 2);
-  const facts = page.locator("details.facts").first();
-  await facts.locator("summary").click();
+  await page.locator("details.moredetail > summary").click(); // 3.1: the facts panel is inside More about this tool
+  const facts = page.locator("details.moredetail details.facts").first();
+  await facts.locator("> summary").click();
   await expect(facts).toContainText("Unknown");
   await expect(facts).not.toContainText("Don't know");
   await expect(facts).not.toContainText("unclear");
@@ -161,8 +162,9 @@ test("the nonprofit offer is a fixed choice, always shown the same way in the fa
   // An entry with no offer line (Unknown) still shows the row, in both places.
   await page.evaluate(() => { state.mode = "own"; state.tools = [fromLib(BYID["beacon-crm"]), fromLib(BYID["canva"])]; state.cur = 0; state.cmpA = "beacon-crm"; state.cmpB = "canva"; state.foldCmp = true; });
   await step(page, 2);
-  const facts = page.locator("details.facts").first();
-  await facts.locator("summary").click();
+  await page.locator("details.moredetail > summary").click(); // 3.1: the facts panel is inside More about this tool
+  const facts = page.locator("details.moredetail details.facts").first();
+  await facts.locator("> summary").click();
   await expect(facts.locator("dt", { hasText: "Free plan or non-profit offer" })).toHaveCount(1);
   await expect(facts.locator("div", { has: page.locator("dt", { hasText: "Free plan or non-profit offer" }) }).locator("dd")).toHaveText("Unknown");
   await step(page, 3);
@@ -179,11 +181,12 @@ test("facts older than six months say 'not checked since', with the date", async
   expect(await page.evaluate(() => [notCheckedSince("google-workspace"), notCheckedSince("betalingsservice")])).toEqual([true, false]);
   await page.evaluate(() => { state.mode = "own"; state.tools = [fromLib(BYID["google-workspace"]), fromLib(BYID["betalingsservice"])]; state.cur = 0; });
   await step(page, 2);
-  const s = page.locator("details.facts summary").first();
+  // 3.1: the facts panel is inside More about this tool (details.moredetail).
+  const s = page.locator("details.moredetail details.facts > summary").first();
   await expect(s).toContainText("(not checked since 29 September 2026)");
-  await expect(page.locator("details.facts").first()).toContainText("may be out of date");
+  await expect(page.locator("details.moredetail details.facts").first()).toContainText("may be out of date");
   await page.evaluate(() => { state.cur = 1; render(); });
-  await expect(page.locator("details.facts summary").first()).toContainText("(checked 8 October 2026)");
+  await expect(page.locator("details.moredetail details.facts > summary").first()).toContainText("(checked 8 October 2026)");
 });
 
 test("facts checked in the last six months show their checked date only", async ({ page }) => {
@@ -191,8 +194,9 @@ test("facts checked in the last six months show their checked date only", async 
   await fresh(page);
   await page.evaluate(() => { state.mode = "own"; state.tools = [fromLib(BYID["google-workspace"])]; state.cur = 0; });
   await step(page, 2);
-  await expect(page.locator("details.facts summary").first()).toContainText("(checked 29 September 2026)");
-  await expect(page.locator("details.facts").first()).not.toContainText("may be out of date");
+  // 3.1: the facts panel is inside More about this tool (details.moredetail).
+  await expect(page.locator("details.moredetail details.facts > summary").first()).toContainText("(checked 29 September 2026)");
+  await expect(page.locator("details.moredetail details.facts").first()).not.toContainText("may be out of date");
 });
 
 // W44-15 (option 8): within each group, tools local to where the user is come first, then Global.

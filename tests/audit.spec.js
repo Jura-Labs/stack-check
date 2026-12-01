@@ -44,7 +44,7 @@ test("S3 and M2: focus lands on a heading or the right control after actions tha
   expect(await focused()).toBe("clearAll");
   await page.click("#clearAll");
   await page.click("#clearYes");
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(1); // 3.0: What matters to us, the new first step
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(0); // 3.1: Clear everything goes back to the start screen, where who it is for is asked
   expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
 });
 
@@ -52,7 +52,9 @@ test("S3: Start your own and Remove keep focus in the page", async ({ page }) =>
   await fresh(page);
   await page.click("#startNew");
   expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
-  await step(page, 1); // 3.0: Start your own opens What matters to us; the list is the next screen
+  // 3.1: Start your own opens the list of tools.
+  expect(await page.evaluate(() => state.step)).toBe(2);
+  await step(page, 1);
   expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
   await page.fill("#newName", "JustGiving");
   await page.click("#addTool");
@@ -96,7 +98,11 @@ test("S7: every question's hint is read with it, and 'Who is this for?' is a nam
     return !(h.id && fs.getAttribute("aria-describedby") === h.id);
   }).length);
   expect(unlinked).toBe(0);
-  await matters(page); // 3.0: "Who is this for?" is on What matters to us
+  // 3.1: "Who is this for?" is on the start screen, and folded at the top of the list of tools.
+  await step(page, 1);
+  await page.locator('details[data-fold1="org"] > summary').click();
+  await expect(page.getByRole("group", { name: "Who is this for?" })).toBeVisible();
+  await fresh(page);
   await expect(page.getByRole("group", { name: "Who is this for?" })).toBeVisible();
 });
 
@@ -111,7 +117,7 @@ test("M3: a skip link goes to the questions", async ({ page }) => {
 test("M8: adding a tool with no name says why", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
-  await step(page, 1); // 3.0: the list of tools is after What matters to us
+  await step(page, 1); // 3.1: Start your own already opens the list of tools
   await page.click("#addTool");
   await expect(page.locator("#newNameErr")).toHaveText("Type the tool's name first.");
   await expect(page.locator("#newName")).toHaveAttribute("aria-invalid", "true");

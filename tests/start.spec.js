@@ -5,7 +5,7 @@ const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
 const path = require("node:path");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { watchErrors, fresh, step, matters } = require("./helpers");
+const { watchErrors, fresh, step, openDetail } = require("./helpers");
 
 test("first visit opens on a start screen, not on the example's results", async ({ page }) => {
   await fresh(page);
@@ -19,13 +19,14 @@ test("first visit opens on a start screen, not on the example's results", async 
 test("start screen: See the example, and Start your own", async ({ page }) => {
   await fresh(page);
   await page.click("#seeExample");
-  // 3.0: the results are step 4; Start your own opens What matters to us (step 1).
+  // 3.0: the results are step 4. 3.1: Start your own opens the list of tools (state.step 2).
   await expect.poll(() => page.evaluate(() => state.step)).toBe(4);
   await expect(page.locator("#exampleBanner")).toBeVisible();
   await page.reload();
   await page.click("#startNew");
-  await expect.poll(() => page.evaluate(() => [state.step, state.mode, state.tools.length])).toEqual([1, "own", 0]);
-  await expect(page.locator("#mattersH")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => [state.step, state.mode, state.tools.length])).toEqual([2, "own", 0]);
+  await expect(page.locator("#pickH")).toBeVisible();
+  await expect(page.locator("#nav1")).toHaveAttribute("aria-current", "step");
 });
 
 test("coming back: Welcome back with progress, and Carry on returns to where they were", async ({ page }) => {
@@ -59,6 +60,7 @@ test("the example is read-only: ticking, deciding and typing are stopped, with a
   await fresh(page);
   await page.click("#seeExample");
   const before = await page.evaluate(() => JSON.stringify(state.tools));
+  await openDetail(page); // 3.1: the register is inside the detail fold
   // A decision in the register
   const key = await page.evaluate(() => state.tools[0].key);
   await page.selectOption(`#dec-${key}`, "Retire");
@@ -83,14 +85,16 @@ test("the example is read-only: ticking, deciding and typing are stopped, with a
 test("the example can still be explored: steps, compare, the map's toggle, organisation type", async ({ page }) => {
   await fresh(page);
   await page.click("#seeExample");
+  await openDetail(page); // 3.1: the comparison is inside the detail fold
   await page.locator('details[data-fold="cmp"] summary').click();
   await page.selectOption("#cmpB", "google-workspace");
   await expect(page.locator("#exampleEdit")).toBeHidden();
   await step(page, 4);
   await page.locator("[data-law]").first().click();
   await expect(page.locator("#exampleEdit")).toBeHidden();
-  // 3.0: the organisation type is on What matters to us (step 1).
-  await matters(page);
+  // 3.1: the organisation type is folded at the top of the list of tools.
+  await step(page, 1);
+  await page.locator('details[data-fold1="org"] > summary').click();
   await page.locator('label[for="org-1"]').click();
   await expect(page.locator("#exampleEdit")).toBeHidden();
   expect(await page.evaluate(() => state.org)).toBe("cci");
@@ -113,8 +117,10 @@ test("Start your own from the prompt; and looking at the example never overwrite
 
 test("after step 1 the privacy box is one line, the claims row 28 sentence", async ({ page }) => {
   await fresh(page);
-  await page.click("#startNew");
+  // 3.1: the full box is on the start screen; Start your own goes straight to the list of tools, where it is one line.
   await expect(page.locator(".privacy .pmore")).toBeVisible();
+  await page.click("#startNew");
+  await expect(page.locator(".privacy .pmore")).toBeHidden();
   await step(page, 1);
   await page.click('[data-lib="xero"]');
   await step(page, 2);
@@ -171,7 +177,10 @@ test("Decide tiles: no Critical tile; Personal data says 'tools hold this data';
 
 test("not-for-profits only: no business option in the picker; a saved business list still opens (Paul, 30 Sep)", async ({ page }) => {
   await fresh(page);
-  await page.click("#startNew"); // 3.0: the organisation type is on step 1, What matters to us
+  // 3.1: the organisation type is on the start screen, and folded at the top of the list of tools.
+  await expect(page.locator('input[name="org"]')).toHaveCount(3);
+  await expect(page.locator("#view")).not.toContainText("A small or medium business");
+  await page.click("#startNew");
   await expect(page.locator('input[name="org"]')).toHaveCount(3);
   await expect(page.locator("#view")).not.toContainText("A small or medium business");
   const opened = await page.evaluate(() => stateFromFile(JSON.stringify({ app: "stack-check", state: { v: 6, org: "business", tools: [{ name: "Xero", data: "Internal" }] } })).org);
@@ -182,6 +191,7 @@ test("card links go to the card's own page under the guide", async ({ page }) =>
   await fresh(page);
   await page.evaluate(() => { state.mode = "own"; state.tools.find((t) => t.lib === "dropbox").decision = "Retire"; });
   await step(page, 3);
+  await openDetail(page); // 3.1: inside the detail fold
   await page.locator('details[data-fold="cards"] summary').click();
   const href = await page.locator('details[data-fold="cards"] a', { hasText: "Full card" }).first().getAttribute("href");
   expect(href).toBe("https://juralabs.org/updates/stay-in-command-of-your-technology/files");

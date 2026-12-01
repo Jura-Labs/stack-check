@@ -40,20 +40,26 @@ async function fresh(page) {
   await page.waitForFunction(() => typeof render === "function" && !!document.querySelector("#view").children.length);
 }
 
-// 3.0 has three steps in the bar. Tests name the screens as before 3.0: 1 the list of tools, 2 the
-// questions, 3 the results, 4 the data (now the end of the results screen). matters() opens What matters.
+// 3.1 has three steps in the bar: #nav1 the list of tools (state.step 2), #nav2 the questions (3),
+// #nav3 what to do (4). Tests name the screens as before 3.0: 1 the list of tools, 2 the questions,
+// 3 the results, 4 the data (now inside the results' detail fold). matters() opens What matters
+// (state.step 1), which 3.1 reaches from the results (#toMatters).
 const SCREEN = { 1: 2, 2: 3, 3: 4, 4: 4 };
+const NAV = { 2: "#nav1", 3: "#nav2", 4: "#nav3" };
 async function step(page, n) {
   const m = SCREEN[n];
-  if (m === 2) await page.click("#nav2");
-  else if (m === 4) await page.click("#nav3");
-  else await page.evaluate((m) => go(m), m);
+  await page.click(NAV[m]);
   await page.waitForFunction((m) => state.step === m, m);
+  if (n === 4) await openDetail(page);
   if (n === 4) await page.evaluate(() => document.getElementById("whereH").scrollIntoView());
 }
+// 3.1: everything that was on the results page before is inside details.detail (state.foldDetail).
+async function openDetail(page) {
+  await page.evaluate(() => { const d = document.querySelector("details.detail"); if (d && !d.open) { d.open = true; state.foldDetail = true; } });
+}
 async function matters(page) {
-  await page.click("#nav1");
+  await page.evaluate(() => go(1));
   await page.waitForFunction(() => state.step === 1);
 }
 
-module.exports = { watchErrors, fresh, step, matters, stubAnalytics };
+module.exports = { watchErrors, fresh, step, matters, openDetail, stubAnalytics };

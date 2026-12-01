@@ -2,7 +2,7 @@
 // Text size is set on the root element, the same way as tests/step-bar.spec.js.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { fresh, step, stubAnalytics, watchErrors } = require("./helpers");
+const { fresh, step, stubAnalytics, watchErrors, openDetail } = require("./helpers");
 
 async function textSize(page, size) {
   await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size);
@@ -53,6 +53,7 @@ test("#33: the decision and date fields on step 3 pass target size at 200% text"
   await page.setViewportSize({ width: 1280, height: 800 });
   await fresh(page);
   await step(page, 3);
+  await openDetail(page); // 3.1: the register is inside the detail fold
   await textSize(page, "200%");
   // Every row of the register, each scrolled into view in turn.
   const n = await page.locator("table.reg tbody tr").count();
@@ -67,6 +68,7 @@ test("#33: at normal text the decision select is wide enough for its longest cho
   await page.setViewportSize({ width: 1280, height: 800 });
   await fresh(page);
   await step(page, 3);
+  await openDetail(page); // 3.1: the register is inside the detail fold
   // At 200% text the closed select still cuts off "Reduce dependency" in a four-column table
   // at 1280px; it was 31px wide before 2.2.14. Open, the choices show in full.
   for (const size of [""]) {
@@ -85,6 +87,10 @@ test("#34: the step 3 priority list does not scroll sideways at 320px with text 
   await fresh(page);
   await step(page, 3);
   await textSize(page, "200%");
+  // 3.1: the one-screen list first, then the cards inside the opened detail fold.
+  expect(await outside(page, "section.todo")).toEqual([]);
+  await openDetail(page);
+  expect(await page.locator("ol.prio > li").first().isVisible()).toBe(true);
   expect(await outside(page, "ol.prio")).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
@@ -109,7 +115,7 @@ test("#21: Clear everything in one tab is not undone by a second open tab", asyn
   // Clear everything in the first tab.
   await page.click("#clearAll");
   await page.click("#clearYes");
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(1);
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(0); // 3.1: back to the start screen
 
   // The second tab drops its copy and shows the start screen, with no list to carry on.
   await expect.poll(() => other.evaluate(() => state.step)).toBe(0);
@@ -122,12 +128,12 @@ test("#21: Clear everything in one tab is not undone by a second open tab", asyn
 
   // Moving around in the second tab writes nothing old back.
   await other.click("#startNew");
-  await expect.poll(() => other.evaluate(() => state.step)).toBe(1);
+  await expect.poll(() => other.evaluate(() => state.step)).toBe(2); // 3.1: Start your own opens the list of tools
   await other.click("#nav3");
   expect(await page.evaluate(() => localStorage.getItem("stackcheck.v5") || "")).not.toContain("Finance lead");
 
   // The tab that cleared was not sent back to the start screen by the other one.
-  expect(await page.evaluate(() => [state.step, state.tools.length])).toEqual([1, 0]);
+  expect(await page.evaluate(() => [state.step, state.tools.length])).toEqual([0, 0]); // 3.1: the tab that cleared stays on the start screen
   expect(errors).toEqual([]);
   expect(otherErrors).toEqual([]);
 });
@@ -192,6 +198,7 @@ test("#19: no unicode line break in a name or next step can start a line of Copy
     render();
   });
   await step(page, 3);
+  await openDetail(page); // 3.1: Copy for owners is inside the detail fold
   await page.click("#copyOwners");
   await expect.poll(() => page.evaluate(() => window.__copied.length)).toBe(1);
   const text = await page.evaluate(() => window.__copied[0]);

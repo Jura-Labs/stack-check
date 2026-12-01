@@ -13,7 +13,7 @@
 // present: the six found on 30 September were fixed and are now normal tests.)
 const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
-const { fresh, step } = require("./helpers");
+const { fresh, step, openDetail } = require("./helpers");
 
 // ---------- Assertion counting (optional: SC_ASSERT_LOG=/path/file) ----------
 let N = 0;
@@ -45,6 +45,18 @@ const SAFETY_REASONS = ["sign-in is not", "The devices are not encrypted", "Sign
 const EXIT_REASONS = ["You can only export some of the data.", "You may not be able to get the data out.", "You have no backup you have tested"];
 const MISSION_REASONS = ["It does not fit your mission.", "A serious human rights concern.", "A serious environmental concern.", "The supplier trains AI on personal data you hold."];
 
+// 3.1: device advice follows the answers (deviceStep). Worked out by hand: encryption No or Some of them asks to
+// switch it on; updates No asks to upgrade or replace; both give both; otherwise a Not sure asks to check.
+const ENC_STEP = "Switch on encryption \\(BitLocker or FileVault\\) on every device\\.", UPD_STEP = "Upgrade or replace the ones that no longer get security updates\\.";
+const CHECK_STEP = "Check encryption \\(BitLocker or FileVault\\) and updates on each device\\.";
+function DEVICE_STEP(a) {
+  if (!a || (!a.enc && !a.upd)) return new RegExp("^(" + [ENC_STEP + "( " + UPD_STEP + ")?", UPD_STEP, CHECK_STEP].join("|") + ")");
+  const want = [];
+  if (a.enc === "No" || a.enc === "Some of them") want.push(ENC_STEP);
+  if (a.upd === "No") want.push(UPD_STEP);
+  return new RegExp("^" + (want.length ? want.join(" ") : CHECK_STEP));
+}
+
 // ---------- Loading a scenario into the page ----------
 async function load(page, sc) {
   await fresh(page);
@@ -67,11 +79,16 @@ async function readStep2(page, i) {
   return page.evaluate((i) => {
     state.cur = i; render();
     const tx = (e) => (e ? e.textContent.replace(/\s+/g, " ").trim() : null);
+    // 3.1: the "So far" lights row and the why list are no longer on the questions page. The same rendering
+    // (lightsRow, whyList) is read off the page instead, so every hand-worked light and reason is still checked.
+    const off = document.createElement("div");
+    off.innerHTML = '<div id="lr">' + lightsRow(state.tools[i]) + '</div><div id="wb">' + whyList(state.tools[i]) + "</div>";
     return {
       name: tx(document.querySelector("#askH")),
-      lights: [...document.querySelectorAll("#lightsRow .light")].map(tx),
-      suggested: tx(document.querySelector("#lightsRow b")),
-      why: [...document.querySelectorAll("#whyBox li")].map(tx),
+      onPage: !!(document.querySelector("#lightsRow") || document.querySelector("#whyBox")),
+      lights: [...off.querySelectorAll("#lr .light")].map(tx),
+      suggested: tx(off.querySelector("#lr b")),
+      why: [...off.querySelectorAll("#wb li")].map(tx),
     };
   }, i);
 }
@@ -95,6 +112,13 @@ async function readStep3(page) {
       reg: [...document.querySelectorAll("table.reg tbody tr")].map((tr) => ({ name: tx(tr.querySelector("td b")), minis: [...tr.querySelectorAll(".minis .light")].map(tx), act: tx(tr.querySelector('td[data-label="Suggested action"]')), owner: tx(tr.querySelector("td .small")) })),
       board: board(),
       rows: registerRows(),
+      // 3.1: the one-screen "What to do", outside the detail fold.
+      todo: {
+        lead: tx(document.querySelector("section.todo p.lead")),
+        groups: [...document.querySelectorAll("section.todo .todogroup")].map((g) => ({ when: tx(g.querySelector("h3")), lines: [...g.querySelectorAll("li")].map(tx) })),
+        fine: tx(document.querySelector("section.todo p.small")),
+        inFold: !!document.querySelector("details.detail section.todo"),
+      },
     };
   });
 }
@@ -127,6 +151,7 @@ function parseCsv(text) {
 }
 
 async function readCsv(page) {
+  await openDetail(page); // 3.1: the downloads are inside the detail fold
   const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#dlCsv")]);
   return parseCsv(fs.readFileSync(await dl.path(), "utf8"));
 }
@@ -159,6 +184,7 @@ async function run(page, sc) {
   for (let i = 0; i < T.length; i++) {
     const t = T[i], s2 = await readStep2(page, i);
     soft(s2.name, "step 2 heading").toBe(t.name);
+    soft(s2.onPage, "3.1: no So far row or why list on the questions page").toBe(false);
     const labels = ["Safety", "Control", "Exit", "Value", ml];
     const want = labels.map((l, k) => { const c = t.L[k]; return "GAR".includes(c) ? l + " " + WORD[c] : l + ": " + WORD[c]; });
     soft(s2.lights, `step 2 lights for ${t.name}`).toEqual(want);
@@ -246,7 +272,7 @@ async function run(page, sc) {
     // Invariants by kind and action.
     // With a sign-in card, a tool's sign-in step is in that card, and the tool is named there.
     if (t.act === "Fix it ourselves, now" && t.L[0] === "R" && sc.signGroup && t.kind !== "device") soft(inList((signItem && signItem.muted) || "", t.name), `${t.name} is in the sign-in card`).toBe(true);
-    else if (t.act === "Fix it ourselves, now" && t.L[0] === "R") soft(bold, `Fix it ourselves, now with red Safety (${t.name})`).toMatch(t.kind === "device" ? /^(Upgrade, encrypt or replace these devices\.|Check encryption \(BitLocker or FileVault\) and updates on each device\.)/ : t.a && t.a.signin === DK ? /^Check whether two-step sign-in \(MFA\) is on/ : /^Switch on two-step sign-in \(MFA\)/);
+    else if (t.act === "Fix it ourselves, now" && t.L[0] === "R") soft(bold, `Fix it ourselves, now with red Safety (${t.name})`).toMatch(t.kind === "device" ? DEVICE_STEP(t.a) : t.a && t.a.signin === DK ? /^Check whether two-step sign-in \(MFA\) is on/ : /^Switch on two-step sign-in \(MFA\)/);
     if (t.act === "Fix it ourselves, now" && t.L[0] !== "R") soft(bold, `no MFA step when Safety is not red (${t.name})`).not.toContain("two-step");
     if (t.kind === "platform" || t.kind === "app") {
       soft(bold, `${t.name}: never ask the supplier`).not.toContain("Send the supplier the data questions");
@@ -264,6 +290,48 @@ async function run(page, sc) {
     if (t.L[4] !== "R") soft(bold, `no Mission hand-off without a red Mission (${t.name})`).not.toContain("concern");
     if (t.L[0] !== "R") soft(why, `no Safety reason in the list (${t.name})`).not.toMatch(/sign-in is not|devices are not encrypted/);
   }
+
+  // 3.1 (Paul, 1 Dec 2026, "One screen + detail"): the one-screen list says the same as the cards.
+  const td = s3.todo, answeredT = T.filter((t) => t.act), needT = answeredT.filter((t) => t.act !== "Keep");
+  soft(td.inFold, "3.1: What to do is outside the detail fold").toBe(false);
+  soft(td.lead, "3.1: What to do lead").toBe(!answeredT.length ? "Answer the questions for at least one tool to see what to do." : needT.length
+    ? `${needT.length} of your ${answeredT.length} tool${answeredT.length === 1 ? "" : "s"} need${needT.length === 1 ? "s" : ""} something doing.`
+    : `All ${answeredT.length} of your tools are working well. ${td.groups.some((g) => g.lines.length) ? "There is one thing to plan for." : "Look again in 12 months."}`);
+  const fixL = SHOW(sc, "Fix it ourselves, now"), groupKind = (w) => (w === fixL ? 0 : w === sc.decLabel ? 1 : w === "This year" ? 2 : 9);
+  soft(td.groups.map((g) => groupKind(g.when)).every((k, i, a) => k < 9 && (!i || k > a[i - 1])), `3.1: groups in order, once each: ${td.groups.map((g) => g.when).join(" / ")}`).toBe(true);
+  const allLines = td.groups.flatMap((g) => g.lines.map((l) => ({ when: g.when, l })));
+  const toolLine = (name) => allLines.filter((x) => x.l.startsWith(name + ": "));
+  for (const t of T) {
+    const card = single.find((x) => x.title === t.name), ls = toolLine(t.name);
+    if (!card) { soft(ls.map((x) => x.l), `3.1: no line for ${t.name}, which has no card`).toEqual([]); continue; }
+    soft(ls.length, `3.1: one line for ${t.name}, as one card`).toBe(1);
+    const ln = ls[0] || { when: "", l: "" };
+    soft(ln.when, `3.1: ${t.name}'s line is under its card's kind`).toBe(card.when);
+    // A line has the card's step, without "Then take the concern..." (that is a line of its own); a decision line
+    // has the card's reasons and who takes it.
+    if (ln.when !== sc.decLabel) for (const st of (t.step || []).map((x) => x.replace(/ ?Then (take|decide) .*$/, "")).filter(Boolean)) soft(ln.l, `3.1: ${t.name}'s line has its step`).toContain(st);
+    else for (const r of (t.reasons || [])) soft(ln.l, `3.1: ${t.name}'s decision line has its reason`).toContain(r);
+    if (ln.when !== sc.decLabel) soft(ln.l, `3.1: ${t.name}'s line is its card's step`).toContain((card.bold || "").replace(/ Then (take|decide) .*$/, ""));
+    else soft(ln.l, `3.1: ${t.name}'s decision line`).toMatch(sc.org === "sole" ? /Decide whether you accept it\. \(You\)$/ : new RegExp(`Take it to your ${sc.tr}\\. \\(`));
+    // Who: the tool's owner, or "Nobody yet" (not for a sole trader); a decision is the trustees' or board's.
+    if (ln.when !== sc.decLabel && t.a && "owner" in t.a && !sc.example) soft(ln.l, `3.1: who for ${t.name}`).toMatch(t.a.owner ? new RegExp(`\\(${t.a.owner}\\)$`) : sc.org === "sole" ? /[^)]$/ : /\(Nobody yet: name an owner\)$/);
+    // A Mission concern waiting on a fix is a decision line of its own.
+    const pending = t.act === "Fix it ourselves, now" && t.L[4] === "R" && !(t.a && t.a.approved);
+    soft(allLines.filter((x) => x.l.startsWith(t.name + ", once it is fixed: ")).map((x) => x.when), `3.1: decision once ${t.name} is fixed`).toEqual(pending ? [sc.decLabel] : []);
+  }
+  // Grouped cards are one line each, naming the same tools.
+  const signLines = allLines.filter((x) => /^(Check two-step sign-in \(MFA\) is on|Switch on two-step sign-in \(MFA\))( for everyone)? in /.test(x.l));
+  soft(signLines.map((x) => x.when), "3.1: one sign-in line when there is a sign-in card").toEqual(signItem ? [fixL] : []);
+  if (signItem && signLines[0]) soft(signLines[0].l, "3.1: sign-in line names").toContain(" in " + signItem.muted);
+  if (groupItem) {
+    const gl = allLines.filter((x) => /^(Make sure a second person can manage|Write down the recovery codes for) /.test(x.l));
+    soft(gl.length, "3.1: one admin line").toBe(1);
+    if (gl[0]) soft(gl[0].l, "3.1: admin line names").toContain(groupItem.muted.replace(/\.$/, ""));
+  }
+  // Tools working well are never a line, and are named once under "Working well" when anything needs doing.
+  for (const t of answeredT.filter((t) => t.act === "Keep" && !t.group)) soft(toolLine(t.name).length, `3.1: no line for ${t.name}, working well`).toBe(0);
+  const keepNames = answeredT.filter((t) => t.act === "Keep").map((t) => t.name);
+  soft(td.fine, "3.1: Working well line").toBe(keepNames.length && needT.length ? `Working well: ${keepNames.join(", ")}.` : null);
 
   // 5. Owners.
   if (sc.noOwners) soft(s3.noOwners, "no owner actions").toBe(true);
@@ -379,12 +447,13 @@ S.ukFixNow = {
     { lib: "canva", name: "Canva", a: g({ admins: "One person", data: "None", where: ELSE, based: ELSE }), L: "GRGGN", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: "Office manager",
       step: ["Add a second admin."], reasons: ["Only one person can manage it."] },
     { lib: "win10", kind: "device", name: "Laptops on Windows 10", a: d({ depend: "Critical", data: "Personal", upd: "No", signin: "No", copy: "No", value: "Amber" }), L: "RGRAN", act: "Fix it ourselves, now", zone: "dev", map: "Your office and devices", owner: "Office manager",
-      step: ["Upgrade, encrypt or replace these devices."], reasons: ["The devices are not encrypted, or no longer get security updates.", "You have no backup you have tested, and you rely on this tool."] },
+      // 3.1: device advice follows the answers: encrypted (Yes), no security updates (No).
+      step: ["Upgrade or replace the ones that no longer get security updates."], reasons: ["The devices are not encrypted, or no longer get security updates.", "You have no backup you have tested, and you rely on this tool."] },
   ],
   // 3.0 (WEIGHTS): Mailchimp safe+people 5, Trello independence 2, Dropbox safe+independence 5, Canva independence+safe 5, Windows 10 safe+people 5.
   order: ["Mailchimp", "Dropbox", "Canva", "Laptops on Windows 10", "Trello"],
   tiles: { tools: 5, pers: 3, fix: 5, dec: 0, year: 0 }, zones: [0, 4, 0, 1],
-  board: { fix: 5, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Mailchimp: Switch on two-step sign-in (MFA) for everyone.", "- Trello: Name an owner.", "- Canva: Add a second admin.", "- Laptops on Windows 10: Upgrade, encrypt or replace these devices."] },
+  board: { fix: 5, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Mailchimp: Switch on two-step sign-in (MFA) for everyone.", "- Trello: Name an owner.", "- Canva: Add a second admin.", "- Laptops on Windows 10: Upgrade or replace the ones that no longer get security updates."] },
 };
 
 S.ukGrouped = {
@@ -641,7 +710,8 @@ S.devices = {
   org: "nonprofit", loc: "UK", home: "GB", ccy: "GBP", ml: "Mission", decLabel: "A decision for the trustees", tr: "trustees",
   tools: [
     { lib: "win10", kind: "device", name: "Laptops on Windows 10", a: d({ depend: "Critical", data: "Sensitive", upd: "No", signin: "No", copy: "No", value: "Red" }), L: "RGRRN", act: "Fix it ourselves, now", zone: "dev", map: "Your office and devices", owner: "Office manager",
-      step: ["Upgrade, encrypt or replace these devices."], reasons: ["The devices are not encrypted, or no longer get security updates.", "You have no backup you have tested, and you rely on this tool."] },
+      // 3.1: device advice follows the answers: encrypted (Yes), no security updates (No).
+      step: ["Upgrade or replace the ones that no longer get security updates."], reasons: ["The devices are not encrypted, or no longer get security updates.", "You have no backup you have tested, and you rely on this tool."] },
     { lib: "mac", kind: "device", name: "Macs", a: d({ data: "Personal" }), L: "GGGGN", act: "Keep", zone: "dev", map: "Your office and devices", owner: null },
     { lib: "byod", kind: "device", name: "Staff's own laptops or phones", a: d({ owner: "", account: "Personal", data: "Personal", enc: DK, upd: "Yes", signin: DK, copy: DK, value: "Amber" }), L: "RRRAN", act: "Fix it ourselves, now", zone: "dev", map: "Your office and devices", owner: NOBODY,
       step: ["Check encryption (BitLocker or FileVault) and updates on each device. Name an owner. Agree rules for using personal devices for work, or provide work devices."],
@@ -681,7 +751,7 @@ S.example = {
     { name: "Canva", L: "GGAGN", act: "Keep", zone: "out", map: "United States", owner: null, a: {} },
     { name: "Donor CRM (UK-hosted)", L: "GGGGN", act: "Keep", zone: "in", map: "United Kingdom", owner: null, a: {} },
     { name: "Plausible Analytics", L: "GGGGN", act: "Keep", zone: "in", map: "Falkenstein", row: "Falkenstein, Germany", owner: null, a: {} },
-    { name: "Laptops on Windows 10 (5)", kind: "device", L: "RGRRN", act: "Fix it ourselves, now", zone: "dev", map: "Your office and devices", owner: "Office manager", step: ["Upgrade, encrypt or replace these devices."], a: {} },
+    { name: "Laptops on Windows 10 (5)", kind: "device", L: "RGRRN", act: "Fix it ourselves, now", zone: "dev", map: "Your office and devices", owner: "Office manager", step: ["Upgrade or replace the ones that no longer get security updates."], a: { upd: "No" } }, // 3.1: the example answers updates No (a is not loaded for the example)
     { name: "ChatGPT (staff personal accounts)", L: "RRAGR", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: [NOBODY, "Your trustees"],
       ownerTask: ["Your trustees", "After the fix, decide on the Mission concern. The supplier trains AI on personal data you hold."],
       step: ["Name an owner. Move the work to an organisation account.", "Then take the Mission concern to your trustees."], noStep: ["two-step"], reasons: ["The supplier trains AI on personal data you hold."], a: { signin: DK } },
@@ -753,8 +823,9 @@ test("admins answers read Two or more, One person, Not sure (non-sole); changing
   const key = await page.evaluate(() => state.tools[0].key);
   soft(await page.locator(`input[name="admins-${key}"] + span`).allTextContents()).toEqual(["Two or more", "One person", "Not sure"]);
   soft(await page.locator(`#loc-${key}`).inputValue()).toBe("DE");
-  // More detail no longer opens by itself for a tool added by hand (28 Oct 2026).
-  await page.locator("details.facts > summary", { hasText: "More detail" }).click();
+  // 3.1: for a tool added by hand, "Where is the data kept?" is on screen; the country (for the map) is in
+  // More about this tool, which stays closed.
+  await expect(page.locator("details.moredetail")).not.toHaveAttribute("open", "");
   await page.locator(`label[for="where-${key}-2"]`).click(); // "Not sure"
   await expect.poll(() => page.evaluate(() => state.tools[0].where)).toBe(DK);
   soft(await page.evaluate(() => state.tools[0].loc), "country cleared").toBe("");

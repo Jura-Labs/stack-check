@@ -27,19 +27,20 @@ known limits.
 
 Three steps:
 
-1. **What matters to us.** Choose up to three high priorities and one lower
-   priority, how you approach new technology, and four questions about how
-   you work. Keeping people's information safe is always checked.
-2. **Look at our technology.** Tick your tools from a list of 89 common tools
-   (more if you search), or add your own. Then answer the essentials, one tool
-   at a time. Facts about each supplier are filled in from the supplier's own
-   pages, and you can edit them.
-3. **What to do next.** Five lights for each tool (Safety, Control, Exit, Value,
-   and Mission or Values) and a suggested action: Fix it ourselves, now; a
-   decision for the trustees (or the board); This year; or Keep. Each action
-   says who, when and when to look again; your priorities change the order of
-   actions of the same kind, never what was found. A map at the end shows
-   where each tool keeps your data.
+1. **Your tools.** Say who it is for (a charity, a cultural organisation or a sole
+   trader, and where), then tick your tools from a list of 89 common tools (more
+   if you search), or add your own.
+2. **The questions.** About ten quick questions for each tool: who owns it, who
+   can manage it, how much you depend on it, what it holds, two-step sign-in, a
+   backup, whether it is worth it and whether it fits your values. Facts about
+   each supplier are filled in from the supplier's own pages. Everything else is
+   optional, under "More about this tool".
+3. **What to do.** One screen: what to fix yourselves now, what your trustees (or
+   board) must decide, and what to look at this year, one line each with who
+   does it, and a summary to copy for your trustees. You can then put these in
+   order by what matters to you. The detail (the five lights for each tool:
+   Safety, Control, Exit, Value, and Mission or Values; the register and your
+   decisions; owners; the map; downloads) is one click away.
 
 The scoring is the same as the register spreadsheet, rule for rule. The
 spreadsheet is the reference, and `tests/scoring.test.js` checks the tool

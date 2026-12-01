@@ -3,7 +3,13 @@
 // layout and what is shown, not the lights.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { fresh, step, matters, watchErrors } = require("./helpers");
+const { fresh, step, matters, openDetail, watchErrors } = require("./helpers");
+
+// 3.1: organisation type, place and currency are folded at the top of the list of tools.
+async function openOrg(page) {
+  const f = page.locator('details[data-fold1="org"]');
+  if (!(await f.evaluate((d) => d.open))) await f.locator("> summary").click();
+}
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const blocking = (r) => r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id + " " + v.nodes[0].target.join(" "));
@@ -22,6 +28,7 @@ const ANSWERED = { owner: "Office manager", account: "Organisation", admins: "Tw
 test("B1: a currency the person chose stays when they change where they are based", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  await openOrg(page); // 3.1: folded at the top of the list of tools
   // Not chosen yet: the location sets it.
   await page.locator('label[for="loc-1"]').click(); // Europe
   await expect.poll(() => page.evaluate(() => state.ccy)).toBe("EUR");
@@ -42,6 +49,9 @@ test("B1: a currency the person chose stays when they change where they are base
   await page.click("#clearAll");
   await page.click("#clearYes");
   await expect.poll(() => page.evaluate(() => [state.ccy, !!state.ccyMine])).toEqual(["GBP", false]);
+  // 3.1: Clear everything opens What matters to us, which no longer has the place; it is on the list of tools.
+  await step(page, 1);
+  await openOrg(page);
   await page.locator('label[for="loc-1"]').click();
   await expect.poll(() => page.evaluate(() => state.ccy)).toBe("EUR");
 });
@@ -78,7 +88,7 @@ test("B3: step 1 no longer mentions online banking, and the example tool is not 
   await fresh(page);
   await page.click("#startNew");
   await expect(page.locator("#view")).not.toContainText("banking");
-  await step(page, 1); // 3.0: the list of tools comes after What matters to us
+  await step(page, 1); // 3.1: Start your own already opens the list of tools
   await expect(page.locator("#view")).not.toContainText("banking");
   await expect(page.locator("#view")).toContainText("The essentials take about 3 minutes a tool.");
   const ph = await page.locator("#newName").getAttribute("placeholder");
@@ -94,6 +104,7 @@ test("1: Decide marks reasons from our research and from More detail answers not
   expect(await page.evaluate(() => BYID["mailchimp"].w)).toBe("Elsewhere");
   await own(page, "nonprofit", "UK", [{ lib: "mailchimp", a: Object.assign({}, ANSWERED, { exp: "" }) }]);
   await step(page, 3);
+  await openDetail(page); // 3.1: the cards are inside the detail fold
   const item = page.locator("ol.prio > li", { hasText: "Mailchimp" });
   await expect(item.locator("p.small.muted").first()).toContainText("Personal information is kept outside the UK, EU or EEA.");
   const note = item.locator("p.srcnote");
@@ -129,14 +140,17 @@ test("1: a blank answer is not called 'not answered' when the supplier does not 
   expect(await page.evaluate(() => { const t = state.tools[0]; return detailNote(t, why(t).control); })).toContain("Not answered yet: where the data is kept.");
 });
 
-test("1: step 2 says outside the fold that some answers are pre-filled", async ({ page }) => {
+test("1: step 2 says that some answers are pre-filled", async ({ page }) => {
   await own(page, "nonprofit", "UK", [{ lib: "mailchimp" }, { custom: { name: "Rota sheet", job: "Volunteer rota", k: "Software" } }]);
   await step(page, 2);
-  await expect(page.locator("details.facts", { hasText: "More detail (optional" })).not.toHaveAttribute("open", "");
-  await expect(page.locator("#preNote")).toBeVisible();
-  await expect(page.locator("#preNote")).toHaveText("Some answers under More detail are pre-filled from what we found about Mailchimp. Check them.");
-  await page.click("#nextT");
+  // 3.1: the note outside the fold (#preNote) is gone. The pre-filled answers (where the data is, export) are in
+  // More about this tool, closed, and its "Where the data is" heading says they were filled in: check them.
+  await expect(page.locator("details.moredetail")).not.toHaveAttribute("open", "");
   await expect(page.locator("#preNote")).toHaveCount(0);
+  await page.locator("details.moredetail > summary").click();
+  await expect(page.locator("details.moredetail h3", { hasText: "Where the data is" })).toContainText("(some answers filled in from the supplier's pages: check them)");
+  await page.click("#nextT");
+  await expect(page.locator("details.moredetail")).not.toContainText("filled in from the supplier's pages");
 });
 
 // ---------- 2. A short header after the start screen ----------
@@ -166,9 +180,11 @@ test("3: step 1 has no 'Are you returning?', the currency is folded, and asking 
   await fresh(page);
   await expect(page.locator("#openFile0")).toBeAttached(); // on the start screen
   await page.click("#startNew");
-  // 3.0: the currency is on What matters to us (step 1); asking the team stays with the list of tools.
+  // 3.1: Start your own opens the list of tools; the currency is folded inside "For: ..." at its top.
   await expect(page.locator("#view")).not.toContainText("Are you returning?");
   await expect(page.locator("#openFile1")).toHaveCount(0);
+  await expect(page.locator("#ccy")).toBeHidden();
+  await openOrg(page);
   await expect(page.locator("#ccy")).toBeHidden();
   await expect(page.locator("#ccySum")).toHaveText("More detail (optional: the currency for costs, now Pound sterling (£))");
   await step(page, 1);
@@ -181,7 +197,7 @@ test("3: step 1 has no 'Are you returning?', the currency is folded, and asking 
   await ask.locator("summary").click();
   await expect(page.locator("#copyAsk")).toBeVisible();
   // Sole traders have no team to ask.
-  await matters(page);
+  await openOrg(page); // 3.1: the organisation type is in the fold at the top of the list
   await page.locator('label[for="org-2"]').click();
   await expect.poll(() => page.evaluate(() => state.org)).toBe("sole");
   await step(page, 1);
@@ -208,7 +224,8 @@ test("4: plain question titles; the kind is folded for a tool from the list; Mor
   // A tool added by hand: the kind is asked, and More detail is not opened for it.
   await page.click("#nextT");
   await expect(page.getByRole("group", { name: "What kind of tool is it?" })).toBeVisible();
-  await expect(page.locator("details.facts", { hasText: "More detail (optional" })).not.toHaveAttribute("open", "");
+  // 3.1: More about this tool stays closed.
+  await expect(page.locator("details.moredetail")).not.toHaveAttribute("open", "");
 });
 
 // ---------- 5. Text that only applies in the UK ----------
@@ -254,18 +271,20 @@ test("6: on a 320px phone each step name in the bar is on one line", async ({ pa
   await fresh(page);
   await step(page, 2);
   const lines = await page.$$eval("nav.steps .short", (els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); return [e.textContent, r.getClientRects().length]; }));
-  expect(lines).toEqual([["Matters", 1], ["Tools", 1], ["Next", 1]]); // 3.0: three steps
+  expect(lines).toEqual([["Tools", 1], ["Questions", 1], ["To do", 1]]); // 3.1: Your tools, The questions, What to do
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
 test("6: print leaves out the copy and save buttons and 'Thinking of changing', and prints the date", async ({ page }) => {
   await fresh(page);
   await step(page, 3);
+  await openDetail(page); // 3.1: the register is inside the detail fold; opened, it should print
   await expect(page.locator("#printDate")).toBeHidden();
   await page.emulateMedia({ media: "print" });
   await expect(page.locator('section[aria-labelledby="outH"]')).toBeHidden();
   await expect(page.locator('section[aria-labelledby="chgH"]')).toBeHidden();
-  await expect(page.locator("#regH")).toBeVisible();
+  // 3.1: soft, so the checks after it still run while the opened detail fold does not print (print.css hides details.fold).
+  await expect.soft(page.locator("#regH")).toBeVisible();
   await expect(page.locator("#printDate")).toBeVisible();
   const today = await page.evaluate(() => new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }));
   await expect(page.locator("#printDate")).toHaveText(new RegExp(`^Printed ${today} from Technology Check \\d+\\.\\d+\\.\\d+\\.$`));
@@ -286,18 +305,25 @@ test("axe: the new folds, open, in light and dark, at phone width", async ({ pag
   for (const scheme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: 320, height: 800 });
-    await own(page, "nonprofit", "UK", [{ lib: "xero" }, { custom: { name: "Rota sheet", job: "Volunteer rota", k: "Software" } }]);
-    // 3.0: the currency fold is on What matters to us; asking the team is on the list.
-    await matters(page);
+    // 3.1: the start screen asks who it is for, with the currency folded.
+    await fresh(page);
+    await page.evaluate(() => { localStorage.clear(); state = example(); state.step = 0; render(); }); // no list of their own yet
     await page.locator("#ccySum").click();
-    expect(blocking(await new AxeBuilder({ page }).withTags(TAGS).analyze()), `matters ${scheme}`).toEqual([]);
+    expect(blocking(await new AxeBuilder({ page }).withTags(TAGS).analyze()), `start ${scheme}`).toEqual([]);
+    await own(page, "nonprofit", "UK", [{ lib: "xero" }, { custom: { name: "Rota sheet", job: "Volunteer rota", k: "Software" } }]);
+    // 3.1: the organisation and currency folds are at the top of the list, with asking the team.
     await step(page, 1);
+    await openOrg(page);
+    await page.locator("#ccySum").click();
     await page.locator("details.fold > summary", { hasText: "ask your team" }).click();
     expect(blocking(await new AxeBuilder({ page }).withTags(TAGS).analyze()), `step 1 ${scheme}`).toEqual([]);
+    await matters(page);
+    expect(blocking(await new AxeBuilder({ page }).withTags(TAGS).analyze()), `matters ${scheme}`).toEqual([]);
     await step(page, 2);
     const k = await page.evaluate(() => state.tools[0].key);
+    // 3.1: the kind of a tool from the list is inside More about this tool.
+    await page.locator("details.moredetail > summary").click();
     await page.locator(`#kindFold-${k} > summary`).click();
-    await page.locator("details.facts > summary", { hasText: "More detail" }).click();
     expect(blocking(await new AxeBuilder({ page }).withTags(TAGS).analyze()), `step 2 ${scheme}`).toEqual([]);
     await page.evaluate(() => { state.tools[0].exp = ""; Object.assign(state.tools[0], { owner: "Treasurer", account: "Organisation", admins: "Two or more", depend: "Important", data: "Personal", signin: "Yes", copy: "No" }); });
     await step(page, 3);

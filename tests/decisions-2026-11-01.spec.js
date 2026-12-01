@@ -178,13 +178,15 @@ test("10: an unknown storage option is shown as Unknown, without the plan text a
   await fresh(page);
   await page.evaluate(() => { state.mode = "own"; state.tools = [fromLib(BYID["caf-donate"]), fromLib(BYID["google-workspace"])]; state.cur = 0; });
   await step(page, 2);
-  const facts = page.locator("details.facts").first();
-  await facts.locator("summary").click();
+  await page.locator("details.moredetail > summary").click(); // 3.1: the facts panel is inside More about this tool
+  const facts = page.locator("details.moredetail details.facts").first();
+  await facts.locator("> summary").click();
   const storage = facts.locator("div", { has: page.locator("dt", { hasText: "UK or EU storage" }) }).locator("dd");
   await expect(storage).toHaveText("Unknown");
   await page.evaluate(() => { state.cur = 1; render(); });
-  await page.locator("details.facts summary").first().click();
-  await expect(page.locator("details.facts").first().locator("div", { has: page.locator("dt", { hasText: "UK or EU storage" }) }).locator("dd")).toHaveText(/^Only on some plans: /);
+  await page.locator("details.moredetail > summary").click(); // 3.1: the facts panel is inside More about this tool
+  await page.locator("details.moredetail details.facts > summary").first().click();
+  await expect(page.locator("details.moredetail details.facts").first().locator("div", { has: page.locator("dt", { hasText: "UK or EU storage" }) }).locator("dd")).toHaveText(/^Only on some plans: /);
 });
 
 test("14 and 15: the offer row reads 'Free plan or non-profit offer', and charity-only tools say Not applicable", async ({ page }) => {
@@ -194,8 +196,9 @@ test("14 and 15: the offer row reads 'Free plan or non-profit offer', and charit
   expect(await page.evaluate(() => [BYID.conventus.npk, BYID.conventus.np])).toEqual(["Free", "The Gratis plan, for up to 30 users and 3 booking resources."]);
   await page.evaluate(() => { state.mode = "own"; state.tools = [fromLib(BYID["localgiving"])]; state.cur = 0; });
   await step(page, 2);
-  const facts = page.locator("details.facts").first();
-  await facts.locator("summary").click();
+  await page.locator("details.moredetail > summary").click(); // 3.1: the facts panel is inside More about this tool
+  const facts = page.locator("details.moredetail details.facts").first();
+  await facts.locator("> summary").click();
   await expect(facts.locator("dt", { hasText: "Nonprofit offer" })).toHaveCount(0);
   await expect(facts.locator("div", { has: page.locator("dt", { hasText: "Free plan or non-profit offer" }) }).locator("dd")).toHaveText(/^Not applicable\. It is only for charities and community groups/);
 });
