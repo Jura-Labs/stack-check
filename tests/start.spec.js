@@ -5,7 +5,7 @@ const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
 const path = require("node:path");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { watchErrors, fresh, step, openDetail } = require("./helpers");
+const { watchErrors, fresh, step, openDetail, pick } = require("./helpers");
 
 test("first visit opens on a start screen, not on the example's results", async ({ page }) => {
   await fresh(page);
@@ -13,7 +13,7 @@ test("first visit opens on a start screen, not on the example's results", async 
   await expect(page).toHaveTitle("Technology Check by Jura Labs: stay in command of your technology");
   await expect(page.locator("#exampleBanner")).toBeHidden();
   expect(await page.locator("nav.steps [aria-current]").count()).toBe(0);
-  await expect(page.locator("#view")).toContainText("about 3 minutes a tool, so 10 tools take about 30 minutes");
+  await expect(page.locator("#view")).toContainText("About 3 minutes a tool: 10 tools take about 30 minutes."); // 3.2: plain wording
 });
 
 test("start screen: See the example, and Start your own", async ({ page }) => {
@@ -33,8 +33,8 @@ test("coming back: Welcome back with progress, and Carry on returns to where the
   await fresh(page);
   await page.click("#startNew");
   await step(page, 1);
-  await page.click('[data-lib="xero"]');
-  await page.click('[data-lib="canva"]');
+  await pick(page, "xero"); // 3.2: chips show one job at a time
+  await pick(page, "canva"); // 3.2: chips show one job at a time
   await step(page, 2);
   await page.reload();
   await expect(page.locator("#startH")).toHaveText("Welcome back");
@@ -48,7 +48,7 @@ test("Start a new list with work in progress asks first", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
   await step(page, 1);
-  await page.click('[data-lib="xero"]');
+  await pick(page, "xero"); // 3.2: chips show one job at a time
   await page.reload();
   await page.click("#startNew");
   await expect(page.locator("#confirmClear")).toBeVisible();
@@ -71,7 +71,7 @@ test("the example is read-only: ticking, deciding and typing are stopped, with a
   await expect(page.locator("#exampleEdit")).toBeHidden();
   // A tick on step 1
   await step(page, 1);
-  await page.click('[data-lib="asana"]');
+  await pick(page, "asana"); // 3.2: chips show one job at a time
   await expect(page.locator("#exampleEdit")).toBeVisible();
   await page.keyboard.press("Escape");
   // An answer on step 2
@@ -104,12 +104,12 @@ test("Start your own from the prompt; and looking at the example never overwrite
   await fresh(page);
   await page.click("#startNew");
   await step(page, 1);
-  await page.click('[data-lib="xero"]');
+  await pick(page, "xero"); // 3.2: chips show one job at a time
   await page.reload();
   await page.click("#seeExample");
   await expect(page.locator("#startOwn")).toHaveText("Back to your list");
   await step(page, 1);
-  await page.click('[data-lib="asana"]');
+  await pick(page, "asana"); // 3.2: chips show one job at a time
   await expect(page.locator("#exStart")).toHaveText("Back to your list");
   await page.click("#exStart");
   await expect.poll(() => page.evaluate(() => [state.mode, state.tools.map((t) => t.lib)])).toEqual(["own", ["xero"]]);
@@ -122,7 +122,7 @@ test("after step 1 the privacy box is one line, the claims row 28 sentence", asy
   await page.click("#startNew");
   await expect(page.locator(".privacy .pmore")).toBeHidden();
   await step(page, 1);
-  await page.click('[data-lib="xero"]');
+  await pick(page, "xero"); // 3.2: chips show one job at a time
   await step(page, 2);
   await expect(page.locator(".privacy .pmore")).toBeHidden();
   await expect(page.locator(".privacy b")).toHaveText("No account. Your answers stay in this browser and are never sent anywhere.");

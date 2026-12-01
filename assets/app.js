@@ -592,14 +592,15 @@ function renderMatters(){
 function bindPick(){
   var ft=document.getElementById("findTool");
   function filterTools(typed){var qv=ft.value.trim().toLowerCase(),hits=0;state.findQ=ft.value;
-    view.querySelectorAll(".job").forEach(function(j){j.hidden=qv?false:+j.dataset.job!==state.job;});
+    var jobsAfter=function(){view.querySelectorAll(".job").forEach(function(j){j.hidden=qv?!j.querySelector("[data-lib]:not([hidden])"):+j.dataset.job!==state.job;});};
     var jpg=document.getElementById("jobProgress");if(jpg)jpg.textContent=qv?"Showing every job that matches.":"Job "+(state.job+1)+" of "+JOBS.length+".";
     var jnv=view.querySelector(".jobnav");if(jnv)jnv.hidden=!!qv;
     view.querySelectorAll(".group").forEach(function(g){var any=false;g.querySelectorAll("[data-lib]").forEach(function(c){var show=qv?c.dataset.find.indexOf(qv)>=0:(!c.dataset.more||c.getAttribute("aria-pressed")==="true");c.hidden=!show;if(show){any=true;hits++;}});g.hidden=qv?!any:false;var gm=g.querySelector(".groupmore");if(gm)gm.hidden=!!qv;});
+    jobsAfter();
     // The number found is announced too, so a screen-reader user knows the list changed (28 Oct 2026).
     // A redraw after ticking a chip does not write it again, so "found" is not announced twice; while
     // typing, it waits until the person pauses (1 Nov 2026).
-    var msg=!qv?"":!hits?'Nothing called "'+ft.value.trim()+'" in the list. Add it under "Something not on the list?" below.':hits+" tool"+(hits===1?"":"s")+" found.";
+    var msg=!qv?"":!hits?'Nothing called "'+ft.value.trim()+'" in the list. Add it under "Something else for this job?" below.':hits+" tool"+(hits===1?"":"s")+" found.";
     if(typed){clearTimeout(FIND_TIMER);FIND_TIMER=setTimeout(function(){var none=document.getElementById("findNone");if(none)none.textContent=msg;FIND_MSG=msg;},500);}
     if(qv&&!hits){var nn=document.getElementById("newName");if(nn&&!nn.value)nn.value=ft.value.trim();}}
   ft.addEventListener("input",function(){filterTools(true);});if(ft.value)filterTools(false);
@@ -630,11 +631,12 @@ var GRID_COLS=[["account","Whose name is the account in?",[["Organisation","Ours
   ["fits","Happy to say you use it",[["Yes","Yes"],["Needs discussion","Talk about it"],["No","No"]]]];
 function gridCell(t,f,opts){
   if(f==="account"&&app(t))return '<td class="muted small">Not asked</td>';
-  if(f==="signin"&&dev(t)){f="enc";opts=[["Yes","Locked"],["Some of them","Some"],["No","Not locked"],[DK,"?"]];}
+  if(f==="signin"&&dev(t))return '<td>'+segGroup(t,"enc",[["Yes","Locked"],["Some of them","Some"],["No","Not locked"],[DK,"?"]],"locked if lost")+'<div style="margin-top:.3rem">'+segGroup(t,"upd",[["Yes","Updated"],["No","Not updated"],[DK,"?"]],"still gets security updates")+'</div></td>';
   var name=f+"-"+t.key;
   return '<td><div class="seg" role="radiogroup" aria-label="'+esc(t.name)+': '+esc(GRID_COLS.find(function(c){return c[0]===f||(f==="enc"&&c[0]==="signin");})[1])+'">'+opts.map(function(o,i){var id="g-"+name+"-"+i;
     return '<label class="segopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+esc(o[1])+'</span></label>';}).join("")+'</div></td>';
 }
+function segGroup(t,f,opts,what){var name=f+"-"+t.key;return '<div class="seg" role="radiogroup" aria-label="'+esc(t.name)+': '+what+'">'+opts.map(function(o,i){var id="g-"+name+"-"+i;return '<label class="segopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+esc(o[1])+'</span></label>';}).join("")+'</div>';}
 function gridStatus(t){var a=answered(t)?action(t):"";return a?'<span class="when '+(a===FIX?"now":a===DECIDE?"dec":a===YEAR?"year":"ok")+'">'+esc(ACT(a))+'</span>':'<span class="small muted">Not answered</span>';}
 function renderGrid(){
   var ts=state.tools;
@@ -647,7 +649,7 @@ function renderGrid(){
         GRID_COLS.map(function(c){return gridCell(t,c[0],c[2]);}).join("")+'<td class="gstat" data-stat="'+esc(t.key)+'">'+gridStatus(t)+'</td></tr>';}).join("")+
     '</tbody></table></div></section><div class="navrow"><button type="button" class="btn" id="gridBack">Back to the list</button><button type="button" class="btn primary" id="gridDone">See what to do</button></div>'+SAVE_ROW;
   view.innerHTML=h;bindSaveRow();
-  ts.forEach(function(t){view.querySelectorAll('input[type=radio][name$="-'+t.key+'"]').forEach(function(r){r.addEventListener("change",function(){var f=r.name.slice(0,r.name.length-t.key.length-1);t[f]=r.value;if(f==="enc")t.upd=t.upd||"";if(f==="enc"||f==="upd")t.signin=deviceSignin(t);leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);stepCounts();});});});
+  ts.forEach(function(t){view.querySelectorAll('input[type=radio][name$="-'+t.key+'"]').forEach(function(r){r.addEventListener("change",function(){var f=r.name.slice(0,r.name.length-t.key.length-1);t[f]=r.value;if(f==="enc"||f==="upd")t.signin=deviceSignin(t);leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);stepCounts();});});});
   view.querySelectorAll("[data-owner]").forEach(function(e){e.addEventListener("input",function(){var t=ts.find(function(x){return x.key===e.dataset.owner;});t.owner=e.value;leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);});});
   view.querySelectorAll("[data-page]").forEach(function(b){b.addEventListener("click",function(){state.grid=false;state.cur=+b.dataset.page;render();focusHeading("#askH");});});
   document.getElementById("toPages").addEventListener("click",function(){state.grid=false;render();focusHeading("#askH");});
@@ -659,7 +661,7 @@ function pdotLabel(x){return (essentialsDone(x)?'<span aria-hidden="true">✓ </
 function lightsRow(t){
   var a=action(t);
   return '<span class="muted">So far:</span>'+light(safety(t),"Safety")+light(control(t),"Control")+light(exitL(t),"Exit")+light(t.value,"Value")+light(mission(t),ML())+
-    (a?'<span class="small"><b>'+(a==="Keep"?"Working well":"Suggested: "+esc(ACT(a)))+'</b></span>':"");
+    (a?'<span class="small"><b>'+(a==="Keep"?"No action needed":"Suggested: "+esc(ACT(a)))+'</b></span>':"");
 }
 function whyList(t){
   var w=why(t),all=[].concat(w.safety,w.control,w.exit,w.mission);
@@ -922,7 +924,7 @@ function renderResults(){
   h+='</section>';
   var needs=done.filter(function(t){return action(t)!=="Keep";}).length,fine0=done.filter(function(t){return action(t)==="Keep"&&!orgs.some(function(c){return c.list&&c.list.indexOf(t)>=0;});});
   var top='<section class="stack health-s" aria-labelledby="healthH"><h2 id="healthH">How each tool is doing</h2>'+(done.length?healthTable(done):"")+'</section>'+
-    '<section class="stack todo" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p class="lead">'+(!done.length?"Answer the questions for at least one tool to see what to do.":needs?needs+" of your "+done.length+" tool"+(done.length===1?"":"s")+" need"+(needs===1?"s":"")+" attention."+(done.length-needs?" "+(done.length-needs)+" "+(done.length-needs===1?"is":"are")+" fine.":""):lines.length?"All "+done.length+" of your tools are working well. There is one thing to plan for.":"All "+done.length+" of your tools are working well. Look again in 12 months.")+'</p>'+
+    '<section class="stack todo" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p class="lead">'+(!done.length?"Answer the questions for at least one tool to see what to do.":needs?needs+" of your "+done.length+" tool"+(done.length===1?"":"s")+" need"+(needs===1?"s":"")+" attention."+(fine0.length?" "+fine0.length+" "+(fine0.length===1?"is":"are")+" fine.":""):lines.length?"All "+done.length+" of your tools are working well. There is one thing to plan for.":"All "+done.length+" of your tools are working well. Look again in 12 months.")+'</p>'+
     [[0,ACT(FIX)],[1,ACT(DECIDE)],[2,YEAR]].map(function(g){var ls=lines.filter(function(l){return l.k===g[0];});if(!ls.length)return "";
       return '<div class="todogroup"><h3><span class="when '+["now","dec","year"][g[0]]+'">'+esc(g[1])+'</span></h3><ul>'+ls.map(function(l){return '<li>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</li>';}).join("")+'</ul></div>';}).join("")+
     (fine0.length&&needs?'<p class="small"><b>No action needed:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
@@ -1042,7 +1044,7 @@ function board(){
   var cost=state.tools.reduce(function(s,t){return s+(Number(t.cost)||0);},0);
   var today=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
   // A sole trader's summary is written as "I" throughout; everyone else's as "we" (28 Oct 2026).
-  var me=SOLE(),my=function(s){return me?s.replace(/\byour\b/g,"my").replace(/\byou (hold|still|can|accept|need)\b/g,"I $1").replace(/\bcheck you can\b/g,"check I can"):s;};
+  var me=SOLE(),my=function(s){return me?s.replace(/\byour\b/g,"my").replace(/\byou (hold|still|can|accept|need|keep)\b/g,"I $1").replace(/\bcheck you can\b/g,"check I can"):s;};
   var L=[(me?"Technology check: summary":"Technology check: summary for our "+TR())+", "+today,""];
   // What matters to us (3.0): said first, so the reader knows what was weighed. It changes no count below.
   var hi=highThemes(),lo=THEMES.filter(function(x){return prioOf(x[0])==="Lower";});
@@ -1061,8 +1063,8 @@ function board(){
   var cr=d.filter(function(t){return t.depend==="Critical";}),our=me?"my":"our";
   function exitLine(list,noun,nouns,has){if(!list.length)return;var g=list.filter(function(t){return exitL(t)==="Green";}).length;
     L.push(list.length===1?(me?"My ":"Our ")+"critical "+noun+(g?" "+has[0]:" "+has[1])+".":g+" of "+our+" "+list.length+" critical "+nouns+" "+(g===1?has[0]:has[2])+".");}
-  exitLine(cr.filter(function(t){return !dev(t)&&!app(t);}),"tool","tools",["lets us download everything and has a spare copy we have tried","does not yet let us download everything with a spare copy we have tried","let us download everything and have a spare copy we have tried"]);
-  exitLine(cr.filter(function(t){return dev(t)||app(t);}),"device or desktop app","devices or desktop apps",["has a spare copy we have tried","does not yet have a spare copy we have tried","have a spare copy we have tried"]);
+  exitLine(cr.filter(function(t){return !dev(t)&&!app(t);}),"tool","tools",me?["lets me download everything and has a spare copy I have tried","does not yet let me download everything with a spare copy I have tried","let me download everything and have a spare copy I have tried"]:["lets us download everything and has a spare copy we have tried","does not yet let us download everything with a spare copy we have tried","let us download everything and have a spare copy we have tried"]);
+  exitLine(cr.filter(function(t){return dev(t)||app(t);}),"device or desktop app","devices or desktop apps",me?["has a spare copy I have tried","does not yet have a spare copy I have tried","have a spare copy I have tried"]:["has a spare copy we have tried","does not yet have a spare copy we have tried","have a spare copy we have tried"]);
   // One company behind several critical tools (Paul, 30 Nov 2026, item 4): one outage or one account problem then
   // reaches all of them. Only library tools, grouped by company; only companies with two or more.
   var byCo={};cr.forEach(function(t){var c=companyOf(t);if(c)(byCo[c]=byCo[c]||[]).push(t);});

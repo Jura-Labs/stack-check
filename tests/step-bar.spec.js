@@ -41,12 +41,20 @@ test("on a desktop, tabbing to a chip scrolled under the sticky bar brings it cl
   await step(page, 1);
   expect((await bar(page)).position).toBe("sticky");
   const chips = page.locator("button.chip:visible");
-  const i = 12;
+  // 3.2: only the first job's chips show now, fewer than 13, so the last visible chip is used (at least the second).
+  const count = await chips.count();
+  expect(count).toBeGreaterThan(1);
+  const i = Math.min(12, count - 1);
   // Scroll so the chip sits just under the bar, then Tab to it from the chip before.
+  // 3.2: measured twice, since the bar only sticks once the page has scrolled past it.
   await chips.nth(i).evaluate((c) => {
-    const nav = document.querySelector("nav.steps").getBoundingClientRect();
-    window.scrollBy(0, c.getBoundingClientRect().top - nav.top - 4);
+    for (let k = 0; k < 2; k++) {
+      const nav = document.querySelector("nav.steps").getBoundingClientRect();
+      window.scrollBy(0, c.getBoundingClientRect().top - nav.top - 4);
+    }
   });
+  // 3.2: with fewer chips on screen, check the scroll really left the chip under the bar before the Tab.
+  expect(await chips.nth(i).evaluate((c) => c.getBoundingClientRect().top < document.querySelector("nav.steps").getBoundingClientRect().bottom), "the chip starts under the bar").toBe(true);
   await chips.nth(i - 1).evaluate((c) => c.focus({ preventScroll: true }));
   await page.keyboard.press("Tab");
   const r = await page.evaluate(() => {

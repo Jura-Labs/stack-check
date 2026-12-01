@@ -14,20 +14,26 @@ test("Decide: summary first, the board panel before the folded extras, and the m
   await expect(page.locator("#todoH")).toBeVisible();
   await expect(page.locator("details.detail")).not.toHaveAttribute("open", "");
   await expect(page.locator("#whereSumH")).toBeHidden();
+  // 3.2: the map is outside the fold, after What to do, and shows with the fold closed.
+  await expect(page.locator("#whereH")).toBeVisible();
+  await expect(page.locator("#view svg.map").first()).toBeVisible();
+  expect(await page.locator("details.detail #whereH, details.detail svg.map").count()).toBe(0);
   await openDetail(page);
   const ids = await order(page);
   const at = (id) => ids.indexOf(id);
-  expect(at("todoH")).toBe(0);
+  // 3.2: How each tool is doing, then What to do, then the map, then the fold.
+  expect(ids.slice(0, 3)).toEqual(["healthH", "todoH", "whereH"]);
   expect(at("todoH")).toBeLessThan(at("basicsH"));
   await expect(page.locator("details.detail #basicsH")).toHaveCount(1);
   expect(at("prioH")).toBeGreaterThanOrEqual(0);
   expect(at("basicsH")).toBeGreaterThanOrEqual(0);
+  expect(at("whereH")).toBeLessThan(at("basicsH"));
   expect(at("basicsH")).toBeLessThan(at("prioH"));
   expect(at("prioH")).toBeLessThan(at("regH"));
   expect(at("regH")).toBeLessThan(at("outH"));
   expect(at("outH")).toBeLessThan(at("chgH"));
-  expect(at("chgH")).toBeLessThan(at("whereH"));
-  expect(ids[ids.length - 1]).toBe("whereH");
+  expect(ids[ids.length - 1]).toBe("chgH");
+  expect(await page.evaluate(() => !!(document.getElementById("whereH").compareDocumentPosition(document.querySelector("details.detail")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   expect(await page.locator("#view svg.map").count()).toBeGreaterThan(0);
   await expect(page.locator("#whereSumH")).toBeVisible();
 });
@@ -38,14 +44,20 @@ test("Decide is much shorter: under 10 laptop screens for the example, before th
   await step(page, 3);
   // 3.1 (Paul, 1 Dec 2026, "One screen + detail"): with the detail folded, "What to do" fits on about one laptop screen.
   const todo = await page.evaluate(() => document.querySelector("section.todo").getBoundingClientRect().height / window.innerHeight);
+  console.log(`layout: What to do is ${todo.toFixed(2)} screens`);
   expect(todo).toBeLessThan(1.5);
+  // 3.2: How each tool is doing now sits above What to do; measured and logged (no limit agreed yet).
+  const top = await page.evaluate(() => document.querySelector("section.todo").getBoundingClientRect().bottom / window.innerHeight);
+  console.log(`layout: the health table and What to do end at ${top.toFixed(2)} screens from the top of the page`);
   await openDetail(page);
-  // 3.0: the map is now on the same screen, so Decide is measured up to the start of the map section.
-  const screens = await page.evaluate(() => (document.getElementById("whereH").getBoundingClientRect().top + window.scrollY) / window.innerHeight);
   // 3.0 (Paul, 30 Nov 2026, "ok merge"): each card now says who, when and when to look again, with the
   // organisation cards and the trustees box, so the limit moves from 7 to 10 (8.9 measured on 30 Nov).
   // 3.1: the detail is folded under What to do and opened on purpose, so it is measured with its own limit; CI's
   // fonts make it 10.2 screens (1 Dec 2026). The first screen is the one held to about one screen, above.
+  // 3.2: the map has moved out of the fold to just after What to do, so "up to the map" no longer measures the
+  // detail. The opened fold itself is measured instead, against the same limit.
+  const screens = await page.evaluate(() => document.querySelector("details.detail").getBoundingClientRect().height / window.innerHeight);
+  console.log(`layout: the opened detail fold is ${screens.toFixed(2)} screens`);
   expect(screens).toBeLessThan(12);
 });
 
@@ -86,7 +98,9 @@ test("Your data: the map only, then a way back and print (Follow one person remo
   await fresh(page);
   await step(page, 4);
   const ids = await order(page);
-  expect(ids[ids.length - 1]).toBe("whereH");
+  // 3.2: the map is the last section before the detail fold, which now ends with Thinking of changing a tool.
+  const outside = await page.$$eval("#view h2", (hs) => hs.filter((h) => !h.closest("details.detail")).map((h) => h.id));
+  expect(outside[outside.length - 1]).toBe("whereH");
   expect(ids).not.toContain("jH");
   await expect(page.locator("#view svg.map").first()).toBeVisible();
   // The way back and print come after the map.

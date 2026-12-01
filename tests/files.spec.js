@@ -2,7 +2,7 @@
 // Nothing is uploaded: files are made and read in the browser.
 const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
-const { watchErrors, fresh, step, openDetail } = require("./helpers");
+const { watchErrors, fresh, step, openDetail, toJob } = require("./helpers");
 
 async function download(page, selector) {
   await openDetail(page); // 3.1: the downloads and Save as a file are inside the detail fold
@@ -296,6 +296,7 @@ for (const [into, ids] of [["microsoft-365", ["microsoft-365", "microsoft-teams"
     await step(page, 1);
     const chip = page.locator(`button.chip[data-lib="${into}"]`);
     await expect(chip).toHaveAttribute("aria-pressed", "true");
+    await toJob(page, into); // 3.2: show the job that holds this chip before clicking it
     await chip.click();
     await expect(page.locator(`button.chip[data-lib="${into}"]`)).toHaveAttribute("aria-pressed", "false");
     expect(await page.evaluate((id) => state.tools.filter((t) => t.lib === id).length, into)).toBe(0);

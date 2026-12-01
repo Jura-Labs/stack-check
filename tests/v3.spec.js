@@ -70,7 +70,7 @@ test("What matters to us: up to three high priorities and one lower, safety fixe
   // 3.1: What matters to us is reached from the results ("Put these in order"), and goes back to them.
   await own(page, "nonprofit", [{ lib: "mailchimp", a: OK }]);
   await page.evaluate(() => go(4));
-  await expect(page.locator("#toMatters")).toHaveText("Put these in order: what matters to us");
+  await expect(page.locator("#toMatters")).toHaveText("Choose what matters most to us"); // 3.2
   await page.click("#toMatters");
   await page.waitForFunction(() => state.step === 1);
   await expect(page.getByRole("heading", { name: "What matters to us?" })).toBeVisible();
@@ -81,9 +81,10 @@ test("What matters to us: up to three high priorities and one lower, safety fixe
   await expect(page.locator(".psafe")).toContainText("It cannot be set to a lower priority.");
   for (const n of ["Keeping costs manageable", "Exploring new technology", "Supporting our purpose and values"]) await page.getByRole("button", { name: `High priority: ${n}` }).click();
   await expect(page.getByRole("button", { name: "High priority: Our team's skills and confidence" })).toBeDisabled();
-  await expect(page.locator("#pcount")).toContainText("3 of 3 high priorities chosen.");
+  await expect(page.locator("#pcount")).toContainText("3 of 3 chosen. Lower priority: none chosen."); // 3.2
   await page.getByRole("button", { name: "Lower priority for now: The people affected by our technology" }).click();
   await expect(page.getByRole("button", { name: "Lower priority for now: Staying in control of our technology" })).toBeDisabled();
+  await expect(page.locator("#pcount")).toContainText("3 of 3 chosen. Lower priority: chosen."); // 3.2
   await expect(page.locator("#pstatus")).toContainText("lower priority for now");
   expect(await page.evaluate(() => state.prio)).toEqual({ money: "High", newthings: "High", purpose: "High", people: "Lower" });
   await page.getByRole("button", { name: "Set back to important: Keeping costs manageable" }).click();
@@ -91,11 +92,12 @@ test("What matters to us: up to three high priorities and one lower, safety fixe
   await page.getByLabel("We test new tools carefully before bringing them in").check();
   await page.getByRole("group", { name: "Have you agreed rules for accounts, AI and new tools?" }).getByLabel("No").check();
   expect(await page.evaluate(() => [state.pace, state.how.rule])).toEqual(["careful", "No"]);
-  await expect(page.locator("#toResultsM")).toHaveText("See the actions in this order");
+  await expect(page.locator("#toResultsM")).toHaveText("Show my actions"); // 3.2
   await page.click("#toResultsM");
   await page.waitForFunction(() => state.step === 4);
   await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "step");
-  await expect(page.locator("#todoH")).toBeFocused();
+  // 3.2: the results open on How each tool is doing, the first heading, above What to do.
+  await expect(page.locator("#healthH")).toBeFocused();
 });
 
 test("How we work answers add one organisation card and summary lines, and no tool's action", async ({ page }) => {

@@ -4,7 +4,7 @@
 // not-for-profit tools in the main list.
 const fs = require("node:fs");
 const { test, expect } = require("@playwright/test");
-const { fresh, step } = require("./helpers");
+const { fresh, step, pick, toJob } = require("./helpers");
 
 const NINE = {
   "mattermost-cloud": "mattermost", "openproject-cloud": "openproject", "fireflies-ai": "fireflies",
@@ -30,6 +30,8 @@ test("8a: the nine reviewer-judgement tools are hidden until searched, and a sea
   await page.fill("#findTool", "umami");
   await page.click('button.chip[data-lib="umami-cloud"]');
   await page.fill("#findTool", "");
+  // 3.2: with Find a tool empty, only the current job shows; on its own job the ticked tool is in view.
+  await toJob(page, "umami-cloud");
   await expect(page.locator('button.chip[data-lib="umami-cloud"]')).toBeVisible();
 });
 
@@ -37,7 +39,8 @@ test("the new not-for-profit tools are in the main list, with a checked date and
   await fresh(page);
   await page.click("#startNew");
   await step(page, 1);
-  for (const id of NEW) await expect(page.locator(`button.chip[data-lib="${id}"]`)).toBeVisible();
+  // 3.2: each on its own job's screen, with Find a tool empty.
+  for (const id of NEW) { await toJob(page, id); await expect(page.locator(`button.chip[data-lib="${id}"]`), id).toBeVisible(); }
   const bad = await page.evaluate((ids) => ids.filter((id) => {
     const t = BYID[id];
     return !t || SEARCH_ONLY[id] || ["2026-10-28", "2026-11-01"].indexOf(t.checked) < 0 || ["UK", "DK", "EU", "Global"].indexOf(t.region) < 0 || !(t.src || []).length;
@@ -62,11 +65,12 @@ test("11a: no '2-hour' anywhere, and one time statement of about 3 minutes a too
   }
   await fresh(page);
   await expect(page.locator("body")).not.toContainText("2-hour");
-  await expect(page.locator("#view")).toContainText("The essentials take about 3 minutes a tool, so 10 tools take about 30 minutes.");
+  await expect(page.locator("#view")).toContainText("About 3 minutes a tool: 10 tools take about 30 minutes."); // 3.2: plain wording
   await page.click("#startNew");
   await step(page, 1); // 3.0: the list of tools follows What matters to us
   // Step 1 uses the start screen's words (fix round 1).
-  await expect(page.locator("#view")).toContainText("The essentials take about 3 minutes a tool.");
+  // 3.2: the job-by-job intro gives the same time.
+  await expect(page.locator("#view")).toContainText("About 3 minutes a tool when you answer the questions");
 });
 
 test("11a: the estimate grows with the number of tools, in the one count that is announced", async ({ page }) => {
@@ -79,9 +83,9 @@ test("11a: the estimate grows with the number of tools, in the one count that is
   await step(page, 1);
   // Only #pickCount announces; the line by the Next button is not a live region.
   expect(await page.locator(".navrow .muted.small").evaluate((e) => e.hasAttribute("aria-live") || e.hasAttribute("role"))).toBe(false);
-  await page.click('button.chip[data-lib="xero"]');
+  await pick(page, "xero"); // 3.2: chips show one job at a time
   await expect(page.locator("#pickCount")).toHaveText("Added Xero. 1 tool chosen: about 3 minutes.");
-  await page.click('button.chip[data-lib="canva"]');
+  await pick(page, "canva");
   await expect(page.locator("#pickCount")).toHaveText("Added Canva. 2 tools chosen: about 6 minutes.");
   await expect(page.locator(".navrow .muted.small")).toHaveText("2 tools listed, about 6 minutes. You can stop and carry on later.");
   await page.click('button.chip[data-lib="canva"]');
@@ -101,7 +105,7 @@ test("11c: Welcome back gives the time for the tools not yet answered", async ({
     state.step = 0; save(); render();
   });
   await expect(page.locator("#startH")).toHaveText("Welcome back");
-  await expect(page.locator("#view")).toContainText("so the 3 tools still to answer take about 9 minutes.");
+  await expect(page.locator("#view")).toContainText(": the 3 tools still to answer take about 9 minutes."); // 3.2: plain wording
   await expect(page.locator("#view")).not.toContainText("10 tools take");
 });
 
@@ -119,7 +123,7 @@ test("12a and 12b: the found count is written once, after a pause, and not again
     const proto = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
     Object.defineProperty(Node.prototype, "textContent", { configurable: true, get: proto.get, set(v) { if (this.id === "findNone") window.__writes++; return proto.set.call(this, v); } });
   });
-  await page.click('button.chip[data-lib="xero"]');
+  await pick(page, "xero"); // 3.2: chips show one job at a time
   await expect(page.locator("#pickCount")).toHaveText("Added Xero. 1 tool chosen: about 3 minutes.");
   await page.waitForTimeout(700);
   expect(await page.evaluate(() => window.__writes)).toBe(0);
