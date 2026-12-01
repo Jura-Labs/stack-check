@@ -516,3 +516,14 @@ for (const scheme of ["light", "dark"]) {
     }
   }
 }
+
+// Privacy check, 1 Dec 2026: a crafted "depend" cannot add classes or text, and old ticks are dropped.
+test("a crafted depend value is cleared, and ticks for actions no longer on the plan are dropped", async ({ page }) => {
+  await fresh(page);
+  const r = await page.evaluate(() => {
+    const s = stateFromFile(JSON.stringify({ app: FILE_APP, state: { v: 7, tools: [{ name: "Hidden", data: "Personal", depend: "x vh" }, { name: "C", depend: "constructor" }], done: { aold1: true } } }));
+    state = s; state.mode = "own"; go(4);
+    return [s.tools.map((t) => t.depend), document.querySelectorAll(".stile.vh, .stile.x").length, Object.keys(state.done)];
+  });
+  expect(r).toEqual([["", ""], 0, []]);
+});

@@ -835,7 +835,9 @@ function renderResults(){
     if(!txt)return;addLine(k,toolThemes(p.t),p.t.name+": "+txt,p.c==="dec"?cardMeta("dec",p.t).who:own(p.t)?ownerName(p.t):(SOLE()?"":"Nobody yet"));});
   fix.filter(pendingMission).forEach(function(t){addLine(1,["purpose","people"],t.name+", after the fix above: "+[].concat(why(t).mission).join(" ")+" "+(SOLE()?"Decide whether you accept that.":"Your "+TR()+" decide whether to accept that."),cardMeta("dec",t).who);});
   orgs.forEach(function(c){addLine(c.kind==="now"?0:2,c.themes,c.title+(c.list?": "+names(c.list):"")+".",c.meta.who);});
-  lines.forEach(function(l){l.w=weightOf(l.themes);});lines.sort(function(a,b){return a.k-b.k||b.w-a.w||a.i-b.i;});
+  lines.forEach(function(l){l.w=weightOf(l.themes);});
+  // Ticks for actions no longer on the plan are dropped, so the saved ticks stay few (privacy check, 1 Dec 2026).
+  if(state.done&&state.mode!=="example"){var keep={};lines.forEach(function(l){var k=lineKey(l);if(state.done[k])keep[k]=true;});state.done=keep;}lines.sort(function(a,b){return a.k-b.k||b.w-a.w||a.i-b.i;});
   // Priorities change the order within one kind of action only (Paul, 30 Nov 2026): never the kind, never what is shown.
   entries.forEach(function(e,i){e.i=i;e.w=weightOf(e.themes);});
   entries.sort(function(a,b){return a.k-b.k||b.w-a.w||a.i-b.i;});

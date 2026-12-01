@@ -122,7 +122,7 @@ function cleanMatters(s) {
   return { prio: prio, pace: oneOf(s && s.pace, PACE.map(function (p) { return p[0]; }), ""), how: how };
 }
 // The 3.0 per-tool answers must be one of their options, or blank (privacy check, 30 Nov 2026).
-var V3_FIELDS = ["access", "whyhave", "supc", "notice", "others"];
+var V3_FIELDS = ["access", "whyhave", "supc", "notice", "others", "depend"];
 // Ticked actions (3.3): short keys only, at most 200.
 function cleanDone(d) {
   var out = {}, src = plainObject(d), n = 0;

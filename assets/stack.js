@@ -20,8 +20,8 @@ function checkMarks(t){return '<span class="marks">'+CHECKS.map(function(c){var 
 function signInWords(t,main){if(dev(t))return "Everything else is opened on these.";if(app(t))return "Installed on your computers.";if(t===main)return "The main account people sign in with (our guess: the email and files tool you rely on most).";
   if(t.account==="Personal")return "In one person's own account.";return main?"Signs in with "+main.name+"? Not asked yet.":"How people sign in is not asked yet.";}
 function tile(t,main){
-  return '<div class="stile '+actClass(t)+' d-'+esc(t.depend||"none")+'"><div class="stop"><b>'+esc(t.name)+'</b><span class="when '+actClass(t)+'">'+esc(actWord(t))+'</span></div>'+
-    '<div class="small">'+(own(t)?"Responsible: "+esc(ownerName(t)):'<span class="nobody">Nobody responsible yet</span>')+(t.depend?" · "+esc({Critical:"Can't work without it",Important:"Would hurt to lose",Minor:"Could manage without"}[t.depend]||t.depend):"")+'</div>'+
+  return '<div class="stile '+actClass(t)+' '+({Critical:"d-Critical",Important:"d-Important",Minor:"d-Minor"}[t.depend]||"d-none")+'"><div class="stop"><b>'+esc(t.name)+'</b><span class="when '+actClass(t)+'">'+esc(actWord(t))+'</span></div>'+
+    '<div class="small">'+(own(t)?"Responsible: "+esc(ownerName(t)):'<span class="nobody">Nobody responsible yet</span>')+(DEPEND_RANK.hasOwnProperty(t.depend)?" · "+{Critical:"Can't work without it",Important:"Would hurt to lose",Minor:"Could manage without"}[t.depend]:"")+'</div>'+
     (peopleMark(t)?'<div class="small">'+peopleMark(t)+'</div>':"")+(answered(t)?checkMarks(t):"")+'<div class="small muted">'+esc(signInWords(t,main))+'</div></div>';
 }
 var LAYERS=[["devices","Devices","Laptops and phones everything is opened on"],["accounts","Accounts and sign-in","The main account people sign in with"],["everyday","Everyday tools","Email, files, newsletters, money, bookings"],["ai","AI tools","Chat assistants and AI features"]];
