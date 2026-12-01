@@ -442,8 +442,9 @@ for (const [name, org, tools, want] of CASES) {
     const years = await page.evaluate(() => state.tools.filter((t) => essentialsDone(t) && action(t) === YEAR).map((t) => t.name));
     for (const n of years) expect(pb.secs[2].items.filter((l) => l.startsWith(`- ${n}: `)), b).toHaveLength(1);
     expect(pb.secs[2].items.length, b).toBe(years.length + (me ? 1 : 0));
-    // 3.5 r3: the sole trader's summary is in "I" throughout (my() in board()), so "someone I trust".
-    if (me) expect(pb.secs[2].items, b).toContain("- Write down the recovery codes for Zoom, Canva, and tell someone I trust where they are.");
+    // 3.5 r3: the sole trader's summary is in "I" throughout (my() in board()), so "someone I trust"; and one name for
+    // the codes, "backup sign-in codes" (F18).
+    if (me) expect(pb.secs[2].items, b).toContain("- Write down the backup sign-in codes for Zoom, Canva, and tell someone I trust where they are.");
     // 1. What we depend on: the critical count.
     const crit = await page.evaluate(() => state.tools.filter((t) => essentialsDone(t) && t.depend === "Critical").length);
     expect(b).toContain(`${me ? "I could" : "We could"} not work without ${crit}.`);

@@ -207,29 +207,71 @@ function pill(v){var c=v==="Green"?"ok":v==="Amber"?"warn":v==="Red"?"bad":"none
 // copied summary; ticks follow the tool and the kind of action, not the wording).
 function planLines(done){
   function by(a){return done.filter(function(t){return action(t)===a;});}
-  var fix=by(FIX),solo=soloTools().filter(scored),grouped=solo.length>=(SOLE()?1:2);
+  var sole=SOLE(),fix=by(FIX),solo=soloTools().filter(scored),grouped=solo.length>=(sole?1:2);
   function adminOnly(t){return action(t)===FIX&&safety(t)!=="Red"&&own(t)&&!(t.account==="Personal"&&personal(t))&&oneAdmin(t)&&!app(t);}
   var signs=signinTools().filter(scored),sGrouped=signs.length>=2;
   function signOnly(t){return sGrouped&&signs.indexOf(t)>=0&&own(t)&&!(t.account==="Personal"&&personal(t))&&!(oneAdmin(t)&&!(grouped&&adminOnly(t)));}
   var pri=[];ORDER.forEach(function(o){by(o[0]).forEach(function(t){if(grouped&&adminOnly(t))return;if(signOnly(t))return;pri.push({t:t,c:o[1]});});});
   var lines=[];function names(l){return l.map(function(t){return t.name;}).join(", ");}
-  function addLine(k,themes,text,who,id,t){lines.push({k:k,themes:themes,text:text,who:who,i:lines.length,id:id,t:t||null});}
-  if(sGrouped)addLine(0,["safe","people"],(signs.some(function(t){return t.signin===DK;})?"Check two-step sign-in (MFA) is on, and turn it on where it is not,":"Turn on two-step sign-in (MFA)")+(SOLE()?"":" for everyone")+" in "+names(signs)+", so a password alone is not enough.",SOLE()?"":"Each tool's person responsible","signin");
-  if(grouped)addLine(SOLE()?2:0,["independence","safe"],SOLE()?"Write down the recovery codes for "+names(solo)+", and tell someone you trust where they are.":"Give a second person full access to "+names(solo)+".",SOLE()?"":"Each tool's person responsible","admins");
-  pri.forEach(function(p){var k=p.c==="now"?0:p.c==="dec"?1:2,txt=p.c==="dec"?[].concat(why(p.t).mission).join(" ")+" "+(SOLE()?"Decide whether you accept it.":"Take it to your "+TR()+"."):nextStep(p.t,grouped,sGrouped);
-    if(!txt&&p.t.next&&String(p.t.next).trim())txt=String(p.t.next).trim();
-    if(!txt)return;addLine(k,toolThemes(p.t),p.t.name+": "+txt,p.c==="dec"?cardMeta("dec",p.t).who:own(p.t)?ownerName(p.t):(SOLE()?"":"Nobody yet"),"t"+k+"|"+p.t.key,p.t);});
-  fix.filter(pendingMission).forEach(function(t){addLine(1,["purpose","people"],t.name+", after the fix above: "+[].concat(why(t).mission).join(" ")+" "+(SOLE()?"Decide whether you accept that.":"Your "+TR()+" decide whether to accept that."),cardMeta("dec",t).who,"later|"+t.key,t);});
-  orgCards(done).forEach(function(c){addLine(c.kind==="now"?0:2,c.themes,c.title+(c.list?": "+names(c.list):"")+".",c.meta.who,"org|"+c.id);});
+  function keys(l){return l.map(function(t){return t.key;});}
+  // 3.5 r3: each line has an id for its tick (F1), the 3.4 wording it had (old, for ticks saved by 3.3 and 3.4: F6), and its
+  // words in the copied summary (sum: F7). A line about several tools stores one tick per tool (members), so a tool that
+  // joins the line unticks it.
+  function addLine(o){o.i=lines.length;o.t=o.t||null;lines.push(o);}
+  // The decision's reasons, in the summary's own voice: "our" for an organisation (my() makes a sole trader's "my").
+  function ours(x){return sole?x:x.replace(/\byour\b/g,"our").replace(/\byou\b/g,"we");}
+  if(sGrouped){var st=(signs.some(function(t){return t.signin===DK;})?"Check two-step sign-in (MFA) is on, and turn it on where it is not,":"Turn on two-step sign-in (MFA)")+(sole?"":" for everyone")+" in "+names(signs)+", so a password alone is not enough.";
+    addLine({k:0,themes:["safe","people"],text:st,sum:st,old:st,who:sole?"":"Each tool's person responsible",id:"signin",members:keys(signs)});}
+  if(grouped)addLine({k:sole?2:0,themes:["independence","safe"],text:sole?"Write down the backup sign-in codes for "+names(solo)+", and tell someone you trust where they are.":"Give a second person full access to "+names(solo)+".",
+    old:sole?"Write down the recovery codes for "+names(solo)+", and tell someone you trust where they are.":"Give a second person full access to "+names(solo)+".",who:sole?"":"Each tool's person responsible",id:"admins",members:keys(solo)});
+  pri.forEach(function(p){var k=p.c==="now"?0:p.c==="dec"?1:2,t=p.t,rs=[].concat(why(t).mission).join(" "),code=p.c==="dec"?"m"+missionCode(t):fixCode(t,grouped,sGrouped),
+      txt=p.c==="dec"?rs+" "+(sole?"Decide whether you accept it.":"Take it to your "+TR()+"."):nextStep(t,grouped,sGrouped),sum=txt;
+    if(p.c==="dec")sum=ours(rs)+" "+(sole?"I need to decide whether I accept it.":"Please decide whether we accept it.");
+    if(!txt&&t.next&&String(t.next).trim()){txt=sum=String(t.next).trim();code="n";}
+    if(!txt)return;addLine({k:k,themes:toolThemes(t),text:t.name+": "+txt,sum:t.name+": "+sum,old:t.name+": "+txt,who:p.c==="dec"?cardMeta("dec",t).who:own(t)?ownerName(t):(sole?"":"Nobody yet"),id:"t"+k+"|"+t.key+"|"+code,t:t});});
+  fix.filter(pendingMission).forEach(function(t){var rs=[].concat(why(t).mission).join(" ");
+    addLine({k:1,themes:["purpose","people"],text:t.name+", after the fix above: "+rs+" "+(sole?"Decide whether you accept that.":"Ask your "+TR()+" to decide whether to accept that."),
+      sum:t.name+", after the fix above: "+ours(rs)+" "+(sole?"I need to decide whether I accept that.":"Please decide whether we accept that."),
+      old:t.name+", after the fix above: "+rs+" "+(sole?"Decide whether you accept that.":"Your "+TR()+" decide whether to accept that."),who:cardMeta("dec",t).who,id:"later|"+t.key+"|"+missionCode(t),t:t});});
+  orgCards(done).forEach(function(c){var tx=c.title+(c.first?": "+c.first:c.list?": "+names(c.list):"")+".";
+    addLine({k:c.kind==="now"?0:2,themes:c.themes,text:tx,sum:tx,old:(c.oldTitle||c.title)+(c.list?": "+names(c.list):"")+".",who:c.meta.who,id:"org|"+c.id+(c.code?"|"+c.code:""),members:c.list?keys(c.list):null});});
   lines.forEach(function(l){l.w=weightOf(l.themes);});
   lines.sort(function(a,b){return a.k-b.k||b.w-a.w||a.i-b.i;});
   return lines;
 }
-function lineDone(l){return !!(state.done&&state.done[lineKey(l)]);}
-// A ticked action is remembered by a short key made from its kind and words, so it stays ticked while the
-// answers that produced it stay the same. Saved in this browser and in the saved file.
-function lineKey(l){var x=l.id||(l.k+"|"+l.text),h=5381;for(var i=0;i<x.length;i++)h=((h*33)^x.charCodeAt(i))>>>0;return "a"+h.toString(36);}
-function planProgress(lines){var n=lines.filter(function(l){return state.done&&state.done[lineKey(l)];}).length;return n+" of "+lines.length+" actions done."+(n&&n===lines.length?" Everything on the plan is done.":"");}
+// 3.5 r3 (F1): a short code for the fix a tool's line asks for, from the same rules as nextStep, so a tick stays with
+// that fix: when the answers change and the fix changes, the new line starts unticked.
+function fixCode(t,skipAdmin,skipSignin){
+  var a=action(t),c="";
+  if(a===FIX){
+    if(safety(t)==="Red"&&!(skipSignin&&!dev(t)))c+=dev(t)?(devUnsure(t)?"q":"d"+(t.enc==="No"||t.enc==="Some of them"?"e":"")+(t.upd==="No"?"u":"")):"s";
+    if(!own(t))c+="o";
+    if(oneAdmin(t)&&!(skipAdmin&&!app(t)))c+="a";
+    if(t.account==="Personal"&&personal(t)&&!app(t))c+="p";
+    return c;
+  }
+  if(a===DECIDE)return "m"+missionCode(t);
+  if(a===YEAR){if(!((personal(t)&&(control(t)==="Red"||exitL(t)==="Red"))||(t.depend==="Critical"&&exitL(t)==="Red")))return "r";
+    return (exitL(t)==="Red"?"e":"")+(control(t)==="Red"?(t.where===DK?"w":"c"):"");}
+  return "";
+}
+function missionCode(t){return (t.fits==="No"?"f":"")+(t.rights==="Serious concern"?"h":"")+(t.env==="Serious concern"?"v":"")+(t.ai==="Yes"&&personal(t)?"i":"");}
+// A line in the copied summary: its summary words, who (not "Nobody yet": the line already says to name someone; a sole
+// trader's "You" is left out), and "Done." for a ticked one. my() in board() makes a sole trader's lines "I".
+function sumLine(l){var who=l.who==="Nobody yet"||(SOLE()&&l.who==="You")?"":l.who;return oneLine(l.sum||l.text)+(who?" ("+oneLine(who)+")":"")+(lineDone(l)?" Done.":"");}
+function djb(x){var h=5381;for(var i=0;i<x.length;i++)h=((h*33)^x.charCodeAt(i))>>>0;return "a"+h.toString(36);}
+// A ticked action is remembered by a short key made from its id (the tool, the kind and the fix), kept in this browser
+// and in the saved file. A line about several tools keeps one key per tool, and is done only when every tool on it is.
+function lineKey(l){return djb(l.id);}
+function doneKeys(l){return l.members&&l.members.length?l.members.map(function(k){return djb(l.id+"|"+k);}):[lineKey(l)];}
+function lineDone(l){var d=state.done;return !!d&&doneKeys(l).every(function(k){return d[k]===true;});}
+function setDone(l,on){state.done=Object.assign({},state.done||{});doneKeys(l).forEach(function(k){if(on)state.done[k]=true;else delete state.done[k];});}
+// 3.5 r3 (F6): ticks saved by 3.3 and 3.4 were keyed on the kind and the words. Each is carried to its line's new key
+// once, when the plan is next shown; the old key is then dropped with the other keys no line uses.
+function migrateDone(lines){if(!state.done||state.mode==="example")return;lines.forEach(function(l){if(l.old!=null&&state.done[djb(l.k+"|"+l.old)]===true&&!lineDone(l))setDone(l,true);});}
+function planProgress(lines){var n=lines.filter(lineDone).length;return n+" of "+plural(lines.length,"action")+" done."+(n&&n===lines.length?" Everything on the plan is done.":"");}
+// 3.5 r3 (F8): one way to count things in words: "1 tool", "2 tools".
+function plural(n,one,many){return n+" "+(n===1?one:(many||one+"s"));}
 function scored(t){return essentialsDone(t);}
 function healthTable(done){
   var ord=[FIX,DECIDE,YEAR,"Keep"],rows=done.slice().sort(function(a,b){return ord.indexOf(action(a))-ord.indexOf(action(b));});
@@ -868,7 +910,8 @@ function renderResults(){
   var orgs=orgCards(done);orgs.forEach(function(c){entries.push({k:c.kind==="now"?0:2,themes:c.themes,html:orgCardHtml(c),org:1});});
   var lines=planLines(done);
   // Ticks for actions no longer on the plan are dropped, so the saved ticks stay few (privacy check, 1 Dec 2026).
-  if(state.done&&state.mode!=="example"){var keep={};lines.forEach(function(l){var k=lineKey(l);if(state.done[k])keep[k]=true;});state.done=keep;}
+  migrateDone(lines);
+  if(state.done&&state.mode!=="example"){var keep={};lines.forEach(function(l){doneKeys(l).forEach(function(k){if(state.done[k]===true)keep[k]=true;});});state.done=keep;}
   // Priorities change the order within one kind of action only (Paul, 30 Nov 2026): never the kind, never what is shown.
   entries.forEach(function(e,i){e.i=i;e.w=weightOf(e.themes);});
   entries.sort(function(a,b){return a.k-b.k||b.w-a.w||a.i-b.i;});
@@ -984,7 +1027,7 @@ function renderResults(){
   document.getElementById("printDecide").addEventListener("click",function(){window.print();});
   view.querySelectorAll("details[data-fold]").forEach(function(d){d.addEventListener("toggle",function(){if(d.dataset.fold==="cards")state.foldCards=d.open;else if(d.dataset.fold==="detail")state.foldDetail=d.open;else state.foldCmp=d.open;save();});});
   document.getElementById("copyBoardTop").addEventListener("click",function(){copy(board(),"Top");});
-  view.querySelectorAll("[data-done]").forEach(function(c){c.addEventListener("change",function(){state.done=Object.assign({},state.done||{});if(c.checked)state.done[c.dataset.done]=true;else delete state.done[c.dataset.done];leaveExample();save();
+  view.querySelectorAll("[data-done]").forEach(function(c){c.addEventListener("change",function(){var l=lines.find(function(x){return lineKey(x)===c.dataset.done;});if(!l)return;setDone(l,c.checked);leaveExample();save();
     c.closest("li").classList.toggle("done",c.checked);var pp=document.getElementById("planProgress");if(pp)pp.textContent=planProgress(lines);});});
   bindStack();
   view.querySelectorAll("[data-hwhy]").forEach(function(b){b.addEventListener("click",function(){var r=document.getElementById(b.getAttribute("aria-controls")),o=b.getAttribute("aria-expanded")==="true";b.setAttribute("aria-expanded",o?"false":"true");r.hidden=o;});});
@@ -1139,7 +1182,7 @@ function board(){
   // 3.5 (Paul, 1 Dec 2026): the same list as the plan on screen, in the same kinds and counts, with done ones marked.
   var plan=planLines(d),me2=me;
   function sec(k,head,none){var ls=plan.filter(function(l){return l.k===k;});L.push(head+" ("+ls.length+")");
-    ls.forEach(function(l){var who=me&&l.who==="You"?"":l.who;L.push("- "+my(oneLine(l.text))+(who?" ("+oneLine(who)+")":"")+(lineDone(l)?" Done.":""));
+    ls.forEach(function(l){L.push("- "+my(sumLine(l)));
       if(k===1&&l.t&&l.t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});
     if(!ls.length)L.push("- "+none);L.push("");}
   var nDone=plan.filter(lineDone).length;

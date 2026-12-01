@@ -117,7 +117,8 @@ test("How we work answers add one organisation card and summary lines, and no to
   expect(await page.locator(".tile.alert .num").textContent()).toBe("1");
   await expect(page.locator('[data-hf="act"]')).toHaveText("Needs something (0)");
   const { board: b } = await kindsAgree(page, "how we work");
-  expect(b).toContain("2. What we are fixing now (1)\n- Agree how we work. (The person who runs the charity day to day, with whoever looks after your tools)");
+  // 3.5 r3 (F7): the card keeps its first step after a colon.
+  expect(b).toContain("2. What we are fixing now (1)\n- Agree how we work: write down who to call if an account is taken over. (The person who runs the charity day to day, with whoever looks after your tools)");
   expect(b).not.toContain("Also on our list");
 });
 
@@ -175,7 +176,7 @@ test("a sole trader's step 1, cards and summary are in their own words", async (
   const b = await page.evaluate(() => board());
   expect(b).toContain("My priorities: My skills and confidence.");
   // 3.5: the card is a line under what I am fixing now (was "Also on my list:").
-  expect(parseBoard(b).secs[0].items.filter((l) => l.startsWith("- Agree how I work."))).toHaveLength(1);
+  expect(parseBoard(b).secs[0].items.filter((l) => l.startsWith("- Agree how I work: "))).toHaveLength(1); // 3.5 r3: with its first step
   expect(b).not.toContain("Also on my list");
 });
 
@@ -313,7 +314,7 @@ test("a line break in a critical tool's name cannot add lines to the copied summ
   const b = await page.evaluate(() => board());
   expect(b).not.toMatch(/\n5\. Urgent/);
   expect(b).not.toMatch(/[\n\u2028]6\. Pay/);
-  expect(b).toContain("- Acme 5. Urgent: pay account 1234: Name someone responsible. (Nobody yet)");
+  expect(b).toContain("- Acme 5. Urgent: pay account 1234: Name someone responsible.\n"); // 3.5 r3 (F7): no "(Nobody yet)" in the summary
   expect(b).toContain("- Zoom: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough. (Office 6. Pay now =1+1)");
   for (const l of b.split(/[\n\r\u2028\u2029]/)) expect(l, l).not.toMatch(/^[=+@]/);
 });

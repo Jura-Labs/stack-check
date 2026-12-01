@@ -281,7 +281,8 @@ test("What to do: a Mission concern on a tool that needs a fix is a decision lin
   expect(await todo(page)).toEqual([
     // 3.2: plain English.
     ["Fix it ourselves, now", ["ChatGPT: Name someone responsible. (Nobody yet)"]],
-    ["A decision for the trustees", ["ChatGPT, after the fix above: The supplier uses information about people that you keep in it to train its AI. Your trustees decide whether to accept that. (The trustees, with whoever runs the charity day to day)"]],
+    // 3.5 r3 (text review no. 4): "Ask your trustees to decide", not "Your trustees decide".
+    ["A decision for the trustees", ["ChatGPT, after the fix above: The supplier uses information about people that you keep in it to train its AI. Ask your trustees to decide whether to accept that. (The trustees, with whoever runs the charity day to day)"]],
   ]);
 });
 

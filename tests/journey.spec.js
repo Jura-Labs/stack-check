@@ -233,7 +233,8 @@ test("a Mission concern on a tool that needs a fix still reaches the trustees", 
   const dec = parseBoard(text.board).secs[1];
   expect(dec.n).toBe(1);
   expect(dec.items).toHaveLength(1);
-  expect(dec.items[0]).toMatch(/^- Stripe, after the fix above: The supplier uses information about people that you keep in it to train its AI\. Your trustees decide whether to accept that\. \(/);
+  // 3.5 r3 (F7): the summary is written to the trustees, so it asks them directly.
+  expect(dec.items[0]).toMatch(/^- Stripe, after the fix above: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept that\. \(/);
   expect(dec.lines).not.toContain("- None");
 });
 

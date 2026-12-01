@@ -65,7 +65,7 @@ test("B2: a sole trader's summary is in one voice, and has no 'Nothing' above th
   expect(b).toContain("1. What I depend on\nI use 2 tools.");
   // Fix round 1: "(0)" never sits above a line. 3.5: the recovery codes are a line under this year, counted there
   // (was a "Plan for it (1):" heading of its own), as on the plan.
-  expect(b).toContain("2. What I am fixing now (0)\n- Nothing\n\n3. What I need to decide (0)\n- None\n\n4. What I will look at this year (1)\n- Write down the recovery codes for Xero, Canva, and tell someone ");
+  expect(b).toContain("2. What I am fixing now (0)\n- Nothing\n\n3. What I need to decide (0)\n- None\n\n4. What I will look at this year (1)\n- Write down the backup sign-in codes for Xero, Canva, and tell someone "); // 3.5 r3: one name for the codes (F18)
   expect(b).not.toContain("(0)\n- Write down");
   expect(b).not.toContain("Plan for it");
   expect(b).toContain("I look at this list again once a year, and whenever I start using a new tool."); // 3.2: plain wording

@@ -174,12 +174,24 @@ test("plan: a crafted done object is cleaned when a file is opened and when the 
 });
 
 // The id each line should have, worked out from the line's words and the tools (not read from the app's lines).
+// 3.5 r3 (F1): a tool's line also names the fix it asks for, as a short code worked out here from the words (s sign-in,
+// o name someone, a second person, p move the account; m and the reasons for a decision; r, e, c, w for this year), and
+// the organisation card names the steps it holds.
 const lineIds = (page, p) => page.evaluate((p) => p.map((l) => {
   const t = state.tools.find((x) => l.text.startsWith(x.name + ": ") || l.text.startsWith(x.name + ", after the fix above: "));
-  if (t) return l.text.startsWith(t.name + ", after the fix above: ") ? "later|" + t.key : "t" + l.k + "|" + t.key;
+  const has = (re) => re.test(l.text);
+  const m = () => (has(/does not fit/) ? "f" : "") + (has(/human rights/) ? "h" : "") + (has(/environmental/) ? "v" : "") + (has(/to train its AI/) ? "i" : "");
+  if (t) {
+    if (l.text.startsWith(t.name + ", after the fix above: ")) return "later|" + t.key + "|" + m();
+    let code;
+    if (l.k === 1) code = "m" + m();
+    else if (l.k === 2) code = has(/Check whether you still need it/) ? "r" : (has(/Keep your own copy|Keep a spare copy|Copy the files/) ? "e" : "") + (has(/Find out where/) ? "w" : has(/Sort out who/) ? "c" : "");
+    else code = (has(/two-step sign-in/) ? "s" : has(/device locking|security updates/) ? "d" + (has(/device locking/) ? "e" : "") + (has(/security updates/) ? "u" : "") : has(/locked if lost/) ? "q" : "") + (has(/Name someone responsible/) ? "o" : "") + (has(/Give a second person full access|second person can get into/) ? "a" : "") + (has(/Move the work to an account|business account|personal devices for work/) ? "p" : "");
+    return "t" + l.k + "|" + t.key + "|" + code;
+  }
   if (/^(Turn on two-step sign-in|Check two-step sign-in)/.test(l.text)) return "signin";
-  if (/^(Give a second person full access to|Write down the recovery codes for) /.test(l.text)) return "admins";
-  if (/^Agree how (we|I) work\.$/.test(l.text)) return "org|how";
+  if (/^(Give a second person full access to|Write down the backup sign-in codes for) /.test(l.text)) return "admins";
+  if (/^Agree how (we|I) work: /.test(l.text)) return "org|how|" + (state.how.call && state.how.call !== "Yes" ? "c" : "") + (state.how.rule && state.how.rule !== "Yes" ? "r" : "") + (state.how.written && state.how.written !== "Yes" ? "w" : "");
   if (/^Review the tools that are not worth what they cost: /.test(l.text)) return "org|costs";
   return "?" + l.text;
 }), p);

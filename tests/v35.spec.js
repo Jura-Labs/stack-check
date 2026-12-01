@@ -59,9 +59,12 @@ test("item 1: a charity with grouped lines, an organisation card and a decision 
     "Turn on two-step sign-in (MFA) for everyone in Zoom, Slack, so a password alone is not enough.",
     "Give a second person full access to Xero, Canva.",
     "ChatGPT: Name someone responsible.",
-    "Agree how we work.",
+    // 3.5 r3 (F7, text review no. 6): the card's first step after a colon.
+    "Agree how we work: write down who to call if an account is taken over.",
   ]));
-  expect(pb.secs[1].items[0]).toMatch(/^- ChatGPT, after the fix above: The supplier uses information about people that you keep in it to train its AI\. Your trustees decide whether to accept that\. \(/);
+  // 3.5 r3 (F7, text review no. 4): the plan asks the trustees; the summary, written to them, asks them directly.
+  expect(plan[1].lines.map((l) => l.text)).toContain("ChatGPT, after the fix above: The supplier uses information about people that you keep in it to train its AI. Ask your trustees to decide whether to accept that.");
+  expect(pb.secs[1].items[0]).toMatch(/^- ChatGPT, after the fix above: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept that\. \(/);
   expect(pb.secs[1].options).toHaveLength(3);
   expect(board).not.toMatch(/Also on our list|To decide after the fix|Also to decide|for everyone in these/);
   // The tools are counted by the chips: Zoom, Slack, Xero, Canva, ChatGPT and Sage need something.
@@ -78,7 +81,8 @@ test("item 1: a sole trader's plan, tiles and summary agree; the recovery codes 
   // By hand: Zoom's sign-in; ChatGPT's decision; the recovery codes (Zoom, Canva).
   const { pb, plan } = await kindsAgree(page, "sole");
   expect(pb.secs.map((s) => s.n)).toEqual([1, 1, 1]);
-  expect(plan[2].lines.map((l) => l.text)).toEqual(["Write down the recovery codes for Zoom, Canva, and tell someone you trust where they are."]);
+  // 3.5 r3 (F18): one name for them, "backup sign-in codes", as in the questions.
+  expect(plan[2].lines.map((l) => l.text)).toEqual(["Write down the backup sign-in codes for Zoom, Canva, and tell someone you trust where they are."]);
   expect(pb.secs[0].head).toBe("2. What I am fixing now (1)");
 });
 
@@ -269,7 +273,8 @@ test("item 5: a ticked decision stays ticked when the place changes its words (U
   expect(await dec2.locator("input").getAttribute("data-done")).toBe(key);
   await expect(dec2.locator("input")).toBeChecked();
   const b = await page.evaluate(() => board());
-  expect(b).toMatch(/\n- ChatGPT: The supplier uses information about people that you keep in it to train its AI\. Take it to your board\. \([^\n]*\) Done\.\n/);
+  // 3.5 r3 (F7): the summary, written to the board, asks it directly.
+  expect(b).toMatch(/\n- ChatGPT: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept it\. \([^\n]*\) Done\.\n/);
   expect(b).toContain("2 actions, 1 done.");
   // An answer that changes the line's words but keeps the line (Zoom: No to Not sure) keeps its tick too.
   const fix = page.locator("section.todo .pcol.k0 li.pcard");

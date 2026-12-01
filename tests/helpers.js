@@ -129,6 +129,7 @@ async function kindsAgree(page, msg) {
   const { expect } = require("@playwright/test");
   const plan = await readPlan(page), tiles = await readTiles(page), b = await page.evaluate(() => board()), pb = parseBoard(b);
   const sole = await page.evaluate(() => SOLE());
+  const sums = await page.evaluate(() => { const ls = planLines(state.tools.filter(scored)); return [0, 1, 2].map((k) => ls.filter((l) => l.k === k).map(sumLine)); });
   const m = (s) => `${msg || ""} ${s}\n${b}`;
   let total = 0, done = 0;
   for (const k of [0, 1, 2]) {
@@ -140,7 +141,11 @@ async function kindsAgree(page, msg) {
     expect(sec.n, m(`summary section ${k + 2} count`)).toBe(col.lines.length);
     expect(sec.items.length, m(`summary section ${k + 2} lines`)).toBe(col.lines.length);
     if (!col.lines.length) expect(sec.lines, m(`summary section ${k + 2} empty`)).toEqual([k ? "- None" : "- Nothing"]);
-    if (!sole) expect(sec.items, m(`summary section ${k + 2} lines are the plan's`)).toEqual(col.lines.map((l) => "- " + l.text + (l.who ? " (" + l.who + ")" : "") + (l.checked ? " Done." : "")));
+    // 3.5 r3 (F7): the summary has its own words for a decision ("Please decide whether we accept it") and leaves out
+    // "(Nobody yet)", so its lines are compared with the app's one summary-line function (sumLine), in the plan's order,
+    // and each must still start with the plan line's tool or action.
+    if (!sole) expect(sec.items, m(`summary section ${k + 2} lines are the plan's`)).toEqual(sums[k].map((x) => "- " + x));
+    sec.items.forEach((it, i) => expect(it.startsWith("- " + col.lines[i].text.split(/[:,]/)[0]), m(`summary line ${i} of section ${k + 2} is the plan's line`)).toBe(true));
     expect(sec.done, m(`summary section ${k + 2} done`)).toBe(col.lines.filter((l) => l.checked).length);
     total += col.lines.length; done += col.lines.filter((l) => l.checked).length;
   }

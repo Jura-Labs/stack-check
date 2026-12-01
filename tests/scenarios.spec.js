@@ -365,7 +365,7 @@ async function run(page, sc) {
   // 3.2: the names are followed by ", so a password alone is not enough.", so the card's closing full stop is dropped.
   if (signItem && signLines[0]) soft(signLines[0].l, "3.1: sign-in line names").toContain(" in " + signItem.muted.replace(/\.$/, "") + ", so a password alone is not enough.");
   if (groupItem) {
-    const gl = allLines.filter((x) => /^(Give a second person full access to|Write down the recovery codes for) /.test(x.l)); // 3.2 wording
+    const gl = allLines.filter((x) => /^(Give a second person full access to|Write down the backup sign-in codes for) /.test(x.l)); // 3.2 wording; 3.5 r3: "backup sign-in codes" (F18)
     soft(gl.length, "3.1: one admin line").toBe(1);
     if (gl[0]) soft(gl[0].l, "3.1: admin line names").toContain(groupItem.muted.replace(/\.$/, ""));
   }
@@ -504,7 +504,7 @@ S.ukFixNow = {
   // 3.5: actions per kind, worked out by hand: a line per tool (one sign-in tool and one one-admin tool are not grouped); the costs card for Windows 10 (Value amber).
   plan: [5, 0, 1],
   tiles: { tools: 5, pers: 3, fix: 5, dec: 0, year: 0 }, zones: [0, 4, 0, 1],
-  board: { fix: 5, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Mailchimp: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough. (Office manager)", "- Trello: Name someone responsible. (Nobody yet)", "- Canva: Give a second person full access.", "- Laptops on Windows 10: Some no longer get security updates: move them to a system that does, or replace them."] },
+  board: { fix: 5, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Mailchimp: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough. (Office manager)", "- Trello: Name someone responsible.", "- Canva: Give a second person full access.", "- Laptops on Windows 10: Some no longer get security updates: move them to a system that does, or replace them."] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.ukGrouped = {
@@ -542,7 +542,7 @@ S.soleCodes = {
   // 3.5: actions per kind, worked out by hand: "Only me" is not a fix: the recovery codes for Xero and Canva are one line under this year.
   plan: [0, 0, 1],
   tiles: { tools: 3, pers: 2, fix: 0, dec: 0, year: 0 }, zones: [1, 2, 0, 0], noOwners: true, costLine: "No costs entered",
-  board: { fix: 0, dec: 0, year: 0, ren: 0, also: 0, lines: ["Technology check: summary, ", "3. What I need to decide (0)\n- None", "2. What I am fixing now (0)\n- Nothing\n\n3. What I need to decide (0)\n- None\n\n4. What I will look at this year (1)\n- Write down the recovery codes for Xero, Canva, and tell someone I trust where they are.", "1. What I depend on\nI use 3 tools.", "I look at this list again once a year"], noLines: ["Add a second admin", "(0)\n- Write down", "What we", "We use", "Your decisions", "We review"] },
+  board: { fix: 0, dec: 0, year: 0, ren: 0, also: 0, lines: ["Technology check: summary, ", "3. What I need to decide (0)\n- None", "2. What I am fixing now (0)\n- Nothing\n\n3. What I need to decide (0)\n- None\n\n4. What I will look at this year (1)\n- Write down the backup sign-in codes for Xero, Canva, and tell someone I trust where they are.", "1. What I depend on\nI use 3 tools.", "I look at this list again once a year"], noLines: ["Add a second admin", "(0)\n- Write down", "What we", "We use", "Your decisions", "We review"] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.soleValues = {
@@ -560,7 +560,7 @@ S.soleValues = {
   // 3.5: actions per kind, worked out by hand: Canva and Dropbox; ChatGPT, and Canva after the fix; the costs card for ChatGPT.
   plan: [2, 2, 1],
   tiles: { tools: 3, pers: 3, fix: 2, dec: 2, year: 0 }, zones: [0, 3, 0, 0], decSub: "including 1 once Canva is fixed",
-  board: { fix: 2, dec: 1, year: 0, ren: 0, also: 1, lines: ["- Canva: Turn on two-step sign-in (MFA). (Me)\n", "- Dropbox: Move it to a business account.", "3. What I need to decide (2)\n", "- ChatGPT: The supplier uses information about people that I keep in it to train its AI. Decide whether I accept it.", "- Canva, after the fix above: It does not fit my values. Decide whether I accept that."], noLines: ["- Nothing", "What we", "Your decisions", "your values"] },
+  board: { fix: 2, dec: 1, year: 0, ren: 0, also: 1, lines: ["- Canva: Turn on two-step sign-in (MFA). (Me)\n", "- Dropbox: Move it to a business account.", "3. What I need to decide (2)\n", "- ChatGPT: The supplier uses information about people that I keep in it to train its AI. I need to decide whether I accept it.", "- Canva, after the fix above: It does not fit my values. I need to decide whether I accept that."], noLines: ["- Nothing", "What we", "Your decisions", "your values"] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.ukTrustee = {
@@ -575,7 +575,7 @@ S.ukTrustee = {
   // 3.5: actions per kind, worked out by hand: two decisions.
   plan: [0, 2, 0],
   tiles: { tools: 2, pers: 2, fix: 0, dec: 2, year: 0 }, zones: [0, 2, 0, 0],
-  board: { fix: 0, dec: 2, year: 0, ren: 0, also: 0, lines: ["3. What we need you to decide (2)\n", "- Google Workspace: A serious human rights concern. Take it to your trustees. (", "- Mailchimp: It does not fit your mission. Take it to your trustees. ("] },
+  board: { fix: 0, dec: 2, year: 0, ren: 0, also: 0, lines: ["3. What we need you to decide (2)\n", "- Google Workspace: A serious human rights concern. Please decide whether we accept it. (", "- Mailchimp: It does not fit our mission. Please decide whether we accept it. ("] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.ukApproved = {
@@ -674,7 +674,7 @@ S.cciApps = {
   // 3.5: actions per kind, worked out by hand: GIMP and Inkscape (apps are never in the admin line).
   plan: [2, 0, 0],
   tiles: { tools: 3, pers: 1, fix: 2, dec: 0, year: 0 }, zones: [0, 0, 0, 3],
-  board: { fix: 2, dec: 0, year: 0, ren: 0, also: 0, lines: ["Technology check: summary for our board", "3. What we need you to decide (0)\n- None", "- GIMP: Make sure someone else can open the files. (Designer)", "- Inkscape: Name someone responsible. (Nobody yet)"] },
+  board: { fix: 2, dec: 0, year: 0, ren: 0, also: 0, lines: ["Technology check: summary for our board", "3. What we need you to decide (0)\n- None", "- GIMP: Make sure someone else can open the files. (Designer)", "- Inkscape: Name someone responsible."] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.dkNonprofit = {
@@ -694,7 +694,7 @@ S.dkNonprofit = {
   // 3.5: actions per kind, worked out by hand: the post mailbox; MobilePay.
   plan: [1, 1, 0],
   tiles: { tools: 6, pers: 5, fix: 1, dec: 1, year: 0 }, zones: [5, 0, 0, 1], costLine: "No costs entered",
-  board: { fix: 1, dec: 1, year: 0, ren: 0, also: 0, lines: ["Technology check: summary for our board", "3. What we need you to decide (1)\n- MobilePay (MyShop, Donations): The supplier uses information about people that you keep in it to train its AI. Take it to your board. ("] },
+  board: { fix: 1, dec: 1, year: 0, ren: 0, also: 0, lines: ["Technology check: summary for our board", "3. What we need you to decide (1)\n- MobilePay (MyShop, Donations): The supplier uses information about people that we keep in it to train its AI. Please decide whether we accept it. ("] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.eea = {
@@ -734,7 +734,7 @@ S.canada = {
   // 3.5: actions per kind, worked out by hand: the admin line (Google Workspace, Zoom) and ChatGPT; Zoom and ChatGPT after the fix; the costs card for ChatGPT.
   plan: [2, 2, 1],
   tiles: { tools: 4, pers: 4, fix: 3, dec: 2, year: 0 }, zones: [0, 4, 0, 0], costLine: "No costs entered", decSub: "including 2 once Zoom, ChatGPT are fixed",
-  board: { fix: 3, dec: 0, year: 0, ren: 0, also: 2, lines: ["- ChatGPT: Check everyone uses two-step sign-in (MFA), and turn it on where they do not. (Office manager)", "- Give a second person full access to Google Workspace, Zoom. (Each tool's person responsible)", "3. What we need you to decide (2)\n", "- Zoom, after the fix above: It does not fit your mission. Your board decide whether to accept that. (", "- ChatGPT, after the fix above: The supplier uses information about people that you keep in it to train its AI. Your board decide whether to accept that. ("], noLines: ["- Zoom: Add", "- Google Workspace:"] },
+  board: { fix: 3, dec: 0, year: 0, ren: 0, also: 2, lines: ["- ChatGPT: Check everyone uses two-step sign-in (MFA), and turn it on where they do not. (Office manager)", "- Give a second person full access to Google Workspace, Zoom. (Each tool's person responsible)", "3. What we need you to decide (2)\n", "- Zoom, after the fix above: It does not fit our mission. Please decide whether we accept that. (", "- ChatGPT, after the fix above: The supplier uses information about people that we keep in it to train its AI. Please decide whether we accept that. ("], noLines: ["- Zoom: Add", "- Google Workspace:"] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.payments = {
@@ -821,7 +821,7 @@ S.cciValues = {
   // 3.5: actions per kind, worked out by hand: Meta; Instagram, and Meta after the fix; the costs card for Instagram.
   plan: [1, 2, 1],
   tiles: { tools: 4, pers: 3, fix: 1, dec: 2, year: 0 }, zones: [1, 1, 2, 0], decSub: "including 1 once Meta Business Suite (Business Portfolio) is fixed",
-  board: { fix: 1, dec: 1, year: 0, ren: 0, also: 1, lines: ["3. What we need you to decide (2)\n", "- Instagram (professional account): It does not fit your values. Take it to your board. (", "- Meta Business Suite (Business Portfolio), after the fix above: A serious environmental concern. Your board decide whether to accept that. ("] },
+  board: { fix: 1, dec: 1, year: 0, ren: 0, also: 1, lines: ["3. What we need you to decide (2)\n", "- Instagram (professional account): It does not fit our values. Please decide whether we accept it. (", "- Meta Business Suite (Business Portfolio), after the fix above: A serious environmental concern. Please decide whether we accept that. ("] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 // The worked example: lights and actions from the parity table (register v2.1, rows 1 to 9).
@@ -850,7 +850,7 @@ S.example = {
   // 3.5: actions per kind, worked out by hand: the sign-in line (Dropbox, ChatGPT), Mailchimp, Dropbox, Windows 10, ChatGPT and Agree how we work; ChatGPT after the fix; Microsoft 365 and the costs card.
   plan: [6, 1, 2],
   tiles: { tools: 9, pers: 6, fix: 4, dec: 1, year: 1 }, zones: [3, 5, 0, 1], decSub: "including 1 once ChatGPT (staff personal accounts) is fixed",
-  board: { fix: 4, dec: 0, year: 1, ren: 0, also: 1, lines: ["- Mailchimp: Give a second person full access. (Comms lead)", "3. What we need you to decide (1)\n- ChatGPT (staff personal accounts), after the fix above: The supplier uses information about people that you keep in it to train its AI. Your trustees decide whether to accept that. (", "- Agree how we work. (", "Together they cost £2,106 a year."] },
+  board: { fix: 4, dec: 0, year: 1, ren: 0, also: 1, lines: ["- Mailchimp: Give a second person full access. (Comms lead)", "3. What we need you to decide (1)\n- ChatGPT (staff personal accounts), after the fix above: The supplier uses information about people that we keep in it to train its AI. Please decide whether we accept that. (", "- Agree how we work: write down who to call if an account is taken over. (", "Together they cost £2,106 a year."] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 for (const key of Object.keys(S)) {
@@ -893,7 +893,7 @@ test("Mission red on a Review-this-year tool also sends it to the trustees", asy
   const s3 = await readStep3(page);
   soft(s3.items.map((x) => x.when)).toEqual(["A decision for the trustees"]);
   soft(s3.reg[0].act).toBe("A decision for the trustees");
-  soft(s3.board).toContain("3. What we need you to decide (1)\n- Typeform: A serious human rights concern. Take it to your trustees. ("); // 3.5: the plan's line
+  soft(s3.board).toContain("3. What we need you to decide (1)\n- Typeform: A serious human rights concern. Please decide whether we accept it. ("); // 3.5: the plan's line // 3.5 r3: the summary's own words (F7, F18)
   // 3.5: a decision is not a decision waiting on a fix (was: no "Also to decide" heading).
   soft(s3.board).not.toContain(", after the fix above:");
 });
@@ -1006,8 +1006,9 @@ test("'It does not fit your values.' for a cultural organisation, 'mission' for 
   let s3 = await readStep3(page);
   const it = s3.items.find((x) => x.title === "Instagram (professional account)");
   soft(it && it.muted).toContain("It does not fit your values.");
-  soft(s3.board).toContain("- Instagram (professional account): It does not fit your values.");
+  // 3.5 r3 (F7): the summary is written to the board, in "our".
+  soft(s3.board).toContain("- Instagram (professional account): It does not fit our values.");
   await loadAt3(page, S.ukTrustee);
   s3 = await readStep3(page);
-  soft(s3.board).toContain("- Mailchimp: It does not fit your mission.");
+  soft(s3.board).toContain("- Mailchimp: It does not fit our mission.");
 });
