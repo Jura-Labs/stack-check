@@ -12,6 +12,25 @@ const ANALYTICS = "analytics.juralabs.org";
 const EVENTS = ["start-own", "register-download", "guide-visit"];
 const EVENT_DATA = { place: ["start", "start-new-list", "example-banner", "footer", "card"], format: ["xlsx", "ods"] };
 
+// 3.1: every option of "Who is this for?" and "Where are you based?", the EU country and the currency. Each
+// choice redraws the screen, so the inputs are found again after every click.
+async function walkOrg(page, where) {
+  await page.$$eval("#view details", (ds) => ds.forEach((d) => (d.open = true)));
+  for (const name of ["org", "loc"]) {
+    const n = await page.locator(`#view input[name="${name}"]`).count();
+    expect(n, `${where}: ${name} options`).toBeGreaterThan(1);
+    for (let k = 0; k < n; k++) await page.locator(`#view input[name="${name}"]`).nth(k).evaluate((e) => e.click());
+  }
+  // Europe, so the country is offered; then a country and a currency.
+  await page.locator('#view input[name="loc"][value="EU"]').evaluate((e) => e.click());
+  await page.$$eval("#view details", (ds) => ds.forEach((d) => (d.open = true)));
+  await page.selectOption("#home", { index: 1 });
+  await page.$$eval("#view details", (ds) => ds.forEach((d) => (d.open = true))); // the country redraws the screen
+  await page.selectOption("#ccy", "SEK");
+  // Back to a charity, so the rest of the walk asks the charity questions.
+  await page.locator('#view input[name="org"][value="nonprofit"]').evaluate((e) => e.click());
+}
+
 test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   const requests = [];
   page.on("request", (r) => requests.push({ url: r.url(), headers: JSON.stringify(r.headers()), body: r.postData() || "" }));
@@ -26,7 +45,12 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   });
   await fresh(page);
   await page.waitForFunction(() => !!window.umami);
+  // 3.1: who it is for is on the start screen: every organisation type and place, the country and the currency.
+  await walkOrg(page, "start");
   await page.click("#startNew");
+  // ...and folded at the top of the list of tools, where it is walked again on the person's own list.
+  await page.locator('details[data-fold1="org"] > summary').click();
+  await walkOrg(page, "list");
 
   // 3.0: What matters to us (step 1): a high priority, a lower one, one set back, an approach and every How we work answer.
   await matters(page);
@@ -120,6 +144,12 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   expect(plainStored, "pace").toMatch(/"pace":"[a-z]+"/);
   expect(plainStored, "how").toMatch(/"how":\{"[^}]+\}/);
   for (const f of ["access", "whyhave", "supc", "notice", "others"]) expect(plainStored, f).toMatch(new RegExp(`"${f}":"[^"]+"`));
+  // 3.1: the start screen and list choices (organisation, place, country, currency) and More about this tool are kept.
+  expect(plainStored, "org").toContain('"org":"nonprofit"');
+  expect(plainStored, "loc").toContain('"loc":"EU"');
+  expect(plainStored, "ccy").toContain('"ccy":"SEK"');
+  expect(plainStored, "ccyMine").toContain('"ccyMine":true');
+  for (const f of ["job", "users", "hours", "renewal"]) expect(plainStored, f).toMatch(new RegExp(`"${f}":"?(${MARKER}|7)`));
   // ...and never in the address bar, which analytics would record.
   expect(page.url()).not.toContain(MARKER);
 
@@ -148,9 +178,10 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   // Clicking "Start your own" was counted as a named event, and nothing else was.
   expect(page.analyticsSent.map((x) => JSON.parse(x.body).payload.name).filter(Boolean)).toContain("start-own");
   // Every element with an analytics event uses a known name and fixed values.
-  // 3.0: What matters to us and How this works too.
-  for (const s of ["matters", "how", 1, 2, 3, 4]) {
-    if (s === "matters") await matters(page);
+  // 3.0: What matters to us and How this works too. 3.1: and the start screen, with who it is for.
+  for (const s of ["start", "matters", "how", 1, 2, 3, 4]) {
+    if (s === "start") await page.evaluate(() => { HOWV = false; go(0); });
+    else if (s === "matters") await matters(page);
     else if (s === "how") { await page.click("#footHow"); await expect(page.locator("#hwH")).toBeVisible(); }
     else await step(page, s);
     const attrs = await page.locator("[data-umami-event]").evaluateAll((els) => els.map((e) => Object.fromEntries([...e.attributes].filter((a) => a.name.startsWith("data-umami-event")).map((a) => [a.name, a.value]))));

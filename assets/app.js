@@ -237,7 +237,7 @@ function ownSaved(){var s=load();return s&&s.mode!=="example"&&s.tools&&s.tools.
 function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(!s||!s.tools||(s.v!==5&&s.v!==6&&s.v!==7))return null;if(s.v===5){s.tools.forEach(function(t){if(t.where==="UK or EU")t.where=EU;});s.v=6;}if(s.v===6){s.step=V6STEP[s.step]||0;s.v=7;}var m=cleanMatters(s);s.prio=m.prio;s.how=m.how;s.pace=m.pace;cleanToolAnswers(s.tools);s.journeys=s.journeys||[];cleanKeys(s.tools,s.journeys);migrateDevices(s.tools);return s;}catch(e){return null;}}
 // Version 7 (3.0): step numbers moved up by one for "What matters to us"; old 3 and 4 are both step 4 now.
 var V6STEP={0:0,1:2,2:3,3:4,4:4};
-function blank(){return {v:7,prio:{},pace:"",how:{},showLaw:true,org:state?state.org:"nonprofit",loc:state?state.loc:"UK",home:state?state.home:"GB",ccy:state?state.ccy:"GBP",mode:"own",step:1,cur:0,jcur:0,tools:[],journeys:[]};}
+function blank(){return {v:7,prio:{},pace:"",how:{},showLaw:true,org:state?state.org:"nonprofit",loc:state?state.loc:"UK",home:state?state.home:"GB",ccy:state?state.ccy:"GBP",ccyMine:!!(state&&state.ccyMine),mode:"own",step:2,cur:0,jcur:0,tools:[],journeys:[]};}
 var state=null;state=load()||example();
 // Every visit starts on the start screen (step 0); Carry on returns to where they were.
 var RESUME=state.step>0?state.step:1;state.step=0;
@@ -417,6 +417,7 @@ function stepCounts(){var n=state.tools.length,a=state.tools.filter(essentialsDo
   if(s1)s1.textContent=n&&!start?"Tools: "+n+" chosen":"Tick what you use";
   if(s2)s2.textContent=n&&!start?a+" of "+n+" answered":"For each tool";}
 function renderStart(){
+  view.querySelectorAll("details[data-fold1]").forEach(function(d){FOLD1[d.dataset.fold1]=d.open;});
   var own=state.mode!=="example"&&state.tools.length?state:ownSaved(),n=own?own.tools.length:0,a=own?own.tools.filter(essentialsDone).length:0;
   var h='<section class="panel stack" aria-labelledby="startH"><h2 id="startH">'+(own?"Welcome back":"Start here")+'</h2>'+
     (own?'<p><b>'+a+' of '+n+' tool'+(n===1?"":"s")+' answered</b> in this browser.</p><div class="row"><button type="button" class="btn primary" id="carryOn">Carry on where you left off</button></div>':'')+
@@ -623,13 +624,13 @@ function renderAsk(){
     txt("hours",t,"Hours a month spent running it or working around it","","0","number")+
     txt("renewal",t,"Renewal or notice","A decision is cheapest just before renewal.","For example: Annual, April")+
     '<div class="field"><label for="renewalDate-'+esc(t.key)+'">Next renewal date</label><input type="date" id="renewalDate-'+esc(t.key)+'" value="'+esc(t.renewalDate)+'"><span class="small muted">Used for the "Coming up" list in the detail.</span></div></div>';
-  if(loc)h+='<div class="sect"><h3>Control</h3><div class="qgrid">'+q("open",t,"Open source?","It means another provider could run the same software for you.")+'</div></div>';
+  if(loc)h+='<div class="sect"><h3>Control</h3><div class="qgrid">'+q("open",t,"Open source?","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+'</div></div>';
   else if(!d){
     h+='<div class="sect"><h3>Where the data is'+(prefilledAny(t)?' <span class="s12 muted">(some answers filled in from the supplier\'s pages: check them)</span>':"")+'</h3>'+OUTSIDE_NOTE()+'<div class="qgrid">'+
       (custom?"":q("where",t,"Where is the data kept?",(plat?"Most platforms do not say. If you cannot find it, answer Not sure. ":"")+"The EEA is the EU plus Norway, Iceland and Liechtenstein. Switzerland counts as Elsewhere.",["UK, EU or EEA","Elsewhere","Not sure"]))+
       q("based",t,"Where is the supplier based?","",["UK or Europe","Elsewhere"])+
       q("terms",t,"Data protection terms in place?",plat?"Not needed for an account on a platform.":"A contract or data processing agreement that says what the supplier may do with your data.",["Yes","No","Not sure"])+
-      q("open",t,"Open source?","It means another provider could run the same software for you.")+
+      q("open",t,"Open source?","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+
       (custom?"":q("exp",t,"Can you get all your data out?","In a standard format, such as a spreadsheet (CSV) or calendar file.",["Yes","Some of it","No","Not sure"]))+
       placeSelect("loc",t,"Which country is the data in? (for the map)","Only used for the map.")+
       placeSelect("hq",t,"Supplier's home country (for the map)","")+
@@ -731,6 +732,7 @@ function renderResults(){
   if(sGrouped)addLine(0,["safe","people"],(signs.some(function(t){return t.signin===DK;})?"Check two-step sign-in (MFA) is on":"Switch on two-step sign-in (MFA)")+(SOLE()?"":" for everyone")+" in "+names(signs)+".",SOLE()?"":"Each tool's owner");
   if(grouped)addLine(SOLE()?2:0,["independence","safe"],SOLE()?"Write down the recovery codes for "+names(solo)+", and tell someone you trust where they are.":"Make sure a second person can manage "+names(solo)+".",SOLE()?"":"Each tool's owner");
   pri.forEach(function(p){var k=p.c==="now"?0:p.c==="dec"?1:2,txt=p.c==="dec"?[].concat(why(p.t).mission).join(" ")+" "+(SOLE()?"Decide whether you accept it.":"Take it to your "+TR()+"."):nextStep(p.t,grouped,sGrouped);
+    if(!txt&&p.t.next&&String(p.t.next).trim())txt=String(p.t.next).trim();
     if(!txt)return;addLine(k,toolThemes(p.t),p.t.name+": "+txt,p.c==="dec"?cardMeta("dec",p.t).who:own(p.t)?ownerName(p.t):(SOLE()?"":"Nobody yet: name an owner"));});
   fix.filter(pendingMission).forEach(function(t){addLine(1,["purpose","people"],t.name+", once it is fixed: "+[].concat(why(t).mission).join(" ")+" "+(SOLE()?"Decide whether you accept it.":"Take it to your "+TR()+"."),cardMeta("dec",t).who);});
   orgs.forEach(function(c){addLine(c.kind==="now"?0:2,c.themes,c.title+(c.list?": "+names(c.list):"")+".",c.meta.who);});
@@ -829,7 +831,7 @@ function renderResults(){
   h+='</section>';
   h+=whereSection();
   var needs=done.filter(function(t){return action(t)!=="Keep";}).length,fine0=done.filter(function(t){return action(t)==="Keep";});
-  var top='<section class="stack todo" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p class="lead">'+(!done.length?"Answer the questions for at least one tool to see what to do.":needs?needs+" of your "+done.length+" tool"+(done.length===1?"":"s")+" need"+(needs===1?"s":"")+" something doing.":"All "+done.length+" of your tools are working well. Look again in 12 months.")+'</p>'+
+  var top='<section class="stack todo" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p class="lead">'+(!done.length?"Answer the questions for at least one tool to see what to do.":needs?needs+" of your "+done.length+" tool"+(done.length===1?"":"s")+" need"+(needs===1?"s":"")+" something doing.":lines.length?"All "+done.length+" of your tools are working well. There is one thing to plan for.":"All "+done.length+" of your tools are working well. Look again in 12 months.")+'</p>'+
     [[0,ACT(FIX)],[1,ACT(DECIDE)],[2,YEAR]].map(function(g){var ls=lines.filter(function(l){return l.k===g[0];});if(!ls.length)return "";
       return '<div class="todogroup"><h3><span class="when '+["now","dec","year"][g[0]]+'">'+esc(g[1])+'</span></h3><ul>'+ls.map(function(l){return '<li>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</li>';}).join("")+'</ul></div>';}).join("")+
     (fine0.length&&needs?'<p class="small"><b>Working well:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
@@ -1040,11 +1042,14 @@ function stepRows(nav){nav.classList.remove("half","full");if(!matchMedia("(min-
 function padForSteps(){var nav=document.querySelector("nav.steps");if(!nav)return;stepRows(nav);var h=nav.offsetHeight;nav.classList.toggle("tall",h>innerHeight/5);
   document.documentElement.style.scrollPaddingTop=getComputedStyle(nav).position==="sticky"?(h+8)+"px":"";}
 window.addEventListener("resize",padForSteps);
+var PRINT_OPENED=null;
+window.addEventListener("beforeprint",function(){var d=document.querySelector("details.detail");if(d&&!d.open){d.open=true;PRINT_OPENED=d;}});
+window.addEventListener("afterprint",function(){if(PRINT_OPENED){PRINT_OPENED.open=false;PRINT_OPENED=null;}});
 // Text size can change without a resize, so the bar's own size is watched too.
 if(window.ResizeObserver&&document.querySelector("nav.steps"))new ResizeObserver(function(){padForSteps();}).observe(document.querySelector("nav.steps"));
 
 document.querySelectorAll("nav.steps [data-step]").forEach(function(b){b.addEventListener("click",function(){go(+b.dataset.step);});});
-document.getElementById("startOwn").addEventListener("click",function(){var own=ownSaved();if(own){state=own;go(own.step>0?own.step:1);}else{state=blank();state.mode="own";go(1);}});
+document.getElementById("startOwn").addEventListener("click",function(){var own=ownSaved();if(own){state=own;go(own.step>0?own.step:2);}else{state=blank();state.mode="own";go(2);}});
 document.getElementById("footHow").addEventListener("click",showHow);
 document.getElementById("exStart").addEventListener("click",function(){document.getElementById("exampleEdit").hidden=true;document.getElementById("startOwn").click();});
 document.getElementById("exKeep").addEventListener("click",function(){document.getElementById("exampleEdit").hidden=true;if(exReturn&&document.getElementById(exReturn))document.getElementById(exReturn).focus();});
@@ -1080,7 +1085,7 @@ function openClear(){if(replacePending)closeReplace();document.getElementById("c
 document.getElementById("replaceNo").addEventListener("click",closeReplace);
 document.getElementById("replaceYes").addEventListener("click",function(){var p=replacePending;replacePending=null;showReplace(false);if(p)p.apply();});
 document.getElementById("clearYes").addEventListener("click",function(){document.getElementById("confirmClear").hidden=true;// Clear everything means everything: the kind of organisation, place and currency go back to the defaults too.
-  state=null;try{localStorage.removeItem(KEY);}catch(e){}state=blank();go(1);});
+  state=null;try{localStorage.removeItem(KEY);}catch(e){}state=blank();go(0);});
 // Another tab cleared the saved list, or replaced it with a different one (#21). This tab drops its
 // own copy and shows the start screen with what is saved now, so it never writes an old list back
 // after Clear everything. An edit to the same list in another tab does not reset this one. It does

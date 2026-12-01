@@ -1,7 +1,13 @@
 // Fix round 1 for PR #25 (W44-15, 28 Oct 2026): findings from the a11y, claims-drift, audience and
 // privacy checks. Scoring is unchanged: these test words, layout and what is kept.
 const { test, expect } = require("@playwright/test");
-const { fresh, step, matters } = require("./helpers");
+const { fresh, step, matters, openDetail } = require("./helpers");
+
+// 3.1: organisation type, place and currency are folded at the top of the list of tools.
+async function openOrg(page) {
+  const f = page.locator('details[data-fold1="org"]');
+  if (!(await f.evaluate((d) => d.open))) await f.locator("> summary").click();
+}
 
 async function own(page, org, loc, tools) {
   await fresh(page);
@@ -48,14 +54,14 @@ test.describe("with a wide font", () => {
   });
 });
 
-// 3.0: the location and currency are on What matters to us (step 1); asking the team stays on the list of
-// tools, so its fold is checked to stay open after a trip to step 1 and a change of location.
+// 3.1: the location and currency are folded at the top of the list of tools, with asking the team, so all
+// three folds are checked to stay open after a change of location redraws the list.
 test("fix 2: changing the location keeps step 1's folds open, and a currency change is announced", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
   await step(page, 1);
   await page.locator("details.fold > summary", { hasText: "ask your team" }).click();
-  await matters(page);
+  await openOrg(page);
   await page.locator("#ccySum").click();
   await page.locator('label[for="loc-1"]').click();
   await expect.poll(() => page.evaluate(() => state.loc)).toBe("EU");
@@ -66,11 +72,15 @@ test("fix 2: changing the location keeps step 1's folds open, and a currency cha
   await expect(page.locator("#orgStatus")).toHaveText("Currency for costs: Swedish krona (SEK).");
   await step(page, 1);
   await expect(page.locator('details[data-fold1="ask"]')).toHaveAttribute("open", "");
+  await expect(page.locator('details[data-fold1="org"]')).toHaveAttribute("open", "");
+  // 3.1: the fold's summary names the place.
+  await expect(page.locator('details[data-fold1="org"] > summary')).toContainText("For: ");
 });
 
 test("fix 3: the country sets its own currency where it has one, unless the person chose one", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  await openOrg(page); // 3.1: folded at the top of the list of tools
   await page.locator('label[for="loc-1"]').click();
   for (const [c, ccy] of [["DK", "DKK"], ["SE", "SEK"], ["NO", "NOK"], ["CH", "CHF"], ["DE", "EUR"], ["DK", "DKK"]]) {
     await page.selectOption("#home", c);
@@ -98,16 +108,20 @@ test("B1 and the privacy check: a saved file keeps 'currency chosen by me', as a
   });
   expect(r).toEqual([true, false, false, false, false]);
   // Opened, then moved: the chosen currency stays.
-  await page.evaluate(() => { state = stateFromFile(JSON.stringify({ app: "stack-check", state: { v: 6, loc: "UK", ccy: "DKK", ccyMine: true, tools: [{ name: "Xero", data: "Internal" }] } })); state.step = 1; render(); });
+  await page.evaluate(() => { state = stateFromFile(JSON.stringify({ app: "stack-check", state: { v: 6, loc: "UK", ccy: "DKK", ccyMine: true, tools: [{ name: "Xero", data: "Internal" }] } })); state.step = 2; render(); });
+  await openOrg(page); // 3.1: the place is folded at the top of the list of tools
   await page.locator('label[for="loc-1"]').click();
   await expect.poll(() => page.evaluate(() => state.loc)).toBe("EU");
   expect(await page.evaluate(() => state.ccy)).toBe("DKK");
 });
 
 // 3.0: the list of tools is state.step 2; on What matters to us the link goes to the content.
+// 3.1: Start your own opens the list of tools, so its link goes past the folds to the list itself.
 test("fix 4: on step 1 the skip link goes to the list of tools", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  await expect(page.locator("a.skip")).toHaveAttribute("href", "#pickH");
+  await matters(page);
   await expect(page.locator("a.skip")).toHaveAttribute("href", "#view");
   await step(page, 1);
   await expect(page.locator("a.skip")).toHaveAttribute("href", "#pickH");
@@ -158,12 +172,14 @@ test("fix 9: the one-admin card uses device words for devices", async ({ page })
   await own(page, "nonprofit", "UK", [{ lib: "win11", a: dev }, { lib: "mac", a: dev }]);
   const names = await page.evaluate(() => state.tools.map((t) => t.name).join(", "));
   await step(page, 3);
+  await openDetail(page); // 3.1: the cards are inside the detail fold
   const card = page.locator("ol.prio > li").first();
   await expect(card.locator("p.small b")).toContainText("Make sure a second person can get into each of them if the user leaves.");
   await expect(card).not.toContainText("Add a second admin");
   expect(await page.evaluate(() => board())).toContain(`- Only one person can get into 2 tools: ${names}. Make sure a second person can get into each of them if the user leaves.`);
   await own(page, "nonprofit", "UK", [{ lib: "win11", a: dev }, { lib: "xero", a: Object.assign({}, ANSWERED, { admins: "One person" }) }]);
   await step(page, 3);
+  await openDetail(page);
   await expect(page.locator("ol.prio > li").first().locator("p.small b")).toContainText("Add a second admin to each tool, and make sure a second person can get into the devices if the user leaves.");
   // One device on its own.
   expect(await page.evaluate(() => nextStep(state.tools[0]))).toBe("Make sure a second person can get into them if the user leaves.");
@@ -172,7 +188,7 @@ test("fix 9: the one-admin card uses device words for devices", async ({ page })
 test("fix 10: Find a tool says how many it found", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
-  await step(page, 1); // 3.0: the list of tools follows What matters to us
+  await step(page, 1); // 3.1: Start your own already opens the list of tools
   await page.fill("#findTool", "zoom");
   const n = await page.locator("[data-lib]:visible").count();
   expect(n).toBeGreaterThan(0);

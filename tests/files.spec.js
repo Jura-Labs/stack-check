@@ -2,9 +2,10 @@
 // Nothing is uploaded: files are made and read in the browser.
 const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
-const { watchErrors, fresh, step } = require("./helpers");
+const { watchErrors, fresh, step, openDetail } = require("./helpers");
 
 async function download(page, selector) {
+  await openDetail(page); // 3.1: the downloads and Save as a file are inside the detail fold
   const [d] = await Promise.all([page.waitForEvent("download"), page.click(selector)]);
   return { name: d.suggestedFilename(), text: fs.readFileSync(await d.path(), "utf8") };
 }
@@ -59,6 +60,7 @@ test("Copy register for a spreadsheet: a tool name that looks like a formula can
     state.tools[0].name = '=HYPERLINK("http://example.invalid","x")'; state.tools[1].name = "+1"; state.tools[2].name = "@SUM(A1)"; state.tools[3].name = "-2"; render();
   });
   await step(page, 3);
+  await openDetail(page); // 3.1: inside the detail fold
   await page.click("#copyRows");
   await expect.poll(() => page.evaluate(() => window.__copied.length)).toBe(1);
   const lines = (await page.evaluate(() => window.__copied[0])).split("\n");
@@ -82,6 +84,7 @@ test("Copy register for a spreadsheet: spaces, tabs, quotes and the currency can
     state.ccy = "GBP)\t=1+1\t("; render();
   });
   await step(page, 3);
+  await openDetail(page); // 3.1: inside the detail fold
   await page.click("#copyRows");
   await expect.poll(() => page.evaluate(() => window.__copied.length)).toBe(1);
   const lines = (await page.evaluate(() => window.__copied[0])).split("\n");
@@ -124,7 +127,7 @@ test("Clear everything leaves nothing of the old answers in the browser, not eve
   expect(await page.evaluate(() => localStorage.getItem("stackcheck.v5"))).toContain("DKK");
   await page.click("#clearAll");
   await page.click("#clearYes");
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(1);
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(0); // 3.1: back to the start screen
   const saved = await page.evaluate(() => localStorage.getItem("stackcheck.v5") || "");
   for (const old of ['"cci"', '"DK"', "DKK", '"EU"', "Finance lead", "Microsoft"]) expect(saved).not.toContain(old);
   expect(await page.evaluate(() => [state.org, state.loc, state.home, state.ccy, state.tools.length])).toEqual(["nonprofit", "UK", "GB", "GBP", 0]);
@@ -139,6 +142,7 @@ test("Copy for owners: an owner's name that looks like a formula cannot start a 
     state.tools[3].name = "Payroll\n=HYPERLINK(1)"; state.tools[3].next = "Tidy up\n=1+1"; render();
   });
   await step(page, 3);
+  await openDetail(page); // 3.1: inside the detail fold
   await page.click("#copyOwners");
   await expect.poll(() => page.evaluate(() => window.__copied.length)).toBe(1);
   const lines = (await page.evaluate(() => window.__copied[0])).split("\n");
@@ -202,6 +206,7 @@ test("an opened file cannot inject markup or odd values", async ({ page }) => {
 test("print: the button opens the print dialog, and the print layout hides the controls", async ({ page }) => {
   await fresh(page);
   await step(page, 3);
+  await openDetail(page); // 3.1: the print button and the register are inside the detail fold
   await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
   await page.click("#printIt");
   expect(await page.evaluate(() => window.__printed)).toBe(1);
@@ -258,10 +263,12 @@ test("a saved file with a merged library id opens as the merged entry", async ({
   for (const id of ["microsoft-365", "whatsapp", "facebook-page"]) await expect(page.locator(`button.chip[data-lib="${id}"]`)).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('button.chip[data-lib="microsoft-teams"]')).toHaveCount(0);
   await step(page, 2);
-  await expect(page.locator("details.facts summary").first()).toContainText("What we found about Microsoft 365");
+  // 3.1: the facts panel is inside More about this tool (details.moredetail).
+  await expect(page.locator("details.moredetail details.facts > summary").first()).toContainText("What we found about Microsoft 365");
   // The merged entry's longer detail sits in the facts panel, not in the note above the questions.
-  await page.locator("details.facts summary").first().click();
-  await expect(page.locator("details.facts").first().locator("div", { has: page.locator("dt", { hasText: "More about it" }) })).toContainText("flex routing");
+  await page.locator("details.moredetail > summary").click(); // 3.1: the facts panel is inside More about this tool
+  await page.locator("details.moredetail details.facts > summary").first().click();
+  await expect(page.locator("details.moredetail details.facts").first().locator("div", { has: page.locator("dt", { hasText: "More about it" }) })).toContainText("flex routing");
   await expect(page.locator("p.note").first()).not.toContainText("flex routing");
   // The same ids kept in this browser's storage are rewritten too, and an old id still finds the merged facts.
   await page.evaluate(() => {

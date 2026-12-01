@@ -20,9 +20,12 @@ const lights = (page) => page.evaluate(() => state.tools.map((t) => [action(t), 
 test("item 2: the AI questions appear for an AI tool only", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "chatgpt", a: BASE }, { lib: "xero", a: BASE }]);
   await step(page, 2);
+  // 3.1: the AI questions are inside More about this tool, and the copy question's examples moved into its hint.
+  await expect(page.getByRole("group", { name: "Can it send, change or delete things without a person approving?" })).toBeHidden();
+  await page.locator("details.moredetail > summary").click();
   await expect(page.getByRole("group", { name: "Can it send, change or delete things without a person approving?" })).toBeVisible();
   await expect(page.getByRole("group", { name: /read content from outside/ })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Do you keep your own copy of what you have put into it (instructions, documents, saved prompts, memory, transcripts)?" })).toBeVisible();
+  await expect(page.getByRole("group", { name: /^Do you keep your own copy of what you have put into it\?/ })).toBeVisible();
   await page.evaluate(() => { state.cur = 1; render(); });
   await expect(page.getByRole("group", { name: /without a person approving/ })).toHaveCount(0);
 });
@@ -31,6 +34,7 @@ test("item 2: the flag shows only for personal data, outside content and acting,
   await own(page, "nonprofit", [{ lib: "chatgpt", a: BASE }]);
   const before = await lights(page);
   await step(page, 2);
+  await page.locator("details.moredetail > summary").click(); // 3.1: the AI questions are in More about this tool
   const flag = page.locator("#aiFlag");
   await expect(flag).toBeEmpty();
   await page.getByRole("group", { name: /read content from outside/ }).getByLabel("Yes").check();

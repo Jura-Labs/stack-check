@@ -2,7 +2,7 @@
 // (Paul, 30 Oct 2026, option 1). With no list of your own, the file opens straight away.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { watchErrors, fresh, step } = require("./helpers");
+const { watchErrors, fresh, step, openDetail } = require("./helpers");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -18,8 +18,8 @@ async function savedFile(page) {
 // Own work in progress: one tool ticked on step 1.
 async function withWork(page) {
   await page.reload();
-  await page.click("#startNew");
-  await step(page, 1); // 3.0: the list of tools follows What matters to us
+  await page.click("#startNew"); // 3.1: Start your own opens the list of tools
+  await step(page, 1);
   await page.click('[data-lib="xero"]');
   await expect.poll(() => page.evaluate(() => state.tools.length)).toBe(1);
 }
@@ -27,7 +27,7 @@ async function withWork(page) {
 // The three places "Open a saved file" appears, each reached with work in progress.
 const ENTRY = {
   "#openFile0": { status: "#fileStatus", reach: async (page) => { await page.reload(); await expect(page.locator("#startH")).toHaveText("Welcome back"); } },
-  "#openFile": { status: "#fileStatus", reach: async (page) => { await step(page, 3); } },
+  "#openFile": { status: "#fileStatus", reach: async (page) => { await step(page, 3); await openDetail(page); } }, // 3.1: in the detail fold
   "#openAny": { status: "#saveAnyStatus", reach: async () => {} },
 };
 

@@ -2,7 +2,7 @@
 // How we work, the new per-tool questions, organisation cards, How this works, and the rule that priorities
 // never change a light, a suggested action, a count, or what is shown.
 const { test, expect } = require("@playwright/test");
-const { fresh } = require("./helpers");
+const { fresh, openDetail } = require("./helpers");
 
 async function own(page, org, tools, extra) {
   await fresh(page);
@@ -26,7 +26,10 @@ test("priorities never change a light, an action, a tile, or which cards show (e
       const tiles = [...document.querySelectorAll(".tile .num")].map((n) => n.textContent).join(",");
       const cards = [...document.querySelectorAll("ol.prio > li")].map((l) => l.querySelector("h3").textContent).sort().join(";");
       const kinds = [...document.querySelectorAll("ol.prio > li .when")].map((w) => w.textContent);
-      return { lights, tiles, cards, kinds };
+      // 3.1: the one-screen list: the lead, and each kind's lines (as a set: priorities may reorder them).
+      const lead = document.querySelector("section.todo p.lead").textContent;
+      const groups = [...document.querySelectorAll("section.todo .todogroup")].map((g) => g.querySelector("h3").textContent + ": " + [...g.querySelectorAll("li")].map((l) => l.textContent).sort().join(" | ")).join(" || ");
+      return { lights, tiles, cards, kinds, lead, groups };
     }
     state.prio = {}; state.pace = "";
     const base = snap(), bad = [];
@@ -37,15 +40,16 @@ test("priorities never change a light, an action, a tile, or which cards show (e
       ids.forEach((id) => { const v = levels[k % 3]; k = Math.floor(k / 3); if (v !== "Important") state.prio[id] = v; });
       state.pace = ["", "wait", "careful", "quick"][n % 4];
       const s = snap();
-      if (s.lights !== base.lights || s.tiles !== base.tiles || s.cards !== base.cards) bad.push(n);
+      if (s.lights !== base.lights || s.tiles !== base.tiles || s.cards !== base.cards || s.lead !== base.lead || s.groups !== base.groups) bad.push(n);
       // Kinds stay in order: every Fix before every decision before every This year.
       const order = s.kinds.map((w) => /now/i.test(w) ? 0 : /decision/i.test(w) ? 1 : 2);
       if (order.some((v, i) => i && v < order[i - 1])) bad.push("order " + n);
     }
-    return { bad, cards: base.cards.split(";").length };
+    return { bad, cards: base.cards.split(";").length, groups: base.groups };
   });
   expect(r.bad).toEqual([]);
   expect(r.cards).toBeGreaterThan(3);
+  expect(r.groups.split(" || ").length).toBe(3); // 3.1: the example has fixes, a decision and something for this year
 });
 
 test("a High priority moves its cards up within the same kind, and says so", async ({ page }) => {
@@ -63,10 +67,17 @@ test("a High priority moves its cards up within the same kind, and says so", asy
 });
 
 test("What matters to us: up to three high priorities and one lower, safety fixed, said aloud", async ({ page }) => {
-  await fresh(page);
-  await page.click("#startNew");
+  // 3.1: What matters to us is reached from the results ("Put these in order"), and goes back to them.
+  await own(page, "nonprofit", [{ lib: "mailchimp", a: OK }]);
+  await page.evaluate(() => go(4));
+  await expect(page.locator("#toMatters")).toHaveText("Put these in order: what matters to us");
+  await page.click("#toMatters");
   await page.waitForFunction(() => state.step === 1);
   await expect(page.getByRole("heading", { name: "What matters to us?" })).toBeVisible();
+  await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "step");
+  // 3.1: only the priorities, the approach and How we work: who it is for is no longer here.
+  await expect(page.locator('#view input[name="org"]')).toHaveCount(0);
+  await expect(page.locator("#ccy")).toHaveCount(0);
   await expect(page.locator(".psafe")).toContainText("It cannot be set to a lower priority.");
   for (const n of ["Keeping costs manageable", "Exploring new technology", "Supporting our purpose and values"]) await page.getByRole("button", { name: `High priority: ${n}` }).click();
   await expect(page.getByRole("button", { name: "High priority: Our team's skills and confidence" })).toBeDisabled();
@@ -80,9 +91,11 @@ test("What matters to us: up to three high priorities and one lower, safety fixe
   await page.getByLabel("We test new tools carefully before bringing them in").check();
   await page.getByRole("group", { name: "Have you agreed rules for accounts, AI and new tools?" }).getByLabel("No").check();
   expect(await page.evaluate(() => [state.pace, state.how.rule])).toEqual(["careful", "No"]);
-  await page.click("#toPick");
-  await page.waitForFunction(() => state.step === 2);
-  await expect(page.locator("#nav2")).toHaveAttribute("aria-current", "step");
+  await expect(page.locator("#toResultsM")).toHaveText("See the actions in this order");
+  await page.click("#toResultsM");
+  await page.waitForFunction(() => state.step === 4);
+  await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "step");
+  await expect(page.locator("#todoH")).toBeFocused();
 });
 
 test("How we work answers add one organisation card and summary lines, and no tool's action", async ({ page }) => {
@@ -105,16 +118,20 @@ test("How we work answers add one organisation card and summary lines, and no to
 test("the new per-tool questions: access and why for every tool, the supplier three only for critical tools", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "mailchimp", a: OK }, { lib: "xero", a: Object.assign({}, OK, { depend: "Critical" }) }, { lib: "win11", a: OK }]);
   await page.evaluate(() => go(3));
-  await page.locator("#peopleFold > summary").click();
+  // 3.1: the people and supplier questions are inside More about this tool.
+  await expect(page.getByRole("group", { name: "Can everyone who needs it use it?" })).toBeHidden();
+  await page.locator("details.moredetail > summary").click();
   await expect(page.getByRole("group", { name: "Can everyone who needs it use it?" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Why do we have it?" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Do you know who to contact at the supplier?" })).toHaveCount(0);
   await page.getByRole("group", { name: "Can everyone who needs it use it?" }).getByLabel("Some people cannot").check();
   await page.evaluate(() => { state.cur = 1; render(); });
-  await page.locator("#peopleFold > summary").click();
+  await page.locator("details.moredetail > summary").click();
   await expect(page.getByRole("group", { name: "Do you know who to contact at the supplier?" })).toBeVisible();
   await page.getByRole("group", { name: "Do you know who else handles your information for them?" }).getByLabel("Not sure").check();
   await page.evaluate(() => { state.cur = 2; render(); });
+  await page.locator("details.moredetail > summary").click();
+  await expect(page.getByRole("group", { name: "Why do we have it?" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Can everyone who needs it use it?" })).toHaveCount(0);
   await page.evaluate(() => go(4));
   await expect(page.locator('li[data-card="access"]')).toContainText("Mailchimp.");
@@ -157,6 +174,7 @@ test("a sole trader's step 1, cards and summary are in their own words", async (
 test("the trustees' box: the decisions, why we have our tools, and the next check", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "chatgpt", a: Object.assign({}, OK, { ai: "Yes", whyhave: "We chose it" }) }, { lib: "canva", a: Object.assign({}, OK, { whyhave: "It came free or discounted" }) }], { how: { rule: "No" } });
   await page.evaluate(() => go(4));
+  await openDetail(page); // 3.1: For the trustees is inside the detail fold
   const box = page.locator(".forboard");
   await expect(box.getByRole("heading", { name: "For the trustees" })).toBeVisible();
   await expect(box).toContainText("1 decision: ChatGPT (the options for AI are on its card).");
@@ -213,6 +231,7 @@ test("the map is at the end of What to do next, and See it on the map goes there
   await page.click("#seeExample");
   await page.waitForFunction(() => state.step === 4);
   await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "step");
+  await openDetail(page); // 3.1: the map and "See it on the map" are inside the detail fold
   await page.click("#toData");
   await expect(page.locator("#whereH")).toBeFocused();
   await expect(page.locator("svg.map")).toBeVisible();
@@ -228,7 +247,11 @@ for (const theme of ["light", "dark"]) {
       await page.setViewportSize({ width, height: 900 });
       await page.addInitScript((t) => { try { localStorage.setItem("stackcheck.theme", t); } catch (e) {} }, theme);
       await own(page, "nonprofit", [{ lib: "xero", a: Object.assign({}, OK, { depend: "Critical", access: "Not sure" }) }], { prio: { money: "High", skills: "High", people: "High", purpose: "Lower" }, pace: "careful", how: { call: "Not sure" } });
-      const screens = [() => go(1), () => { go(3); document.querySelector("#peopleFold").open = true; }, () => go(4), () => showHow()];
+      // 3.1: More about this tool open on a critical tool (people and supplier questions), the results with the
+      // detail folded and open, and the start screen (Welcome back here; the new-visitor start screen with who it
+      // is for is checked in start.spec.js and simplify.spec.js).
+      const screens = [() => go(1), () => { go(3); document.querySelector("details.moredetail").open = true; }, () => go(4),
+        () => { go(4); document.querySelector("details.detail").open = true; }, () => showHow(), () => { state.step = 0; HOWV = false; render(); }];
       for (const s of screens) {
         await page.evaluate(s);
         const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();

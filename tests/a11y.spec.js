@@ -4,7 +4,7 @@
 // skills/stack-check-a11y is still owed before any accessibility claim.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { fresh, step, matters } = require("./helpers");
+const { fresh, step, matters, openDetail } = require("./helpers");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const summary = (v) => v.map((x) => `${x.impact} ${x.id}: ${x.help} (${x.nodes.length}) e.g. ${x.nodes[0].target.join(" ")}`);
@@ -43,8 +43,9 @@ test("keyboard: the step buttons are reachable and focus is visible", async ({ p
 
 test("step change: focus moves to the new step's heading, and the page title names the step", async ({ page }) => {
   await fresh(page);
-  // 3.0: three steps; the list and the questions are both step 2, and the map is part of step 3 (no step change).
-  for (const [n, bar, name] of [["matters", 1, "What matters to us"], [1, 2, "Look at our technology"], [2, 2, "Look at our technology"], [3, 3, "What to do next"]]) {
+  // 3.1: three steps: Your tools, The questions, What to do. What matters to us is reached from the results and
+  // belongs to step 3; the map is part of step 3 (no step change).
+  for (const [n, bar, name] of [[1, 1, "Your tools"], [2, 2, "The questions"], [3, 3, "What to do"], ["matters", 3, "What to do"]]) {
     if (n === "matters") await matters(page); else await step(page, n);
     expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
     await expect(page).toHaveTitle(`Step ${bar} of 3, ${name}: Technology Check`);
@@ -57,6 +58,7 @@ for (const width of [360, 960]) {
     await page.setViewportSize({ width, height: 900 });
     await fresh(page);
     await step(page, 3);
+    await openDetail(page); // 3.1: the register table is inside the detail fold
     const wrap = page.locator('.tablewrap[role="region"][aria-label="Register table"]');
     await expect(wrap).toBeVisible();
     const over = await wrap.evaluate((e) => e.scrollWidth - e.clientWidth);
@@ -100,6 +102,8 @@ test("changing the kind says that the questions changed", async ({ page }) => {
   await step(page, 2);
   const k = await page.evaluate(() => state.tools[0].key);
   // A tool from the list has its kind folded behind "(change)" (28 Oct 2026).
+  // 3.1: for a library tool the kind is inside More about this tool.
+  await page.locator("details.moredetail > summary").click();
   await page.locator(`#kindFold-${k} > summary`).click();
   await page.locator(`input[name="kind-${k}"][value="Devices"]`).check({ force: true });
   // The fold stays open after the questions are redrawn, and focus stays on the answer.

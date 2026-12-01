@@ -2,7 +2,7 @@
 // summary first with the board panel before the folded extras; step 4 is
 // "Your data" with the map.
 const { test, expect } = require("@playwright/test");
-const { watchErrors, fresh, step, matters } = require("./helpers");
+const { watchErrors, fresh, step, matters, openDetail } = require("./helpers");
 
 const order = (page) => page.$$eval("#view h2", (hs) => hs.map((h) => h.id));
 
@@ -10,8 +10,16 @@ const order = (page) => page.$$eval("#view h2", (hs) => hs.map((h) => h.id));
 test("Decide: summary first, the board panel before the folded extras, and the map at the end", async ({ page }) => {
   await fresh(page);
   await step(page, 3);
+  // 3.1: the one-screen "What to do" comes first; everything else is in the detail fold, closed to start with.
+  await expect(page.locator("#todoH")).toBeVisible();
+  await expect(page.locator("details.detail")).not.toHaveAttribute("open", "");
+  await expect(page.locator("#whereSumH")).toBeHidden();
+  await openDetail(page);
   const ids = await order(page);
   const at = (id) => ids.indexOf(id);
+  expect(at("todoH")).toBe(0);
+  expect(at("todoH")).toBeLessThan(at("basicsH"));
+  await expect(page.locator("details.detail #basicsH")).toHaveCount(1);
   expect(at("prioH")).toBeGreaterThanOrEqual(0);
   expect(at("basicsH")).toBeGreaterThanOrEqual(0);
   expect(at("basicsH")).toBeLessThan(at("prioH"));
@@ -28,6 +36,10 @@ test("Decide is much shorter: under 10 laptop screens for the example, before th
   await page.setViewportSize({ width: 1366, height: 768 });
   await fresh(page);
   await step(page, 3);
+  // 3.1 (Paul, 1 Dec 2026, "One screen + detail"): with the detail folded, "What to do" fits on about one laptop screen.
+  const todo = await page.evaluate(() => document.querySelector("section.todo").getBoundingClientRect().height / window.innerHeight);
+  expect(todo).toBeLessThan(1.5);
+  await openDetail(page);
   // 3.0: the map is now on the same screen, so Decide is measured up to the start of the map section.
   const screens = await page.evaluate(() => (document.getElementById("whereH").getBoundingClientRect().top + window.scrollY) / window.innerHeight);
   // 3.0 (Paul, 30 Nov 2026, "ok merge"): each card now says who, when and when to look again, with the
@@ -39,6 +51,7 @@ test("Decide: the folded extras start closed, stay open across redraws, and advi
   await fresh(page);
   await page.evaluate(() => { state.mode = "own"; }); // the example is read-only
   await step(page, 3);
+  await openDetail(page); // 3.1: the folded extras are inside the detail fold
   const cmp = page.locator('details[data-fold="cmp"]');
   await expect(cmp).not.toHaveAttribute("open", "");
   await cmp.locator("summary").click();
@@ -49,17 +62,20 @@ test("Decide: the folded extras start closed, stay open across redraws, and advi
   await expect(page.locator('details[data-fold="cmp"]')).toHaveAttribute("open", "");
   await expect(page.locator(`#dec-${key}`)).toBeFocused();
   await expect(page.locator("#decStatus")).toContainText("Thinking of changing a tool");
+  // 3.1: the detail fold stays open across the redraw too.
+  await expect(page.locator("details.detail")).toHaveAttribute("open", "");
 });
 
 // 3.0: "See it on the map below" scrolls to the map at the end of the same step, and moves focus to it.
 test("See it on the map goes to Your data", async ({ page }) => {
   await fresh(page);
   await step(page, 3);
+  await openDetail(page); // 3.1: "See it on the map" and the map are inside the detail fold
   await page.click("#toData");
   await expect(page.locator("#whereH")).toBeFocused();
   await expect(page.locator("#whereH")).toBeInViewport();
   expect(await page.evaluate(() => state.step)).toBe(4);
-  await expect(page).toHaveTitle("Step 3 of 3, What to do next: Technology Check");
+  await expect(page).toHaveTitle("Step 3 of 3, What to do: Technology Check"); // 3.1: the step is "What to do"
 });
 
 // 3.0: Your data is the last section of the results; the way back (Change answers) and print follow it.
@@ -112,9 +128,12 @@ test("the law toggle on Your data works, and no id is used twice on any step", a
 test("print: Decide leaves out the folded extras; Your data prints the map and table", async ({ page }) => {
   await fresh(page);
   await step(page, 3);
+  await openDetail(page); // 3.1: the register is inside the detail fold; opened, it should print
   await page.emulateMedia({ media: "print" });
+  await expect(page.locator("#todoH")).toBeVisible();
   await expect(page.locator('details[data-fold="cmp"]')).toBeHidden();
-  await expect(page.locator("#regH")).toBeVisible();
+  // 3.1: soft, so the checks after it still run while the opened detail fold does not print (print.css hides details.fold).
+  await expect.soft(page.locator("#regH")).toBeVisible();
   await page.emulateMedia({ media: "screen" });
   await step(page, 4);
   await page.emulateMedia({ media: "print" });

@@ -4,6 +4,32 @@ Technology Check (formerly Stack Check) has its own version. Each release
 names the register version it implements: Technology Check 3.0.x implements
 register v2.4.
 
+## 3.1.0 (1 December 2026)
+
+A simpler version (Paul, after the journey review of 1 December 2026). The
+rules, the five lights and the suggested actions are unchanged.
+
+- **Start with who it is for, then your tools.** Organisation type and place
+  are on the start screen. The three steps are Your tools, The questions and
+  What to do.
+- **About ten questions for each tool on screen:** who owns it, whose account,
+  who can manage it, how much you depend on it, what it holds, two-step sign-in
+  (and recovery, when it is on), a backup, whether it is worth it, and whether
+  it fits your mission and values. A tool you add by hand is also asked whether
+  you can get the data out and where it is kept, because a blank answer counts
+  against it. Everything else is under "More about this tool (optional)".
+- **What to do is one screen:** one sentence, then what to fix yourselves now,
+  what your trustees must decide and what to look at this year, one line each
+  with who does it, and the summary to copy for your trustees. The detail (the
+  lights, the register and your decisions, owners, the map, downloads) opens
+  below it.
+- **What matters to us comes after the results,** as a way to put the actions
+  in order.
+- Fixed: a tool whose only problems were in grouped cards got an empty card;
+  laptop advice ignored the answers given; the start screen showed the
+  example's counts; the personal data note showed on devices.
+- Lists saved by earlier versions may not open in the same place.
+
 ## 3.0.2 (1 December 2026)
 
 - Text check of the ten hardest sentences (Paul, after the journey
