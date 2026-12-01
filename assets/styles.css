@@ -505,3 +505,14 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
   .tabs3 [role=tab][aria-selected=true]{border:3px solid Highlight}
   .tabs3 [role=tab][aria-selected=true]::before{content:"✓ " / ""}
 }
+/* 3.5 (persona walk): on a phone the health table is one card per tool, each check named. */
+@media (max-width:640px){
+  table.health{min-width:0}
+  table.health thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  table.health,table.health tbody,table.health tr,table.health th,table.health td{display:block;width:100%}
+  table.health tr[data-hrow]{border:1px solid var(--line);border-radius:10px;padding:.4rem .6rem;margin-bottom:.5rem;background:var(--surface)}
+  table.health td,table.health th{border:0;padding:.2rem 0}
+  table.health td[data-label]{display:flex;justify-content:space-between;gap:.6rem;align-items:center}
+  table.health td[data-label]::before{content:attr(data-label);font-size:.82rem;color:var(--muted)}
+  table.health tr.hwhy td{border-radius:8px;padding:.5rem}
+}

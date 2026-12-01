@@ -193,7 +193,8 @@ function bindOpenFile(input, status) {
         state = s;
         render();
         var h = document.querySelector("#view h2");
-        var msg = document.getElementById("fileStatus");
+        // 3.5: say it where it can be seen (the report's own status line is inside the folded detail).
+        var msg = document.getElementById("copiedTop") || document.getElementById("fileStatus");
         if (msg) msg.textContent = "Opened " + f.name + ": " + state.tools.length + " tools.";
         if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
       });

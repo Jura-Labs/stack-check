@@ -530,3 +530,19 @@ test("a crafted depend value is cleared, and ticks for actions no longer on the 
   });
   expect(r).toEqual([["", ""], 0, []]);
 });
+
+// Flow review, 1 Dec 2026: on a first visit, the step bar starts the person's own list rather than the read-only
+// example; and choices made on the start screen survive a look at the example.
+test("first visit: the step bar starts your own list, and start-screen choices survive the example", async ({ page }) => {
+  await fresh(page);
+  await page.click("#nav1");
+  await page.waitForFunction(() => state.step === 2);
+  expect(await page.evaluate(() => [state.mode, state.tools.length])).toEqual(["own", 0]);
+  await fresh(page);
+  await page.getByLabel("A sole trader or freelancer").check();
+  await page.click("#seeExample");
+  await page.waitForFunction(() => state.step === 4);
+  await page.evaluate(() => document.getElementById("startOwn").click());
+  await page.waitForFunction(() => state.step === 2);
+  expect(await page.evaluate(() => [state.mode, state.org])).toEqual(["own", "sole"]);
+});

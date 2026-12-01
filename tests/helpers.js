@@ -48,7 +48,10 @@ const SCREEN = { 1: 2, 2: 3, 3: 4, 4: 4 };
 const NAV = { 2: "#nav1", 3: "#nav2", 4: "#nav3" };
 async function step(page, n) {
   const m = SCREEN[n];
-  await page.click(NAV[m]);
+  // 3.5: on a first visit the step bar starts the person's own list (flow review). Tests that walk the example from
+  // the start screen go to the screen directly, so they keep the example.
+  if (await page.evaluate(() => state.step === 0 && state.mode === "example")) await page.evaluate((m) => go(m), m);
+  else await page.click(NAV[m]);
   await page.waitForFunction((m) => state.step === m, m);
   if (n === 4) await openDetail(page);
   if (n === 4) await page.evaluate(() => document.getElementById("whereH").scrollIntoView());
