@@ -4,6 +4,17 @@ Technology Check (formerly Stack Check) has its own version. Each release
 names the register version it implements: Technology Check 3.0.x implements
 register v2.4.
 
+## 3.0.2 (1 December 2026)
+
+- Text check of the ten hardest sentences (Paul, after the journey
+  review): a plainer tagline; the start screen says what you get (what
+  to fix, what your trustees must decide, what to look at this year);
+  "can only be managed by one person"; "You have no backup you have
+  tested"; information kept outside the UK, EU or EEA says to write down
+  where and who agreed; the decision tile counts decisions waiting on a
+  fix and names the tool; "Your priorities set the order. Serious
+  problems always show." No light or action changes.
+
 ## 3.0.1 (1 December 2026)
 
 - Text only, after the claims check of 3.0.0: the start screen no longer
