@@ -766,7 +766,7 @@ S.payments = {
 };
 
 S.unanswered = {
-  title: "Unanswered tools: counted in Tools and the zones, not scored, not on the map",
+  title: "Unanswered tools: named once, not counted in Tools or the zones, not scored, not on the map", // 3.5 r3 (F2): was "counted in Tools and the zones"
   org: "nonprofit", loc: "UK", home: "GB", ccy: "GBP", ml: "Mission", decLabel: "A decision for the trustees", tr: "trustees",
   tools: [
     { lib: "asana", name: "Asana", a: {}, L: "-----", act: "", zone: "out", map: null, owner: null },

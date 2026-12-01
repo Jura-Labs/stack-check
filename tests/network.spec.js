@@ -159,6 +159,8 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   for (let k = 0; k < segs; k++) await page.locator("#view .seg").nth(k).locator('input[type="radio"]').nth(1).evaluate((e) => e.click());
   expect(await page.evaluate(() => JSON.stringify(localStorage)), "the grid's answers are kept").toContain(MARKER + " grid");
   await page.click("#gridDone");
+  // 3.5 r3 (decision 2): How we work is offered until it is answered or skipped; here it is left with See what to do.
+  await page.click("#howNext");
   await page.waitForFunction(() => state.step === 4);
   // 3.5: every tool is fully answered by now, so the marker tool is checked and reaches the plan, the health table,
   // the glance and the summary, and its words are walked there too.

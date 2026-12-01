@@ -158,6 +158,8 @@ async function kindsAgree(page, msg) {
     // "(Nobody yet)", so its lines are compared with the app's one summary-line function (sumLine), in the plan's order,
     // and each must still start with the plan line's tool or action.
     if (!sole) expect(sec.items, m(`summary section ${k + 2} lines are the plan's`)).toEqual(sums[k].map((x) => "- " + x));
+    // For fixes and this year the summary's words are the plan's words, so they are compared with the plan itself too.
+    if (!sole && k !== 1) expect(sec.items, m(`summary section ${k + 2} lines are the plan's own words`)).toEqual(col.lines.map((l) => "- " + l.text + (l.who && l.who !== "Nobody yet" ? " (" + l.who + ")" : "") + (l.checked ? " Done." : "")));
     sec.items.forEach((it, i) => expect(it.startsWith("- " + col.lines[i].text.split(/[:,]/)[0]), m(`summary line ${i} of section ${k + 2} is the plan's line`)).toBe(true));
     expect(sec.done, m(`summary section ${k + 2} done`)).toBe(col.lines.filter((l) => l.checked).length);
     total += col.lines.length; done += col.lines.filter((l) => l.checked).length;

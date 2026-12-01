@@ -606,7 +606,7 @@ var ASK="Quick question for everyone: what tools are you using for work?\n\nIncl
 var FOLD1={};
 // The tool last removed on step 1, and where it was, so it can be put back (3.5 r3, F5).
 var UNDO=null;
-function undoHtml(){if(!UNDO)return "";var had=FIELDS.some(function(f){return ["name","job","kind","key","lib","note","where","based","open","exp","loc","hq"].indexOf(f)<0&&UNDO.t[f]!==""&&UNDO.t[f]!=null;});
+function undoHtml(){if(!UNDO||UNDO.s!==state){UNDO=null;return "";}var had=FIELDS.some(function(f){return ["name","job","kind","key","lib","note","where","based","open","exp","loc","hq"].indexOf(f)<0&&UNDO.t[f]!==""&&UNDO.t[f]!=null;});
   return '<p class="small undo">Removed '+esc(UNDO.t.name)+(had?" and its answers":"")+'. <button type="button" class="btn small" id="undoRemove">Undo<span class="vh">: put back '+esc(UNDO.t.name)+'</span></button></p>';}
 // The last "found" message in Find a tool, and the timer that writes it.
 var FIND_MSG="",FIND_TIMER=null;
@@ -733,8 +733,8 @@ function bindPick(){
   view.querySelectorAll("[data-lib]").forEach(function(b){b.addEventListener("click",function(){
     var id=b.dataset.lib,idx=state.tools.findIndex(function(t){return t.lib===id;});
     // 3.5 r3 (F5): a removed tool can be put back with its answers, until the next step; ticking it again does the same.
-    if(idx>=0){UNDO={t:state.tools.splice(idx,1)[0],i:idx};}
-    else if(UNDO&&UNDO.t.lib===id){state.tools.splice(Math.min(UNDO.i,state.tools.length),0,UNDO.t);UNDO=null;}
+    if(idx>=0){UNDO={t:state.tools.splice(idx,1)[0],i:idx,s:state};}
+    else if(UNDO&&UNDO.s===state&&UNDO.t.lib===id){state.tools.splice(Math.min(UNDO.i,state.tools.length),0,UNDO.t);UNDO=null;}
     else state.tools.push(fromLib(BYID[id]));
     leaveExample();state.cur=0;render();
     var again=view.querySelector('[data-lib="'+id+'"]');if(again)again.focus();
@@ -742,8 +742,8 @@ function bindPick(){
     announceCount(idx>=0?"Removed":"Added",BYID[id].name);
   });});
   view.querySelectorAll("[data-remove]").forEach(function(b){b.addEventListener("click",function(){
-    var idx=state.tools.findIndex(function(t){return t.key===b.dataset.remove;});if(idx<0)return;UNDO={t:state.tools.splice(idx,1)[0],i:idx};render();document.getElementById("newName").focus();announceCount("Removed",UNDO.t.name);});});
-  var un=document.getElementById("undoRemove");if(un)un.addEventListener("click",function(){if(!UNDO)return;var u=UNDO;UNDO=null;state.tools.splice(Math.min(u.i,state.tools.length),0,u.t);render();
+    var idx=state.tools.findIndex(function(t){return t.key===b.dataset.remove;});if(idx<0)return;UNDO={t:state.tools.splice(idx,1)[0],i:idx,s:state};render();document.getElementById("newName").focus();announceCount("Removed",UNDO.t.name);});});
+  var un=document.getElementById("undoRemove");if(un)un.addEventListener("click",function(){if(!UNDO||UNDO.s!==state){UNDO=null;return;}var u=UNDO;UNDO=null;state.tools.splice(Math.min(u.i,state.tools.length),0,u.t);render();
     var c=u.t.lib&&view.querySelector('[data-lib="'+u.t.lib+'"]');(c||document.getElementById("newName")).focus();announceCount("Put back",u.t.name+" with its answers");});
   document.getElementById("addTool").addEventListener("click",function(){
     var n=document.getElementById("newName").value.trim(),nm=document.getElementById("newName");if(!n){nm.setAttribute("aria-invalid","true");nm.setAttribute("aria-describedby","newNameErr");var er=document.getElementById("newNameErr");if(er)er.textContent="Type the tool's name first.";nm.focus();return;}
@@ -783,13 +783,14 @@ function renderGrid(){
       return '<tr><th scope="row"><button type="button" class="linkbtn" data-page="'+i+'">'+esc(t.name)+'</button>'+(more?'<div class="small muted">'+(!t.lib&&!dev(t)&&!app(t)?"On its page: can you download everything, and where is it kept? (for Free to leave)":"On its page: backup sign-in codes")+'</div>':"")+'</th>'+
         '<td><input type="text" class="gowner" data-owner="'+esc(t.key)+'" aria-label="Who is responsible for '+esc(t.name)+'" value="'+esc(t.owner)+'" placeholder="'+(SOLE()?"Me":"A role")+'"></td>'+
         GRID_COLS.map(function(c){return gridCell(t,c[0],c[2]);}).join("")+'<td class="gstat" data-stat="'+esc(t.key)+'">'+gridStatus(t)+'</td></tr>';}).join("")+
-    '</tbody></table></div></section><div class="navrow"><button type="button" class="btn" id="gridBack">Back to the list</button><button type="button" class="btn primary" id="gridDone">See what to do</button></div>'+SAVE_ROW;
+    '</tbody></table></div></section><div class="navrow"><button type="button" class="btn" id="gridBack">Back to the list</button><button type="button" class="btn ghost" id="gridHow">'+(SOLE()?"How I work":"How we work")+'</button><button type="button" class="btn primary" id="gridDone">See what to do</button></div>'+SAVE_ROW;
   view.innerHTML=h;bindSaveRow();
   ts.forEach(function(t){view.querySelectorAll('input[type=radio][name$="-'+t.key+'"]').forEach(function(r){r.addEventListener("change",function(){var f=r.name.slice(0,r.name.length-t.key.length-1);t[f]=r.value;if(f==="enc"||f==="upd")t.signin=deviceSignin(t);leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);stepCounts();var gl=document.getElementById("gridLive");if(gl)gl.textContent=t.name+": "+(scored(t)?ACT(action(t)):"not answered yet")+".";});});});
   view.querySelectorAll("[data-owner]").forEach(function(e){e.addEventListener("input",function(){var t=ts.find(function(x){return x.key===e.dataset.owner;});t.owner=e.value;leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);});});
   view.querySelectorAll("[data-page]").forEach(function(b){b.addEventListener("click",function(){state.grid=false;state.cur=+b.dataset.page;render();focusHeading("#askH");});});
   document.getElementById("toPages").addEventListener("click",function(){state.grid=false;render();focusHeading("#askH");});
   document.getElementById("gridBack").addEventListener("click",function(){go(2);});
+  document.getElementById("gridHow").addEventListener("click",toHowPage);
   document.getElementById("gridDone").addEventListener("click",function(){if(state.howSeen)go(4);else toHowPage();});
 }
 // ---------- Step 2 ----------
@@ -806,14 +807,14 @@ function whyList(t){
 }
 // 3.5 r3 (F13): "Tool 2 of 3. Answered. 1 of 3 answered.", the same count as the step bar.
 function askCount(t,i,n){var a=state.tools.filter(essentialsDone).length;return "Tool "+(i+1)+" of "+n+". "+(essentialsDone(t)?"Answered.":"Not answered yet.")+(n>1?" "+a+" of "+n+" answered.":"");}
-function toHowPage(){state.howPage=true;state.howSeen=true;render();window.scrollTo({top:0});focusHeading("#howH");}
+function toHowPage(){state.howPage=true;render();window.scrollTo({top:0});focusHeading("#howH");}
 function renderHowWork(){
   view.innerHTML=(state.mode==="example"?'<p class="note">This is the example. Try answering: nothing here is saved.</p>':"")+howHtml()+
     '<div class="navrow"><button type="button" class="btn" id="howBack">'+(state.grid?"Back to the grid":"Back to the last tool")+'</button><span class="row"><button type="button" class="btn ghost" id="howSkip">Skip these questions</button><button type="button" class="btn primary" id="howNext">See what to do</button></span></div>'+SAVE_ROW;
   bindHow();bindSaveRow();
   document.getElementById("howBack").addEventListener("click",function(){state.howPage=false;state.cur=state.tools.length-1;render();window.scrollTo({top:0});focusHeading(state.grid?"#gridH":"#askH");});
-  document.getElementById("howSkip").addEventListener("click",function(){go(4);});
-  document.getElementById("howNext").addEventListener("click",function(){go(4);});
+  document.getElementById("howSkip").addEventListener("click",function(){state.howSeen=true;go(4);});
+  document.getElementById("howNext").addEventListener("click",function(){state.howSeen=true;go(4);});
 }
 function renderAsk(){
   // 3.5 r3 (F17): with no tools there is nothing to ask; say so, rather than showing the list without a word.
@@ -826,7 +827,7 @@ function renderAsk(){
   view.querySelectorAll("details.moredetail").forEach(function(d){MORE_OPEN[d.dataset.key]=d.open;});
   var t=state.tools[state.cur],i=state.cur,n=state.tools.length,k=t.key,d=dev(t);
   var h='<ul class="progress" aria-label="Your tools">'+state.tools.map(function(x,j){
-    return '<li><button type="button" class="pdot'+(essentialsDone(x)?" done":"")+'" data-jump="'+j+'"'+(j===i?' aria-current="true"':"")+'>'+pdotLabel(x)+'</button></li>';}).join("")+'</ul>';
+    return '<li><button type="button" class="pdot'+(essentialsDone(x)?" done":"")+'" data-jump="'+j+'"'+(j===i?' aria-current="true"':"")+'>'+pdotLabel(x)+'</button></li>';}).join("")+'</ul>'+'<p class="small"><button type="button" class="linkbtn" id="toHowW">'+(SOLE()?"How I work":"How we work")+'</button> <span class="muted">(four questions, asked after the last tool)</span></p>';
   h+='<section class="panel stack" aria-labelledby="askH"><div class="cardhead"><h2 id="askH">'+esc(t.name)+'</h2><span class="muted small" id="askCount">'+askCount(t,i,n)+'</span></div>'+
     (n>1?'<div class="row small"><button type="button" class="btn ghost" id="toGrid">Answer all tools in one grid</button><span class="muted">The same questions, one row per tool.</span></div>':"");
   // 3.1 (Paul, 1 Dec 2026, "8 + safeguards"): the questions that set the lights are on screen; everything else is
@@ -915,6 +916,7 @@ function renderAsk(){
   view.querySelectorAll("[data-jump]").forEach(function(b){b.addEventListener("click",function(){state.cur=+b.dataset.jump;render();focusHeading("#askH");});});
   document.getElementById("prevT").addEventListener("click",function(){if(i===0)go(2);else{state.cur--;render();window.scrollTo({top:0});focusHeading("#askH");}});
   var tr=document.getElementById("toResults");if(tr)tr.addEventListener("click",function(){go(4);});
+  var hw=document.getElementById("toHowW");if(hw)hw.addEventListener("click",toHowPage);
   var tg=document.getElementById("toGrid");if(tg)tg.addEventListener("click",function(){state.grid=true;render();focusHeading("#gridH");});
   bindSaveRow();
   document.getElementById("nextT").addEventListener("click",function(){if(i===n-1){if(state.howSeen)go(4);else toHowPage();}else{state.cur++;render();window.scrollTo({top:0});focusHeading("#askH");}});
@@ -1288,7 +1290,7 @@ function board(){
   sec(2,me2?"4. What I will look at this year":"4. What we will look at this year","None");
   // 3.5 r3 (F7): Worth a look reaches the summary too: no action, but something unclear or that could be better.
   var wl=d.filter(function(t){return action(t)==="Keep"&&([safety(t),control(t),exitL(t),mission(t)].indexOf("Amber")>=0||t.value==="Amber");});
-  if(wl.length){L.push("Worth a look (no action needed):");wl.forEach(function(t){var r=oneLine(allReasons(t).join(" "));L.push("- "+oneLine(t.name)+": "+(me?my(r):r.replace(/\bYou\b/g,"We").replace(/\byour\b/g,"our").replace(/\byou\b/g,"we")));});L.push("");}
+  if(wl.length){L.push("Worth a look (no action needed):");wl.forEach(function(t){var r=oneLine(allReasons(t).join(" "));L.push("- "+oneLine(t.name)+": "+(me?my(r).replace(/\bYou\b/g,"I").replace(/\byou\b/g,"I"):r.replace(/\bYou\b/g,"We").replace(/\byour\b/g,"our").replace(/\byou\b/g,"we")));});L.push("");}
   var cu=comingUp();if(cu.length){L.push("");L.push("Coming up in the next 90 days:");cu.forEach(function(i){L.push("- "+fmtDate(i.d)+": "+oneLine(i.tool)+", "+oneLine(i.what)+(i.who?" ("+oneLine(i.who)+")":""));});}
   L.push("");L.push(me?"Everything else stays as it is. I look at this list again once a year, and whenever I start using a new tool.":"Everything else stays as it is. We look at this list again once a year, and whenever someone starts using a new tool.");
   return L.join("\n");

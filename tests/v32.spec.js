@@ -475,6 +475,10 @@ const SCREENS = {
     await page.locator("label.bopt").first().click();
   },
   grid: async (page) => { await own(page, "nonprofit", MIX.concat([{ lib: "win11" }, { lib: "keepassxc" }])); await step(page, 2); await page.click("#toGrid"); },
+  // 3.5 r3: How we work (end of the questions), step 1 with the Undo notice, and the report with its folds closed.
+  how: async (page) => { await own(page, "nonprofit", MIX); await step(page, 2); await page.evaluate(() => toHowPage()); await page.locator('#view input[name="how-rule"]').first().evaluate((e) => e.click()); },
+  undo: async (page) => { await page.click("#startNew"); await page.locator("section.job:not([hidden]) button.chip[data-lib]:visible").first().click(); await page.locator("section.job:not([hidden]) button.chip[data-lib][aria-pressed=true]").first().click(); await expect(page.locator("#undoRemove")).toBeVisible(); },
+  reportClosed: async (page) => { await own(page, "nonprofit", MIX); await page.evaluate(() => go(4)); },
   report: async (page) => {
     await own(page, "nonprofit", MIX);
     await step(page, 3);

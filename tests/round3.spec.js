@@ -629,3 +629,128 @@ test("T42: a marker in every typed field, every screen visited: nothing leaves t
   expect(page.analyticsSent).toEqual([]);
   expect(JSON.stringify(out)).not.toContain(MARKER);
 });
+
+// ---------- After review: How we work can be reached again, Undo belongs to its list, a sole trader's reasons ----------
+test("decision 2: How we work is offered after the last tool until answered or skipped, and can always be reached", async ({ page }) => {
+  await ownState(page, "nonprofit", [{ lib: "zoom", a: BEST }, { lib: "canva", a: BEST }]);
+  await page.evaluate(() => { state.cur = 1; go(3); });
+  await page.click("#nextT");
+  await expect(page.locator("#howH")).toBeVisible();
+  // Back, and forward again: still asked (not yet answered or skipped).
+  await page.click("#howBack");
+  await expect(page.locator("#askH")).toHaveText("Canva");
+  await page.click("#nextT");
+  await expect(page.locator("#howH")).toBeVisible();
+  await page.locator('#view input[name="how-rule"][value="No"]').evaluate((e) => e.click());
+  await page.click("#howNext");
+  await page.waitForFunction(() => state.step === 4);
+  await expect(page.locator('ol.prio > li[data-card="how"]')).toHaveCount(1);
+  // Once answered, See what to do goes straight to What to do; How we work is still there to change.
+  await page.evaluate(() => { state.cur = 1; go(3); });
+  await page.click("#nextT");
+  await page.waitForFunction(() => state.step === 4);
+  await page.evaluate(() => { state.cur = 0; go(3); });
+  await page.click("#toHowW");
+  await expect(page.locator('#view input[name="how-rule"][value="No"]')).toBeChecked();
+  await page.evaluate(() => { state.grid = true; go(3); });
+  await page.click("#gridHow");
+  await expect(page.locator("#howH")).toBeVisible();
+  await page.click("#howSkip");
+  await page.waitForFunction(() => state.step === 4);
+});
+
+test("F5: Undo belongs to the list it came from: not after a file is opened, nor after another tab's change", async ({ page }) => {
+  await own(page, ["mailchimp", "xero"]);
+  await set(page, 0, BEST);
+  await toJob(page, "mailchimp");
+  await page.click('[data-lib="mailchimp"]');
+  await expect(page.locator("#undoRemove")).toBeVisible();
+  // A saved file opened on step 1 replaces the list: no Undo from the old one.
+  const file = JSON.stringify({ app: "stack-check", state: { v: 7, org: "nonprofit", loc: "UK", tools: [{ name: "Canva", lib: "canva", key: "canva-abcde" }] } });
+  await page.setInputFiles("#openAny", { name: "other.json", mimeType: "application/json", buffer: Buffer.from(file) });
+  await page.click("#replaceYes");
+  await expect.poll(() => page.evaluate(() => state.tools.map((t) => t.name).join())).toBe("Canva");
+  await page.evaluate(() => go(2));
+  await expect(page.locator("#undoRemove")).toHaveCount(0);
+  // The same when another tab replaced the list (adoptSaved puts a new state in place without a step change).
+  await toJob(page, "canva");
+  await page.click('[data-lib="canva"]');
+  await expect(page.locator("#undoRemove")).toBeVisible();
+  await page.evaluate(() => { const s = blank(); s.mode = "own"; state = s; state.step = 2; render(); });
+  await expect(page.locator("#undoRemove")).toHaveCount(0);
+  expect(await page.evaluate(() => state.tools.length)).toBe(0);
+});
+
+test("F11: a sole trader's Worth a look lines in the summary are in 'I', with no 'you' or 'your'", async ({ page }) => {
+  await ownState(page, "sole", [
+    { lib: "zoom", a: best({ owner: "Me", recovery: "No", data: "Internal" }) },
+    { lib: "mailchimp", a: best({ owner: "Me", signin: "Not offered", terms: "Yes", where: "UK, EU or EEA", exp: "Yes" }) },
+    { lib: "canva", a: best({ owner: "Me", fits: "Needs discussion", data: "None" }) },
+  ]);
+  const b = await page.evaluate(() => board());
+  expect(b).toContain("Worth a look (no action needed):");
+  const wl = b.split("Worth a look (no action needed):\n")[1].split("\n\n")[0];
+  expect(wl.split("\n").length).toBe(3);
+  expect(wl).not.toMatch(/\byou\b|\byour\b/i);
+  expect(wl).toContain("I said I need to think about whether I am happy to say in public that I use it.");
+});
+
+// ---------- After review: acceptance lines from the fix list ----------
+test("F4: Start with this is the first plan line, follows the ticks, and is absent with nothing to do", async ({ page }) => {
+  await exampleOwn(page);
+  const p = await P(page);
+  // "Who:" is left out when nobody is named yet: the step itself says to name someone.
+  await expect(page.locator("#firstStep")).toHaveText(`Start with this: ${p[0].text}${/[.!?]$/.test(p[0].text) ? "" : "."}${p[0].who && p[0].who !== "Nobody yet" ? ` Who: ${p[0].who}.` : ""}`);
+  await expect(page.locator("#firstStep b")).toHaveText("Start with this:");
+  await page.locator("section.todo li.pcard input").first().check();
+  await expect(page.locator("#firstStep")).toContainText("Start with this: " + p[1].text);
+  await ownState(page, "nonprofit", [{ lib: "canva", a: best({ data: "None", fits: "" }) }]);
+  await page.evaluate(() => go(4));
+  expect((await P(page)).length).toBe(0);
+  await expect(page.locator("#firstStep")).toHaveCount(0);
+});
+
+test("F20: the example in Denmark still shows its costs in pounds, not relabelled", async ({ page }) => {
+  await fresh(page);
+  await page.locator('#view input[name="loc"][value="EU"]').evaluate((e) => e.click());
+  await page.selectOption("#home", "DK");
+  expect(await page.evaluate(() => state.ccy)).toBe("DKK");
+  await page.click("#seeExample");
+  await page.waitForFunction(() => state.step === 4);
+  await openAll(page);
+  await expect(page.locator(".tiles .tile").first()).toContainText("£2,106 a year listed");
+  expect(await viewText(page)).not.toContain("DKK");
+  expect(await page.evaluate(() => board())).toContain("£2,106");
+});
+
+test("F16: the example's Zoom Pro gives every reason in Worth a look (four)", async ({ page }) => {
+  await fresh(page);
+  await page.click("#seeExample");
+  await page.waitForFunction(() => state.step === 4);
+  const r = await page.evaluate(() => allReasons(state.tools.find((t) => t.lib === "zoom")));
+  expect(r.length).toBeGreaterThanOrEqual(4);
+  const li = page.locator(".worthlook li", { hasText: "Zoom Pro:" });
+  for (const x of r) await expect(li).toContainText(x);
+});
+
+test("F9: plan lines say they are linked to a priority, and coming back from What matters says so", async ({ page }) => {
+  await ownState(page, "nonprofit", [{ lib: "mailchimp", a: best({ admins: "One person" }) }, { lib: "zoom", a: best({ signin: "No" }) }], { prio: { independence: "High" } });
+  await page.evaluate(() => go(4));
+  const mc = page.locator("section.todo li.pcard", { hasText: "Mailchimp:" });
+  await expect(mc.locator(".whyprio")).toHaveText("Linked to your priority: Staying in control of our technology");
+  await expect(page.locator("section.todo li.pcard", { hasText: "Zoom:" }).locator(".whyprio")).toHaveCount(0);
+  await expect(page.locator("#prioDone")).toHaveCount(0);
+  await page.click("#toMatters");
+  await page.click("#toResultsM");
+  await expect(page.locator("#prioDone")).toHaveText("Your actions are now in the order of your priorities: Staying in control of our technology.");
+});
+
+test("F17: the questions with no tools say why", async ({ page }) => {
+  await fresh(page);
+  await page.click("#startNew");
+  await page.evaluate(() => go(3));
+  await expect(page.locator("#askH")).toHaveText("The questions");
+  await expect(page.locator("#view")).toContainText("There are no tools on your list yet, so there are no questions to answer.");
+  await page.click("#toTools1");
+  await page.waitForFunction(() => state.step === 2);
+});
