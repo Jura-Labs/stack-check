@@ -44,7 +44,7 @@ function djb2x(k, text) {
 }
 const plan = (page) => page.$$eval("section.todo li.pcard", (ls) => ls.map((l) => {
   const c = l.querySelector("input[type=checkbox][data-done]");
-  return { key: c.dataset.done, checked: c.checked, done: l.classList.contains("done"), text: l.querySelector("label > span").textContent, k: +l.closest(".pcol").className.match(/\bk(\d)\b/)[1] };
+  return { key: c.dataset.done, checked: c.checked, done: l.classList.contains("done"), text: l.querySelector("label > span").childNodes[0].textContent.trim(), k: +l.closest(".pcol").className.match(/\bk(\d)\b/)[1] };
 }));
 const box = (page, key) => page.locator(`section.todo input[data-done="${key}"]`);
 const expectClass = (a) => (a === "Fix it ourselves, now" ? "now" : /^A decision/.test(a) ? "dec" : a === "This year" ? "year" : a === "Keep" ? "ok" : "none");
@@ -60,7 +60,7 @@ test("plan: the three columns, a heading count, a box per line, and the progress
   expect(p.length).toBe(cols.reduce((a, c) => a + c[3], 0));
   // #planProgress comes after the lead and before the plan, and is a polite status.
   expect(await page.evaluate(() => { const pp = document.getElementById("planProgress"); return [pp.previousElementSibling.classList.contains("lead"), pp.nextElementSibling.classList.contains("plan"), pp.getAttribute("role"), pp.getAttribute("aria-live")]; })).toEqual([true, true, "status", "polite"]);
-  await expect(page.locator("#planProgress")).toHaveText(`0 of ${p.length} done.`);
+  await expect(page.locator("#planProgress")).toHaveText(`0 of ${p.length} actions done.`);
   // Each box is labelled by the line's words; who follows outside the label.
   for (const l of await page.locator("section.todo li.pcard").all()) {
     await expect(l.locator("label > input[type=checkbox] + span")).toHaveCount(1);
@@ -68,7 +68,8 @@ test("plan: the three columns, a heading count, a box per line, and the progress
     if (await who.count()) await expect(who).toHaveText(/^\(.+\)$/);
   }
   const first = page.locator("section.todo li.pcard input").first();
-  await expect(first).toHaveAccessibleName(p[0].text);
+  // 3.3 a11y: the name is the action and who does it.
+  await expect(first).toHaveAccessibleName(new RegExp("^" + p[0].text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   // With nothing to do there is no plan and no progress line.
   await own(page, "nonprofit", [{ lib: "canva", a: OK }]);
   await expect(page.locator("#planProgress")).toHaveCount(0);
@@ -83,7 +84,7 @@ test("plan: a tick marks the line done, counts it, and survives a redraw, a relo
   await box(page, key).check();
   await expect(page.locator("section.todo li.pcard").nth(1)).toHaveClass(/\bdone\b/);
   await expect(page.locator("section.todo li.pcard.done")).toHaveCount(1);
-  await expect(page.locator("#planProgress")).toHaveText(`1 of ${n} done.`);
+  await expect(page.locator("#planProgress")).toHaveText(`1 of ${n} actions done.`);
   expect(await page.evaluate(() => state.done)).toEqual({ [key]: true });
   expect(JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY)).done).toEqual({ [key]: true });
 
@@ -91,7 +92,7 @@ test("plan: a tick marks the line done, counts it, and survives a redraw, a relo
   await page.evaluate(() => render());
   await expect(box(page, key)).toBeChecked();
   await expect(page.locator("section.todo li.pcard.done")).toHaveCount(1);
-  await expect(page.locator("#planProgress")).toHaveText(`1 of ${n} done.`);
+  await expect(page.locator("#planProgress")).toHaveText(`1 of ${n} actions done.`);
   await step(page, 2);
   await step(page, 3);
   await expect(box(page, key)).toBeChecked();
@@ -101,7 +102,7 @@ test("plan: a tick marks the line done, counts it, and survives a redraw, a relo
   await page.click("#carryOn");
   await expect.poll(() => page.evaluate(() => state.step)).toBe(4);
   await expect(box(page, key)).toBeChecked();
-  await expect(page.locator("#planProgress")).toHaveText(`1 of ${n} done.`);
+  await expect(page.locator("#planProgress")).toHaveText(`1 of ${n} actions done.`);
   expect((await plan(page)).filter((l) => l.checked).map((l) => l.key)).toEqual([key]);
 
   // Save to a file, clear everything, open the file.
@@ -118,18 +119,18 @@ test("plan: a tick marks the line done, counts it, and survives a redraw, a relo
   await expect.poll(() => page.evaluate(() => state.step)).toBe(4);
   await expect(box(page, key)).toBeChecked();
   await expect(page.locator("section.todo li.pcard.done")).toHaveCount(1);
-  await expect(page.locator("#planProgress")).toHaveText(`1 of ${n} done.`);
+  await expect(page.locator("#planProgress")).toHaveText(`1 of ${n} actions done.`);
 
   // Untick: gone from the state and storage.
   await box(page, key).uncheck();
   await expect(page.locator("section.todo li.pcard.done")).toHaveCount(0);
-  await expect(page.locator("#planProgress")).toHaveText(`0 of ${n} done.`);
+  await expect(page.locator("#planProgress")).toHaveText(`0 of ${n} actions done.`);
   expect(await page.evaluate(() => state.done)).toEqual({});
   expect(JSON.parse(await page.evaluate((k) => localStorage.getItem(k), KEY)).done).toEqual({});
 
   // Every line ticked.
   for (const l of await page.locator("section.todo li.pcard input").all()) await l.check();
-  await expect(page.locator("#planProgress")).toHaveText(`${n} of ${n} done. Everything on the plan is done.`);
+  await expect(page.locator("#planProgress")).toHaveText(`${n} of ${n} actions done. Everything on the plan is done.`);
   await expect(page.locator("section.todo li.pcard.done")).toHaveCount(n);
   expect(errors).toEqual([]);
 });
@@ -191,7 +192,7 @@ test("plan: a line's key is the same for the same answers, and changes when the 
   expect(mc2.key).not.toBe(mc.key);
   expect(mc2.checked).toBe(false);
   expect(p2.filter((l) => !l.text.includes("Mailchimp")).map((l) => l.key)).toEqual(p1.filter((l) => !l.text.includes("Mailchimp")).map((l) => l.key));
-  await expect(page.locator("#planProgress")).toHaveText(`0 of ${p2.length} done.`);
+  await expect(page.locator("#planProgress")).toHaveText(`0 of ${p2.length} actions done.`);
 });
 
 // ---------- Your technology at a glance ----------
@@ -209,7 +210,7 @@ test("glance: the section sits between What to do and the map: health, what to d
 
 test("layers: the worked example's devices, main account (a guess, and said to be one), everyday and AI tools", async ({ page }) => {
   await ownExample(page);
-  const layers = await page.$$eval("#panel-layers section.layer", (ss) => ss.map((s) => [s.querySelector("h4").textContent, [...s.querySelectorAll(".stile:not(.personal) .stop b")].map((b) => b.textContent)]));
+  const layers = await page.$$eval("#panel-layers div.layer", (ss) => ss.map((s) => [s.querySelector("h3").textContent, [...s.querySelectorAll(".stile:not(.personal) .stop b")].map((b) => b.textContent)]));
   expect(layers.map((l) => l[0])).toEqual(["1Devices", "2Accounts and sign-in", "3Everyday tools", "4AI tools"]);
   expect(layers[0][1]).toEqual(["Laptops on Windows 10 (5)"]);
   expect(layers[1][1]).toEqual(["Microsoft 365 Business Basic"]);
@@ -243,7 +244,7 @@ test("layers: the worked example's devices, main account (a guess, and said to b
   // With no email-and-files tool, there is no guess.
   await own(page, "nonprofit", MIX);
   expect(await page.evaluate(() => mainAccount(state.tools))).toBeNull();
-  await expect(page.locator('#panel-layers section.layer:has(#ly-accounts) .stile')).toHaveCount(0);
+  await expect(page.locator('#panel-layers div.layer:has(#ly-accounts) .stile')).toHaveCount(0);
   await expect(page.locator("#panel-layers")).not.toContainText("We have guessed");
 });
 
@@ -271,7 +272,7 @@ test("layers: each tile's colour is its tool's suggested action", async ({ page 
 
 test("layers: the Personal accounts tile names the tools in one person's name, and only those", async ({ page }) => {
   await ownExample(page);
-  const pers = page.locator("#panel-layers section.layer:has(#ly-accounts) .stile.personal");
+  const pers = page.locator("#panel-layers div.layer:has(#ly-accounts) .stile.personal");
   await expect(pers).toHaveCount(1);
   await expect(pers).toContainText("Personal accounts");
   await expect(pers).toContainText("Not in the organisation's name: Dropbox, ChatGPT (staff personal accounts). If that person leaves, the work can leave with them.");
@@ -290,7 +291,7 @@ test("layers: the Personal accounts tile names the tools in one person's name, a
 test("holders: the zones follow the where answers, and devices and apps are on your own devices", async ({ page }) => {
   await ownExample(page);
   await page.click("#tab-holders");
-  const zones = await page.$$eval("#panel-holders section.zone3", (zs) => zs.map((z) => [z.className, z.querySelector("h4").textContent, [...z.querySelectorAll(".schip > b")].map((b) => b.textContent).sort()]));
+  const zones = await page.$$eval("#panel-holders div.zone3", (zs) => zs.map((z) => [z.className, z.querySelector("h3").textContent, [...z.querySelectorAll(".schip > b")].map((b) => b.textContent).sort()]));
   expect(zones).toEqual([
     ["zone3 z-ukeu", "Kept in the UK or EU (3)", ["Donor CRM (UK-hosted)", "Microsoft 365 Business Basic", "Plausible Analytics"]],
     ["zone3 z-else", "Kept elsewhere (5)", ["Canva", "ChatGPT (staff personal accounts)", "Dropbox", "Mailchimp", "Zoom Pro"]],
@@ -298,7 +299,7 @@ test("holders: the zones follow the where answers, and devices and apps are on y
     ["zone3 z-own", "On your own devices and computers (1)", ["Laptops on Windows 10 (5)"]],
   ]);
   await expect(page.locator("#panel-holders > p.small").first()).toHaveText("3 kept in the UK or EU · 5 kept elsewhere · 0 not known · 1 on your own devices and computers.");
-  await expect(page.locator("#panel-holders section.z-unknown")).toContainText("None.");
+  await expect(page.locator("#panel-holders div.z-unknown")).toContainText("None.");
   // A mix: the zone is the where answer; Don't know and blank are not known; devices and apps are your own.
   await own(page, "nonprofit", [
     { lib: "canva", a: ok({ where: "Elsewhere" }) },
@@ -309,7 +310,7 @@ test("holders: the zones follow the where answers, and devices and apps are on y
     { lib: "win11", a: { owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "Yes", upd: "Yes", copy: "Yes", value: "Green" } },
     { custom: { name: "Rota sheet", job: "Volunteer rota", k: "Software" }, a: ok({ where: "UK, EU or EEA" }) },
   ]);
-  const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#panel-holders section.zone3")].map((z) => [z.className.replace("zone3 z-", ""), [...z.querySelectorAll(".schip > b")].map((b) => b.textContent).sort()])));
+  const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#panel-holders div.zone3")].map((z) => [z.className.replace("zone3 z-", ""), [...z.querySelectorAll(".schip > b")].map((b) => b.textContent).sort()])));
   const want = await page.evaluate(() => {
     const o = { ukeu: [], else: [], unknown: [], own: [] };
     state.tools.forEach((t) => o[t.kind === "Devices" || t.kind === "App on our computers" ? "own" : t.where === "UK, EU or EEA" ? "ukeu" : t.where === "Elsewhere" ? "else" : "unknown"].push(t.name));
@@ -320,7 +321,7 @@ test("holders: the zones follow the where answers, and devices and apps are on y
   expect(got.unknown).toEqual(["Trello", "Xero"]);
   expect(got.own.length).toBe(2);
   // Devices and apps say so instead of a company.
-  expect((await page.locator("#panel-holders section.z-own .coy > b").allTextContents()).sort()).toEqual(["Installed on your computers", "Your own devices"]);
+  expect((await page.locator("#panel-holders div.z-own .coy > b").allTextContents()).sort()).toEqual(["Installed on your computers", "Your own devices"]);
 });
 
 test("holders: tools are grouped by company, using the library's parent company (Mailchimp under Intuit Inc.)", async ({ page }) => {
@@ -343,7 +344,7 @@ test("holders: tools are grouped by company, using the library's parent company 
   });
   expect(pair).not.toBeNull();
   await own(page, "nonprofit", pair[1].map((lib) => ({ lib, a: ok({ where: "Elsewhere" }) })));
-  const g2 = await page.$$eval("#panel-holders section.z-else .coy", (cs) => cs.map((c) => [c.querySelector(":scope > b").textContent, c.querySelectorAll(".schip").length]));
+  const g2 = await page.$$eval("#panel-holders div.z-else .coy", (cs) => cs.map((c) => [c.querySelector(":scope > b").textContent, c.querySelectorAll(".schip").length]));
   expect(g2).toEqual([[pair[0], 2]]);
   // A hand-added tool with a supplier base answer says where the supplier is based.
   await own(page, "nonprofit", [{ custom: { name: "Rota sheet", job: "Volunteer rota", k: "Software" }, a: ok({ where: "Elsewhere", based: "Elsewhere" }) }]);
