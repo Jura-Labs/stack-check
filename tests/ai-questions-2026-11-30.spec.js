@@ -13,7 +13,8 @@ async function own(page, org, tools) {
     state.cur = 0; render();
   }, [org, tools]);
 }
-const BASE = { owner: "Office manager", account: "Organisation", admins: "Two or more", data: "Personal", signin: "Yes", depend: "Important" };
+// 3.5: a tool is checked (and in the summary) once its essential questions are answered, so the copy answer is given too.
+const BASE = { owner: "Office manager", account: "Organisation", admins: "Two or more", data: "Personal", signin: "Yes", depend: "Important", copy: "Yes" };
 const crit = (a) => Object.assign({}, BASE, { depend: "Critical" }, a);
 const lights = (page) => page.evaluate(() => state.tools.map((t) => [action(t), safety(t), control(t), exitL(t), mission(t)]));
 

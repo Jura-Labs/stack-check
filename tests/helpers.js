@@ -84,4 +84,69 @@ async function pick(page, id) {
   await page.click(`[data-lib="${id}"]`);
 }
 
-module.exports = { watchErrors, fresh, step, matters, openDetail, stubAnalytics, toJob, pick };
+// 3.5 (Paul, 1 Dec 2026): one list of actions (planLines in assets/app.js) is shown three ways: the plan's three
+// columns on What to do, the three action tiles in the detail, and sections 2 to 4 of the copied summary. These read
+// each of the three from what the person sees, so a test can check that they agree, kind by kind.
+const BOARD_HEADS = [
+  /^2\. What (?:we are|I am) fixing now \((\d+)\)$/,
+  /^3\. What (?:we need you|I need) to decide \((\d+)\)$/,
+  /^4\. What (?:we|I) will look at this year \((\d+)\)$/,
+];
+function parseBoard(b) {
+  const L = b.split("\n");
+  const secs = BOARD_HEADS.map((re) => {
+    const i = L.findIndex((l) => re.test(l));
+    if (i < 0) return null;
+    const raw = [];
+    for (let j = i + 1; j < L.length && L[j] !== ""; j++) raw.push(L[j]);
+    const lines = raw.filter((l) => l.startsWith("- "));
+    const items = lines.filter((l) => l !== "- Nothing" && l !== "- None");
+    return { n: +L[i].match(re)[1], head: L[i], raw, lines, items, done: items.filter((l) => / Done\.$/.test(l)).length, options: raw.filter((l) => /^ {2}Option \d+: /.test(l)) };
+  });
+  const t = b.match(/^(\d+) actions?(?:, (\d+) done)?\.$/m);
+  return { secs, total: t ? +t[1] : 0, done: t && t[2] ? +t[2] : 0, hasTotal: !!t };
+}
+async function readPlan(page) {
+  return page.evaluate(() => [0, 1, 2].map((k) => {
+    const g = document.querySelector(`section.todo .plan > .pcol.k${k}`);
+    if (!g) return { k, shown: false, count: 0, lines: [] };
+    return {
+      k, shown: true, count: +(g.querySelector("h3 .muted").textContent.match(/\((\d+)\)/) || [0, -1])[1],
+      lines: [...g.querySelectorAll("li.pcard")].map((li) => {
+        const s = li.querySelector("label > span"), w = s.querySelector("span.muted"), c = li.querySelector("input[data-done]");
+        return { text: s.childNodes[0].textContent.trim(), who: w ? w.textContent.replace(/^\(|\)$/g, "") : "", checked: c.checked, key: c.dataset.done };
+      }),
+    };
+  }));
+}
+// The tiles are in the detail fold, drawn whether it is open or not: Tools, People's details, then one per kind.
+async function readTiles(page) {
+  return page.$$eval(".tiles .tile", (ts) => ts.map((t) => ({ label: t.querySelector(".eyebrow").textContent.trim(), num: +t.querySelector(".num").textContent, sub: (t.querySelector(".small") || { textContent: "" }).textContent.replace(/\s+/g, " ").trim(), cls: t.className })));
+}
+// On the results (state.step 4): the plan, the tiles and the summary list the same actions, with the same counts per
+// kind, and the summary's lines are the plan's lines (text, who, and Done for a ticked box). Returns what it read.
+async function kindsAgree(page, msg) {
+  const { expect } = require("@playwright/test");
+  const plan = await readPlan(page), tiles = await readTiles(page), b = await page.evaluate(() => board()), pb = parseBoard(b);
+  const sole = await page.evaluate(() => SOLE());
+  const m = (s) => `${msg || ""} ${s}\n${b}`;
+  let total = 0, done = 0;
+  for (const k of [0, 1, 2]) {
+    const col = plan[k], sec = pb.secs[k], tile = tiles[2 + k];
+    expect(sec, m(`summary section ${k + 2}`)).not.toBeNull();
+    expect(col.lines.length, m(`plan column ${k} is shown only when it has lines`)).toBe(col.shown ? col.lines.length || -1 : 0);
+    if (col.shown) expect(col.count, m(`plan column ${k} heading count`)).toBe(col.lines.length);
+    expect(tile.num, m(`tile ${tile.label}`)).toBe(col.lines.length);
+    expect(sec.n, m(`summary section ${k + 2} count`)).toBe(col.lines.length);
+    expect(sec.items.length, m(`summary section ${k + 2} lines`)).toBe(col.lines.length);
+    if (!col.lines.length) expect(sec.lines, m(`summary section ${k + 2} empty`)).toEqual([k ? "- None" : "- Nothing"]);
+    if (!sole) expect(sec.items, m(`summary section ${k + 2} lines are the plan's`)).toEqual(col.lines.map((l) => "- " + l.text + (l.who ? " (" + l.who + ")" : "") + (l.checked ? " Done." : "")));
+    expect(sec.done, m(`summary section ${k + 2} done`)).toBe(col.lines.filter((l) => l.checked).length);
+    total += col.lines.length; done += col.lines.filter((l) => l.checked).length;
+  }
+  expect(pb.hasTotal, m("the N actions line is there when there are actions")).toBe(total > 0);
+  if (total) { expect(pb.total, m("N actions")).toBe(total); expect(pb.done, m("N done")).toBe(done); }
+  return { plan, tiles, board: b, pb, total, done };
+}
+
+module.exports = { watchErrors, fresh, step, matters, openDetail, stubAnalytics, toJob, pick, parseBoard, readPlan, readTiles, kindsAgree };

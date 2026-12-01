@@ -63,7 +63,9 @@ for (const [sel, e] of Object.entries(ENTRY)) {
     await page.click("#replaceYes");
     await expect(page.locator("#confirmReplace")).toBeHidden();
     await expect.poll(() => page.evaluate(() => state.tools.length)).toBe(9);
-    await expect(page.locator("#fileStatus")).toContainText("9 tools");
+    // 3.5: an opened file is announced beside the summary button on What to do, where it can be seen.
+    await expect(page.locator("#copiedTop")).toContainText("9 tools");
+    await expect(page.locator("#copiedTop")).toBeVisible();
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("stackcheck.v5")).tools.length)).toBe(9);
     expect(errors).toEqual([]);
   });

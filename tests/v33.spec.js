@@ -35,9 +35,10 @@ const MIX = [
   { lib: "sage-accounting", a: ok({ exp: "No", copy: "No" }) },
   { lib: "canva", a: OK },
 ];
-// The same hash as the app's lineKey, written out again here: "a" + base 36 of djb2 with XOR over "k|text".
-function djb2x(k, text) {
-  const x = k + "|" + text;
+// The same hash as the app's lineKey, written out again here: "a" + base 36 of djb2 with XOR.
+// 3.5 (Paul, 1 Dec 2026): over the line's stable id ("signin", "admins", "t<kind>|<tool key>", "later|<tool key>",
+// "org|<card id>"), not over "k|text", so a tick follows the tool and the kind of action, not the wording.
+function djb2x(x) {
   let h = 5381;
   for (let i = 0; i < x.length; i++) h = ((h * 33) ^ x.charCodeAt(i)) >>> 0;
   return "a" + h.toString(36);
@@ -59,7 +60,10 @@ test("plan: the three columns, a heading count, a box per line, and the progress
   const p = await plan(page);
   expect(p.length).toBe(cols.reduce((a, c) => a + c[3], 0));
   // #planProgress comes after the lead and before the plan, and is a polite status.
-  expect(await page.evaluate(() => { const pp = document.getElementById("planProgress"); return [pp.previousElementSibling.classList.contains("lead"), pp.nextElementSibling.classList.contains("plan"), pp.getAttribute("role"), pp.getAttribute("aria-live")]; })).toEqual([true, true, "status", "polite"]);
+  // 3.5: between the lead and #planProgress is the line "<N> actions across <M> tools. Ticking a box records ...";
+  // the example has 5 tools needing something (4 to fix, 1 this year).
+  expect(await page.evaluate(() => { const pp = document.getElementById("planProgress"), h = pp.previousElementSibling; return [h.previousElementSibling.classList.contains("lead"), h.textContent, pp.nextElementSibling.classList.contains("plan"), pp.getAttribute("role"), pp.getAttribute("aria-live")]; }))
+    .toEqual([true, `${p.length} actions across 5 tools. Ticking a box records that it is done; the checks change when you update the answers.`, true, "status", "polite"]);
   await expect(page.locator("#planProgress")).toHaveText(`0 of ${p.length} actions done.`);
   // Each box is labelled by the line's words; who follows outside the label.
   for (const l of await page.locator("section.todo li.pcard").all()) {
@@ -169,19 +173,29 @@ test("plan: a crafted done object is cleaned when a file is opened and when the 
   expect(await page.evaluate(() => [cleanDone(null), cleanDone("aok"), cleanDone([true]), cleanDone(7)])).toEqual([{}, {}, {}, {}]);
 });
 
-test("plan: a line's key is the same for the same answers, and changes when the line's words change", async ({ page }) => {
+// The id each line should have, worked out from the line's words and the tools (not read from the app's lines).
+const lineIds = (page, p) => page.evaluate((p) => p.map((l) => {
+  const t = state.tools.find((x) => l.text.startsWith(x.name + ": ") || l.text.startsWith(x.name + ", after the fix above: "));
+  if (t) return l.text.startsWith(t.name + ", after the fix above: ") ? "later|" + t.key : "t" + l.k + "|" + t.key;
+  if (/^(Turn on two-step sign-in|Check two-step sign-in)/.test(l.text)) return "signin";
+  if (/^(Give a second person full access to|Write down the recovery codes for) /.test(l.text)) return "admins";
+  if (/^Agree how (we|I) work\.$/.test(l.text)) return "org|how";
+  if (/^Review the tools that are not worth what they cost: /.test(l.text)) return "org|costs";
+  return "?" + l.text;
+}), p);
+// 3.5 (Paul, 1 Dec 2026): ticks follow the tool and the kind of action, not the wording (was: "changes when the
+// line's words change").
+test("plan: a line's key follows its tool and kind: the same when who or the words change, new for a new tool", async ({ page }) => {
   await ownExample(page);
   const p1 = await plan(page);
-  // The key is made from the line's kind and words, as described (checked with its own copy of the hash here).
-  for (const l of p1) expect(l.key, l.text).toBe(djb2x(l.k, l.text));
+  const ids = await lineIds(page, p1);
+  expect(ids.filter((x) => x.startsWith("?"))).toEqual([]);
+  for (let i = 0; i < p1.length; i++) expect(p1[i].key, p1[i].text).toBe(djb2x(ids[i]));
   expect(new Set(p1.map((l) => l.key)).size).toBe(p1.length);
-  // The same answers again (new tool keys, a new state): the same keys, in the same order.
-  await page.evaluate(() => { const d = state.done; state = example(); state.mode = "own"; state.step = 4; state.done = d; render(); });
-  expect((await plan(page)).map((l) => l.key)).toEqual(p1.map((l) => l.key));
-  // Who changes, the words do not: the same key.
+  // Who changes: the same key.
   await page.evaluate(() => { state.tools.find((t) => t.lib === "mailchimp").owner = "Someone else"; render(); });
   expect((await plan(page)).map((l) => l.key)).toEqual(p1.map((l) => l.key));
-  // Tick Mailchimp's line, then change the tool's name: that line's words and key change, so it is no longer
+  // Tick Mailchimp's line, then change the tool's name: the line's words change, its key does not, so it stays
   // ticked; the other lines keep their keys.
   const mc = p1.find((l) => l.text.startsWith("Mailchimp"));
   expect(mc).toBeTruthy();
@@ -189,10 +203,22 @@ test("plan: a line's key is the same for the same answers, and changes when the 
   await page.evaluate(() => { state.tools.find((t) => t.lib === "mailchimp").name = "Mailchimp Standard"; render(); });
   const p2 = await plan(page);
   const mc2 = p2.find((l) => l.text.startsWith("Mailchimp Standard"));
-  expect(mc2.key).not.toBe(mc.key);
-  expect(mc2.checked).toBe(false);
-  expect(p2.filter((l) => !l.text.includes("Mailchimp")).map((l) => l.key)).toEqual(p1.filter((l) => !l.text.includes("Mailchimp")).map((l) => l.key));
-  await expect(page.locator("#planProgress")).toHaveText(`0 of ${p2.length} actions done.`);
+  expect(mc2.text).not.toBe(mc.text);
+  expect(mc2.key).toBe(mc.key);
+  expect(mc2.checked).toBe(true);
+  expect(p2.map((l) => l.key)).toEqual(p1.map((l) => l.key));
+  await expect(page.locator("#planProgress")).toHaveText(`1 of ${p2.length} actions done.`);
+  // The same answers in a new list (new tools, with new keys): each tool's lines have new keys, so no tick carries
+  // over to another list's tools; the lines not about one tool keep theirs.
+  await page.evaluate(() => { const d = state.done; state = example(); state.mode = "own"; state.step = 4; state.done = d; render(); });
+  const p3 = await plan(page), ids3 = await lineIds(page, p3);
+  expect(p3.map((l) => l.text)).toEqual(p1.map((l) => l.text));
+  for (let i = 0; i < p3.length; i++) {
+    expect(p3[i].key).toBe(djb2x(ids3[i]));
+    if (/^(t\d|later)\|/.test(ids3[i])) expect(p3[i].key, p3[i].text).not.toBe(p1[i].key);
+    else expect(p3[i].key, p3[i].text).toBe(p1[i].key);
+  }
+  expect(p3.filter((l) => l.checked)).toEqual([]);
 });
 
 // ---------- Your technology at a glance ----------
@@ -249,7 +275,7 @@ test("layers: the worked example's devices, main account (a guess, and said to b
 });
 
 test("layers: each tile's colour is its tool's suggested action", async ({ page }) => {
-  for (const setUp of [() => ownExample(page), () => own(page, "nonprofit", MIX.concat([{ lib: "win11", a: { owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "No", upd: "Yes", copy: "Yes", value: "Green" } }]))]) {
+  for (const setUp of [() => ownExample(page), () => own(page, "nonprofit", MIX.concat([{ lib: "win11", a: { owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "No", upd: "Yes", signin: "No", copy: "Yes", value: "Green" } }]))]) {
     await setUp();
     const got = await page.evaluate(() => [...document.querySelectorAll("#panel-layers .stile:not(.personal)")].map((s) => {
       const name = s.querySelector(".stop b").textContent, t = state.tools.find((x) => x.name === name);
@@ -280,10 +306,13 @@ test("layers: the Personal accounts tile names the tools in one person's name, a
   await own(page, "nonprofit", [
     { lib: "canva", a: OK },
     { lib: "trello", a: ok({ account: "Personal" }) },
-    { lib: "win11", a: { owner: "Office manager", account: "Personal", admins: "Two or more", depend: "Important", data: "Personal", enc: "Yes", upd: "Yes", copy: "Yes", value: "Green" } },
-    { lib: "keepassxc", a: { owner: "Office manager", account: "Personal", admins: "Two or more", depend: "Important", data: "Personal", copy: "Yes", value: "Green" } },
+    // 3.5: sign-in answered too (for the device, as the form writes it), so both are checked and drawn in the layers.
+    { lib: "win11", a: { owner: "Office manager", account: "Personal", admins: "Two or more", depend: "Important", data: "Personal", enc: "Yes", upd: "Yes", signin: "Yes", copy: "Yes", value: "Green" } },
+    { lib: "keepassxc", a: { owner: "Office manager", account: "Personal", admins: "Two or more", depend: "Important", data: "Personal", signin: "Not offered", copy: "Yes", value: "Green" } },
   ]);
   await expect(pers).toContainText("Not in the organisation's name: Trello. If");
+  await expect(page.locator("#panel-layers")).toContainText("Laptops on Windows 11");
+  await expect(page.locator("#panel-layers")).toContainText("KeePassXC");
   await own(page, "nonprofit", [{ lib: "canva", a: OK }]);
   await expect(page.locator(".stile.personal")).toHaveCount(0);
 });
@@ -306,8 +335,10 @@ test("holders: the zones follow the where answers, and devices and apps are on y
     { lib: "xero", a: ok({ where: "Don't know" }) },
     { lib: "trello", a: ok({ where: "" }) },
     { lib: "sage-accounting", a: OK },
-    { lib: "keepassxc", a: { owner: "Office manager", account: "Organisation", admins: "Two or more", depend: "Important", data: "Personal", copy: "Yes", value: "Green" } },
-    { lib: "win11", a: { owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "Yes", upd: "Yes", copy: "Yes", value: "Green" } },
+    // 3.5: a tool is shown once its essential questions are answered, so the app and the devices answer sign-in too
+    // (for devices, as the form writes it from locking and updates Yes).
+    { lib: "keepassxc", a: { owner: "Office manager", account: "Organisation", admins: "Two or more", depend: "Important", data: "Personal", signin: "Yes", copy: "Yes", value: "Green" } },
+    { lib: "win11", a: { owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "Yes", upd: "Yes", signin: "Yes", copy: "Yes", value: "Green" } },
     { custom: { name: "Rota sheet", job: "Volunteer rota", k: "Software" }, a: ok({ where: "UK, EU or EEA" }) },
   ]);
   const got = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#panel-holders div.zone3")].map((z) => [z.className.replace("zone3 z-", ""), [...z.querySelectorAll(".schip > b")].map((b) => b.textContent).sort()])));
@@ -421,7 +452,7 @@ test("glance: every tool name is shown as text in both views, never as markup, w
       Object.assign(fromLib({ name: N.custom, job: "<i>rota</i>", k: "Software" }), a, { where: "Elsewhere", based: "<b>Mars</b>" }),
       Object.assign(fromLib(BYID["dropbox"]), a, { name: N.personal, account: "Personal", depend: "Important" }),
       Object.assign(fromLib(BYID["chatgpt"]), a, { name: N.ai, ai: "No", where: "Don't know" }),
-      Object.assign(fromLib(BYID["win11"]), { name: N.device, owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "Yes", upd: "Yes", copy: "Yes", value: "Green" }),
+      Object.assign(fromLib(BYID["win11"]), { name: N.device, owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "Yes", upd: "Yes", signin: "Yes", copy: "Yes", value: "Green" }), // 3.5: signin as the form writes it
     ];
     state.step = 4; render();
   }, NAMES);
@@ -446,9 +477,10 @@ test("glance: every tool name is shown as text in both views, never as markup, w
 });
 
 test("glance: the table equivalents list every answered tool, once each", async ({ page }) => {
-  for (const setUp of [() => ownExample(page), () => own(page, "nonprofit", MIX.concat([{ lib: "xero" }, { lib: "win11", a: { owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "Yes", upd: "Yes", copy: "Yes", value: "Green" } }]))]) {
+  // 3.5: "answered" here is checked (essentialsDone): a half-answered tool is left out of the glance too.
+  for (const setUp of [() => ownExample(page), () => own(page, "nonprofit", MIX.concat([{ lib: "xero" }, { lib: "trello", a: { name: "Trello (half answered)", data: "Personal", owner: "Office manager" } }, { lib: "win11", a: { owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "Yes", upd: "Yes", signin: "Yes", copy: "Yes", value: "Green" } }]))]) {
     await setUp();
-    const answered = await page.evaluate(() => state.tools.filter(answered).map((t) => t.name).sort());
+    const answered = await page.evaluate(() => state.tools.filter(essentialsDone).map((t) => t.name).sort());
     const all = await page.evaluate(() => state.tools.map((t) => t.name));
     for (const [tab, summary] of [["layers", "What sits on what, as a table"], ["holders", "Who holds our information, as a table"]]) {
       await page.click("#tab-" + tab);
@@ -464,7 +496,7 @@ test("glance: the table equivalents list every answered tool, once each", async 
       const shown = await page.$$eval(tab === "layers" ? "#panel-layers .stile:not(.personal) .stop b" : "#panel-holders .schip > b", (bs) => bs.map((b) => b.textContent).sort());
       expect(shown, tab).toEqual(answered);
     }
-    if (all.length !== answered.length) expect(answered).not.toContain("Xero"); // an unanswered tool is not shown
+    if (all.length !== answered.length) { expect(answered).not.toContain("Xero"); expect(answered).not.toContain("Trello (half answered)"); expect(answered).toContain("Laptops on Windows 11"); } // an unanswered or half-answered tool is not shown
   }
 });
 
@@ -498,7 +530,7 @@ for (const scheme of ["light", "dark"]) {
         await page.setViewportSize({ width, height: 900 });
         await fresh(page);
         await page.evaluate((s) => { document.documentElement.dataset.theme = s; }, scheme);
-        await own(page, "nonprofit", MIX.concat([{ lib: "microsoft-365", a: ok({ depend: "Critical" }) }, { lib: "dropbox", a: ok({ account: "Personal", data: "Sensitive" }) }, { lib: "win11", a: { owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "No", upd: "Yes", copy: "Yes", value: "Green" } }, { lib: "xero" }]));
+        await own(page, "nonprofit", MIX.concat([{ lib: "microsoft-365", a: ok({ depend: "Critical" }) }, { lib: "dropbox", a: ok({ account: "Personal", data: "Sensitive" }) }, { lib: "win11", a: { owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "No", upd: "Yes", signin: "No", copy: "Yes", value: "Green" } }, { lib: "xero" }]));
         await page.evaluate((s) => { document.documentElement.dataset.theme = s; }, scheme);
         // A ticked line too, so the done style is checked.
         await page.locator("section.todo input[data-done]").first().check();

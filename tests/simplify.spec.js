@@ -63,17 +63,21 @@ test("B2: a sole trader's summary is in one voice, and has no 'Nothing' above th
   ]);
   const b = await page.evaluate(() => board());
   expect(b).toContain("1. What I depend on\nI use 2 tools.");
-  // Fix round 1: the recovery codes have their own heading and count, so "(0)" never sits above a line.
-  expect(b).toContain("2. What I am fixing now (0)\n- Nothing\nPlan for it (1):\n- Recovery codes: I am the only person who can get into 2 tools (Xero, Canva).");
-  expect(b).not.toContain("(0)\n- Recovery");
-  expect(b).toContain("3. What I need to decide\nMy decisions (0):\n- None");
+  // Fix round 1: "(0)" never sits above a line. 3.5: the recovery codes are a line under this year, counted there
+  // (was a "Plan for it (1):" heading of its own), as on the plan.
+  expect(b).toContain("2. What I am fixing now (0)\n- Nothing\n\n3. What I need to decide (0)\n- None\n\n4. What I will look at this year (1)\n- Write down the recovery codes for Xero, Canva, and tell someone ");
+  expect(b).not.toContain("(0)\n- Write down");
+  expect(b).not.toContain("Plan for it");
   expect(b).toContain("I look at this list again once a year, and whenever I start using a new tool."); // 3.2: plain wording
   for (const we of ["What we", "We use", "We review", "Your decision", "what we need you"]) expect(b, we).not.toContain(we);
+  // One voice: the line the plan shows as "tell someone you trust" is "someone I trust" in the summary, as it was
+  // before 3.5 ("Write down the recovery codes and tell someone I trust where they are"). Soft, so the rest still runs.
+  expect.soft(b, "one voice in a sole trader's summary").not.toMatch(/\byou\b|\byour\b/);
   // A charity with nothing to fix still says "Nothing", in its own voice.
   await own(page, "nonprofit", "UK", [{ lib: "xero", a: Object.assign({}, ANSWERED, { data: "Internal", copy: "Yes", exp: "Yes" }) }]);
   const c = await page.evaluate(() => board());
   expect(c).toContain("2. What we are fixing now (0)\n- Nothing");
-  expect(c).toContain("Decisions for the trustees (0):");
+  expect(c).toContain("3. What we need you to decide (0)\n- None"); // 3.5: was "Decisions for the trustees (0):"
   await step(page, 3);
   await expect(page.locator("#outH").locator("xpath=..")).toContainText("what we depend on, what we are fixing now, and what we need you to decide");
 });

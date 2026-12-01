@@ -261,7 +261,7 @@ test("What to do: nothing to do, and no tool answered", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "canva" }]);
   await step(page, 3);
   await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
-  await expect(page.locator("#view > .banner")).toContainText("1 of 1 tools are not answered yet");
+  await expect(page.locator("#view > .banner")).toContainText("1 of 1 tool is not fully answered yet, so it is not checked."); // 3.5 wording
 });
 
 test("What to do: a sole trader's lines are in their words", async ({ page }) => {

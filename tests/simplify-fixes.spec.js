@@ -144,7 +144,7 @@ test("fix 6: 'Open a saved file' is on steps 1 and 2, before and after there is 
   const file = JSON.stringify({ app: "stack-check", state: { v: 6, org: "nonprofit", loc: "UK", tools: [{ name: "Xero", data: "Internal" }, { name: "Canva", data: "None" }] } });
   await page.setInputFiles("#openAny", { name: "saved.json", mimeType: "application/json", buffer: Buffer.from(file) });
   await expect.poll(() => page.evaluate(() => [state.step, state.tools.length])).toEqual([4, 2]);
-  await expect(page.locator("#fileStatus")).toContainText("2 tools");
+  await expect(page.locator("#copiedTop")).toHaveText("Opened saved.json: 2 tools."); // 3.5: said where it can be seen
   await step(page, 2);
   await expect(page.locator("#saveAny")).toBeVisible();
   await expect(page.locator('label[for="openAny"]')).toBeVisible();
@@ -176,7 +176,8 @@ test("fix 9: the one-admin card uses device words for devices", async ({ page })
   const card = page.locator("ol.prio > li").first();
   await expect(card.locator("p.small b")).toContainText("Make sure a second person can get into each of them if the user leaves.");
   await expect(card).not.toContainText("Add a second admin");
-  expect(await page.evaluate(() => board())).toContain(`- Only one person can get into 2 tools: ${names}. Make sure a second person can get into each of them if the user leaves.`);
+  // 3.5: the summary's line is the plan's line (one list for both), so it no longer has the card's device words.
+  expect(await page.evaluate(() => board())).toContain(`- Give a second person full access to ${names}. (Each tool's person responsible)`);
   await own(page, "nonprofit", "UK", [{ lib: "win11", a: dev }, { lib: "xero", a: Object.assign({}, ANSWERED, { admins: "One person" }) }]);
   await step(page, 3);
   await openDetail(page);

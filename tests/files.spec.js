@@ -118,7 +118,9 @@ test("save to a file, clear everything, open the file: the answers come back", a
   await page.setInputFiles("#openFile0", { name: "saved.json", mimeType: "application/json", buffer: Buffer.from(saved.text) });
   await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: an opened file lands on the results
   expect(await page.evaluate(() => JSON.stringify(state.tools))).toBe(before);
-  await expect(page.locator("#fileStatus")).toContainText("9 tools");
+  // 3.5: the message is written where it can be seen, beside the summary button on What to do (not in the folded detail).
+  await expect(page.locator("#copiedTop")).toHaveText("Opened saved.json: 9 tools.");
+  await expect(page.locator("#copiedTop")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -182,7 +184,8 @@ test("an opened file cannot inject markup or odd values", async ({ page }) => {
     state: {
       v: 6, org: "<b>x</b>", loc: "Mars", ccy: "BTC", home: "<script>",
       tools: [
-        { key: "a", name: '<img src=x onerror="window.__pwned=1">', job: "<script>window.__pwned=1</script>", data: "Personal", owner: { toString: 1 }, nested: { a: 1 } },
+        // 3.5: fully answered, so the name also reaches the plan, the health table, the glance and the summary.
+        { key: "a", name: '<img src=x onerror="window.__pwned=1">', job: "<script>window.__pwned=1</script>", data: "Personal", owner: { toString: 1 }, nested: { a: 1 }, account: "Organisation", admins: "One person", signin: "No", depend: "Critical", copy: "No" },
         { key: "a", name: "Duplicate key", data: "None" },
         { name: "" },
       ],
@@ -201,6 +204,8 @@ test("an opened file cannot inject markup or odd values", async ({ page }) => {
   expect(s.journeys).toEqual([]);
   expect(await page.locator("#view img[src=x]").count()).toBe(0);
   await expect(page.locator("#view")).toContainText('<img src=x onerror="window.__pwned=1">');
+  for (const sel of ["table.health", "section.todo .plan", "section.glance"]) await expect(page.locator(sel), sel).toContainText('<img src=x onerror="window.__pwned=1">');
+  expect(await page.evaluate(() => board())).toContain('- <img src=x onerror="window.__pwned=1">: ');
   expect(await page.evaluate(() => window.__pwned)).toBe(0);
   expect(errors).toEqual([]);
 });

@@ -154,6 +154,9 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   expect(await page.evaluate(() => JSON.stringify(localStorage)), "the grid's answers are kept").toContain(MARKER + " grid");
   await page.click("#gridDone");
   await page.waitForFunction(() => state.step === 4);
+  // 3.5: every tool is fully answered by now, so the marker tool is checked and reaches the plan, the health table,
+  // the glance and the summary, and its words are walked there too.
+  expect(await page.evaluate(() => state.tools.filter((t) => !essentialsDone(t)).map((t) => t.name)), "every tool checked").toEqual([]);
   // 3.2: the health table: every Why, then every filter.
   const whys = page.locator("#view [data-hwhy]");
   expect(await whys.count(), "Why buttons").toBeGreaterThan(0);

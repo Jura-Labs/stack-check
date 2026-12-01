@@ -170,7 +170,8 @@ test("Decide tiles: no Critical tile; Personal data says 'tools hold this data';
   const tiles = page.locator(".tiles .tile");
   const headings = await page.locator(".tiles .tile .eyebrow").allTextContents();
   expect(headings).not.toContain("Critical");
-  await expect(tiles.filter({ has: page.locator(".eyebrow", { hasText: /^Personal data$/ }) })).toContainText("tools hold this data");
+  // 3.5: the tile is named "People's details", and says "tools hold them".
+  await expect(tiles.filter({ has: page.locator(".eyebrow", { hasText: /^People's details$/ }) })).toContainText("tools hold them");
   // "usually free" is gone from Fix it ourselves, now (Paul, 29 Sep)
   await expect(tiles.filter({ hasText: "Fix it ourselves, now" })).not.toContainText("usually free");
 });
