@@ -456,3 +456,4 @@ tr.hwhy td{background:var(--tint);font-size:.86rem}
 table.health tbody th{text-transform:none;letter-spacing:0;font-size:.9rem;font-weight:600}
 table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-width:9rem}
 .job .group h3{font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.seg2{margin-top:.3rem}
