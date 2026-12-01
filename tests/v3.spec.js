@@ -93,8 +93,9 @@ test("What matters to us: up to three high priorities and one lower, safety fixe
   await page.getByRole("button", { name: "Set back to important: Keeping costs manageable" }).click();
   expect(await page.evaluate(() => state.prio.money)).toBeUndefined();
   await page.getByLabel("We test new tools carefully before bringing them in").check();
-  await page.getByRole("group", { name: "Have you agreed rules for accounts, AI and new tools?" }).getByLabel("No").check();
-  expect(await page.evaluate(() => [state.pace, state.how.rule])).toEqual(["careful", "No"]);
+  // 3.5 r3 (decision 2): How we work is no longer on What matters (it ends the questions); the approach stays here.
+  await expect(page.locator('#view input[name^="how-"]')).toHaveCount(0);
+  expect(await page.evaluate(() => state.pace)).toBe("careful");
   await expect(page.locator("#toResultsM")).toHaveText("Show my actions"); // 3.2
   await page.click("#toResultsM");
   await page.waitForFunction(() => state.step === 4);
@@ -170,7 +171,11 @@ test("a sole trader's step 1, cards and summary are in their own words", async (
   await expect(page.locator("#pn-skills")).toHaveText("My skills and confidence");
   await expect(page.locator("#pn-purpose")).toHaveText("Supporting my purpose and values");
   // The organisation-type hint names "trustees" as an example of what changes; the new sections never do.
-  for (const sel of ["#mattersH", "#howH"]) await expect(page.locator(sel).locator("xpath=ancestor::section[1]")).not.toContainText(/trustee|board/);
+  // 3.5 r3 (decision 2): How I work is at the end of the questions now.
+  await expect(page.locator("#mattersH").locator("xpath=ancestor::section[1]")).not.toContainText(/trustee|board/);
+  await page.evaluate(() => { go(3); toHowPage(); });
+  await expect(page.locator("#howH")).toHaveText("How I work");
+  await expect(page.locator("#howH").locator("xpath=ancestor::section[1]")).not.toContainText(/trustee|board/);
   await page.evaluate(() => go(4));
   await expect(page.locator("ol.prio")).toContainText("Who: You");
   await expect(page.locator(".forboard")).toHaveCount(0);

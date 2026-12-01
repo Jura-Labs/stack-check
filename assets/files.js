@@ -161,6 +161,8 @@ function stateFromFile(text) {
     pace: m.pace,
     how: m.how,
     done: cleanDone(s.done),
+    // 3.5 r3: How we work (end of the questions) has been offered once.
+    howSeen: s.howSeen === true,
     stackTab: s.stackTab === "holders" ? "holders" : "layers",
     showLaw: s.showLaw !== false,
     org: oneOf(s.org, ORGS_ALL.map(function (o) { return o[0]; }), "nonprofit"),

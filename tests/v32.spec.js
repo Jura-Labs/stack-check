@@ -261,7 +261,11 @@ test("the grid edits the same answers as the per-tool pages, and its status cell
   expect(await page.evaluate(() => state.step)).toBe(2);
   await page.click("#nav2");
   await expect(page.locator("#gridH")).toBeVisible(); // the grid is remembered
+  // 3.5 r3 (decision 2): the first time, See what to do asks How we work (skippable), then shows What to do.
   await page.click("#gridDone");
+  await expect(page.locator("#howH")).toBeVisible();
+  expect(await page.evaluate(() => state.step)).toBe(3);
+  await page.click("#howNext");
   expect(await page.evaluate(() => state.step)).toBe(4);
 });
 

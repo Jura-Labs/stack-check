@@ -597,6 +597,10 @@ function leaveExample(){}
 var ASK="Quick question for everyone: what tools are you using for work?\n\nInclude free apps, AI tools such as ChatGPT or note-takers, WhatsApp groups, anything on your own phone or laptop, and anything you signed up for yourself.\n\nThere are no wrong answers. We just want to know what we have.";
 // Step 1's folds stay as they were when the page is redrawn, for example after a change of location.
 var FOLD1={};
+// The tool last removed on step 1, and where it was, so it can be put back (3.5 r3, F5).
+var UNDO=null;
+function undoHtml(){if(!UNDO)return "";var had=FIELDS.some(function(f){return ["name","job","kind","key","lib","note","where","based","open","exp","loc","hq"].indexOf(f)<0&&UNDO.t[f]!==""&&UNDO.t[f]!=null;});
+  return '<p class="small undo">Removed '+esc(UNDO.t.name)+(had?" and its answers":"")+'. <button type="button" class="btn small" id="undoRemove">Undo<span class="vh">: put back '+esc(UNDO.t.name)+'</span></button></p>';}
 // The last "found" message in Find a tool, and the timer that writes it.
 var FIND_MSG="",FIND_TIMER=null;
 // The currency that follows the place: the region's, or the country's own where it has one (28 Oct 2026).
@@ -634,7 +638,7 @@ function renderPick(){
   if(!SOLE())h+='<details class="fold" data-fold1="ask"'+(FOLD1.ask?" open":"")+'><summary>Before you start, ask your team</summary><div class="stack askfold"><p class="muted">Ask "What tools are you using for work?", not "What software does the organisation use?" People will always find tools to get their work done. Copy this message and send it round.</p>'+
     '<div class="askbox">'+esc(ASK)+'</div><div class="row"><button type="button" class="btn" id="copyAsk">Copy the message</button><span id="copied" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea></div></details>';
   h+='<section class="panel stack" aria-labelledby="pickH"><div class="s5 stack"><h2 id="pickH" tabindex="-1">Find your tools, one job at a time</h2><p class="muted">Ten everyday jobs. Tick what you use for each, or skip it. Count free tools, personal accounts used for work, and laptops. About 3 minutes a tool when you answer the questions; you can stop and carry on later.</p></div>'+
-    '<div class="s6 field"><label for="findTool">Know what you use? Find a tool</label><input type="search" id="findTool" placeholder="Type to filter the list" autocomplete="off" value="'+esc(state.findQ||"")+'"><span id="findNone" class="small muted" role="status" aria-live="polite">'+(state.findQ?esc(FIND_MSG):"")+'</span></div><p id="pickCount" class="small" role="status" aria-live="polite"></p><div class="groups">';
+    '<div class="s6 field"><label for="findTool">Know what you use? Find a tool</label><input type="search" id="findTool" placeholder="Type to filter the list" autocomplete="off" value="'+esc(state.findQ||"")+'"><span id="findNone" class="small muted" role="status" aria-live="polite">'+(state.findQ?esc(FIND_MSG):"")+'</span></div><p id="pickCount" class="small" role="status" aria-live="polite"></p>'+undoHtml()+'<div class="groups">';
   var byG={};LIB.forEach(function(g){byG[g.g]=g;});
   h+='<p class="small" id="jobProgress">'+(findQ?"Showing every job that matches.":"Job "+(state.job+1)+" of "+J+".")+'</p>';
   JOBS.forEach(function(job,ji){
@@ -716,14 +720,19 @@ function bindPick(){
   ft.addEventListener("input",function(){filterTools(true);});if(ft.value)filterTools(false);
   view.querySelectorAll("[data-lib]").forEach(function(b){b.addEventListener("click",function(){
     var id=b.dataset.lib,idx=state.tools.findIndex(function(t){return t.lib===id;});
-    if(idx>=0)state.tools.splice(idx,1);else state.tools.push(fromLib(BYID[id]));
+    // 3.5 r3 (F5): a removed tool can be put back with its answers, until the next step; ticking it again does the same.
+    if(idx>=0){UNDO={t:state.tools.splice(idx,1)[0],i:idx};}
+    else if(UNDO&&UNDO.t.lib===id){state.tools.splice(Math.min(UNDO.i,state.tools.length),0,UNDO.t);UNDO=null;}
+    else state.tools.push(fromLib(BYID[id]));
     leaveExample();state.cur=0;render();
     var again=view.querySelector('[data-lib="'+id+'"]');if(again)again.focus();
     // The time estimate rides on this one announcement, so it is heard no more often than the count.
     announceCount(idx>=0?"Removed":"Added",BYID[id].name);
   });});
   view.querySelectorAll("[data-remove]").forEach(function(b){b.addEventListener("click",function(){
-    state.tools=state.tools.filter(function(t){return t.key!==b.dataset.remove;});render();document.getElementById("newName").focus();});});
+    var idx=state.tools.findIndex(function(t){return t.key===b.dataset.remove;});if(idx<0)return;UNDO={t:state.tools.splice(idx,1)[0],i:idx};render();document.getElementById("newName").focus();announceCount("Removed",UNDO.t.name);});});
+  var un=document.getElementById("undoRemove");if(un)un.addEventListener("click",function(){if(!UNDO)return;var u=UNDO;UNDO=null;state.tools.splice(Math.min(u.i,state.tools.length),0,u.t);render();
+    var c=u.t.lib&&view.querySelector('[data-lib="'+u.t.lib+'"]');(c||document.getElementById("newName")).focus();announceCount("Put back",u.t.name+" with its answers");});
   document.getElementById("addTool").addEventListener("click",function(){
     var n=document.getElementById("newName").value.trim(),nm=document.getElementById("newName");if(!n){nm.setAttribute("aria-invalid","true");nm.setAttribute("aria-describedby","newNameErr");var er=document.getElementById("newNameErr");if(er)er.textContent="Type the tool's name first.";nm.focus();return;}
     state.tools.push(fromLib({name:n,job:document.getElementById("newJob").value.trim()}));leaveExample();render();document.getElementById("newName").focus();announceCount("Added",n);
@@ -766,7 +775,7 @@ function renderGrid(){
   view.querySelectorAll("[data-page]").forEach(function(b){b.addEventListener("click",function(){state.grid=false;state.cur=+b.dataset.page;render();focusHeading("#askH");});});
   document.getElementById("toPages").addEventListener("click",function(){state.grid=false;render();focusHeading("#askH");});
   document.getElementById("gridBack").addEventListener("click",function(){go(2);});
-  document.getElementById("gridDone").addEventListener("click",function(){go(4);});
+  document.getElementById("gridDone").addEventListener("click",function(){if(state.howSeen)go(4);else toHowPage();});
 }
 // ---------- Step 2 ----------
 function pdotLabel(x){return (essentialsDone(x)?'<span aria-hidden="true">✓ </span><span class="vh">Answered: </span>':"")+esc(x.name);}
@@ -780,8 +789,22 @@ function whyList(t){
   var w=why(t),all=[].concat(w.safety,w.control,w.exit,w.mission);
   return all.length?'<ul class="why">'+all.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>':"";
 }
+// 3.5 r3 (F13): "Tool 2 of 3. Answered. 1 of 3 answered.", the same count as the step bar.
+function askCount(t,i,n){var a=state.tools.filter(essentialsDone).length;return "Tool "+(i+1)+" of "+n+". "+(essentialsDone(t)?"Answered.":"Not answered yet.")+(n>1?" "+a+" of "+n+" answered.":"");}
+function toHowPage(){state.howPage=true;state.howSeen=true;render();window.scrollTo({top:0});focusHeading("#howH");}
+function renderHowWork(){
+  view.innerHTML=(state.mode==="example"?'<p class="note">This is the example. Try answering: nothing here is saved.</p>':"")+howHtml()+
+    '<div class="navrow"><button type="button" class="btn" id="howBack">'+(state.grid?"Back to the grid":"Back to the last tool")+'</button><span class="row"><button type="button" class="btn ghost" id="howSkip">Skip these questions</button><button type="button" class="btn primary" id="howNext">See what to do</button></span></div>'+SAVE_ROW;
+  bindHow();bindSaveRow();
+  document.getElementById("howBack").addEventListener("click",function(){state.howPage=false;state.cur=state.tools.length-1;render();window.scrollTo({top:0});focusHeading(state.grid?"#gridH":"#askH");});
+  document.getElementById("howSkip").addEventListener("click",function(){go(4);});
+  document.getElementById("howNext").addEventListener("click",function(){go(4);});
+}
 function renderAsk(){
-  if(!state.tools.length){go(2);return;}
+  // 3.5 r3 (F17): with no tools there is nothing to ask; say so, rather than showing the list without a word.
+  if(!state.tools.length){view.innerHTML='<section class="panel stack" aria-labelledby="askH"><h2 id="askH">The questions</h2><p>There are no tools on your list yet, so there are no questions to answer. Tick the tools you use first.</p><div class="row"><button type="button" class="btn primary" id="toTools1">Find your tools</button></div></section>';document.getElementById("toTools1").addEventListener("click",function(){go(2);});return;}
+  // Decision 2 (Paul, 1 Dec 2026): How we work is asked once, after the last tool and before What to do.
+  if(state.howPage){renderHowWork();return;}
   if(state.grid){renderGrid();return;}
   if(state.cur>=state.tools.length)state.cur=state.tools.length-1;
   view.querySelectorAll("details.kindfold").forEach(function(d){KIND_OPEN[d.id.slice(9)]=d.open;});
@@ -789,7 +812,7 @@ function renderAsk(){
   var t=state.tools[state.cur],i=state.cur,n=state.tools.length,k=t.key,d=dev(t);
   var h='<ul class="progress" aria-label="Your tools">'+state.tools.map(function(x,j){
     return '<li><button type="button" class="pdot'+(essentialsDone(x)?" done":"")+'" data-jump="'+j+'"'+(j===i?' aria-current="true"':"")+'>'+pdotLabel(x)+'</button></li>';}).join("")+'</ul>';
-  h+='<section class="panel stack" aria-labelledby="askH"><div class="cardhead"><h2 id="askH">'+esc(t.name)+'</h2><span class="muted small">Tool '+(i+1)+' of '+n+'. '+(function(a){return a?a+' answered, '+(n-a)+' to go.':'Not answered yet.';})(state.tools.filter(essentialsDone).length)+'</span></div>'+
+  h+='<section class="panel stack" aria-labelledby="askH"><div class="cardhead"><h2 id="askH">'+esc(t.name)+'</h2><span class="muted small" id="askCount">'+askCount(t,i,n)+'</span></div>'+
     (n>1?'<div class="row small"><button type="button" class="btn ghost" id="toGrid">Answer all tools in one grid</button><span class="muted">The same questions, one row per tool.</span></div>':"");
   // 3.1 (Paul, 1 Dec 2026, "8 + safeguards"): the questions that set the lights are on screen; everything else is
   // in one fold, More about this tool. Export and data location are asked on screen only for a tool added by hand,
@@ -878,13 +901,14 @@ function renderAsk(){
   var tr=document.getElementById("toResults");if(tr)tr.addEventListener("click",function(){go(4);});
   var tg=document.getElementById("toGrid");if(tg)tg.addEventListener("click",function(){state.grid=true;render();focusHeading("#gridH");});
   bindSaveRow();
-  document.getElementById("nextT").addEventListener("click",function(){if(i===n-1)go(4);else{state.cur++;render();window.scrollTo({top:0});focusHeading("#askH");}});
+  document.getElementById("nextT").addEventListener("click",function(){if(i===n-1){if(state.howSeen)go(4);else toHowPage();}else{state.cur++;render();window.scrollTo({top:0});focusHeading("#askH");}});
   function partial(){
 
     // Write the note only when it changes: a live region re-reads a replaced node on every keystroke (a11y audit of PR #47).
     var af=document.getElementById("aiFlag"),fh=aiFlag(t);if(af&&af.innerHTML!==fh)af.innerHTML=fh;
     var ps=document.getElementById("peopleSum");if(ps){var cr=t.depend==="Critical"&&!dev(t)&&!app(t),fs=["access","whyhave"].concat(cr?["supc","notice","others"]:[]);ps.textContent="People"+(cr?" and the supplier":"")+" (optional, "+fs.filter(function(f){return t[f];}).length+" of "+fs.length+" answered)";}
     var sm=document.getElementById("missionSum");if(sm)sm.textContent=ML()+" check (optional, "+["ai","rights","env","fits"].filter(function(f){return t[f];}).length+" of 4 answered)";
+    var ac=document.getElementById("askCount");if(ac)ac.textContent=askCount(t,i,n);
     var dot=view.querySelector('[data-jump="'+i+'"]');if(dot){dot.classList.toggle("done",essentialsDone(t));dot.innerHTML=pdotLabel(t);}stepCounts();
     save();
   }
@@ -1261,11 +1285,11 @@ function copy(text,where){
   else fallback();
 }
 var STEP_NAMES=["Your tools","The questions","What to do"];
-function stepTitle(){document.title=HOWV?"How this works: Technology Check":state.step===1?"What matters to us: Technology Check":state.step?"Step "+NAVOF[state.step]+" of 3, "+STEP_NAMES[NAVOF[state.step]-1]+": Technology Check":"Technology Check by Jura Labs: stay in command of your technology";}
+function stepTitle(){document.title=HOWV?"How this works: Technology Check":state.step===1?(SOLE()?"What matters to me: Technology Check":"What matters to us: Technology Check"):state.step?"Step "+NAVOF[state.step]+" of 3, "+STEP_NAMES[NAVOF[state.step]-1]+": Technology Check":"Technology Check by Jura Labs: stay in command of your technology";}
 // On a step change, move focus to the new step's first heading, so keyboard and
 // screen-reader users start at the top of the new content (WCAG 2.4.3).
 function focusHeading(sel){var h=document.querySelector(sel||"#view > .banner, #view h2");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}}
-function go(n){HOWV=false;state.step=n;render();window.scrollTo({top:0});focusHeading();}
+function go(n){HOWV=false;state.step=n;state.howPage=false;if(n!==2)UNDO=null;render();window.scrollTo({top:0});focusHeading();}
 // Keep focused fields clear of the sticky step bar (WCAG 2.2, 2.4.11). A bar taller than a fifth of
 // the screen (large text on a phone) scrolls with the page instead, and then needs no padding (2 Nov 2026).
 // Above phone width the three steps are one row where they fit, otherwise one a row (3.0), never

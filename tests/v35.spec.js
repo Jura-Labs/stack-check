@@ -224,10 +224,18 @@ async function tryExample(page) {
   await expect(page.locator("#view p.note").first()).toContainText("This is the example.");
   await page.getByRole("button", { name: "High priority: Keeping costs manageable" }).click();
   await page.locator('#view input[name="pace"]').last().evaluate((e) => e.click());
+  await expect(page.locator("#exampleEdit")).toBeHidden();
+  await page.click("#toResultsM");
+  await page.waitForFunction(() => state.step === 4);
+  // 3.5 r3 (decision 2): How we work ends the questions: the last tool's See what to do asks it once.
+  await page.evaluate(() => { state.cur = state.tools.length - 1; go(3); });
+  await page.click("#nextT");
+  await expect(page.locator("#howH")).toBeVisible();
+  await expect(page.locator("#view p.note").first()).toContainText("This is the example.");
   await page.locator('#view input[name="how-call"][value="Yes"]').evaluate((e) => e.click());
   await expect(page.locator("#exampleEdit")).toBeHidden();
   expect(await page.evaluate(() => [state.mode, state.prio.money, !!state.pace, state.how.call])).toEqual(["example", "High", true, "Yes"]);
-  await page.click("#toResultsM");
+  await page.click("#howNext");
   await page.waitForFunction(() => state.step === 4);
   await expect(page.locator("section.todo p.small.muted").filter({ hasText: "This is the example" })).toHaveText("This is the example: you can tick actions to see how the plan works, but nothing is saved.");
   const box = page.locator("section.todo input[data-done]").first();

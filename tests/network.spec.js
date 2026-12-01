@@ -139,6 +139,12 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
     expect(cards, `tool ${i}: big answer cards clicked`).toBeGreaterThan(0);
     await page.click("#nextT");
   }
+  // 3.5 r3 (decision 2): after the last tool, How we work: every answer of every question.
+  await expect(page.locator("#howH")).toBeVisible();
+  for (const g of await page.$$eval('#view input[type="radio"][name^="how-"]', (els) => [...new Set(els.map((e) => e.name))])) {
+    const n = await page.locator(`#view input[name="${g}"]`).count();
+    for (let k = 0; k < n; k++) await page.locator(`#view input[name="${g}"]`).nth(k).evaluate((e) => e.click());
+  }
 
   // 3.2: the grid, from the questions: the marker in every "Who is responsible" field, and a choice in every row's
   // answers (the second option, so each answer changes).

@@ -125,10 +125,16 @@ function mattersHtml(){
     '<p class="small" id="pcount">'+hi+' of 3 chosen. Lower priority: '+(lo?"chosen":"none chosen")+'.'+(hi>=3?" To choose another, set one back to important.":"")+'</p><p id="pstatus" class="vh" role="status" aria-live="polite"></p>'+
     (sole?"":'<p class="small muted">Someone else in your organisation may see this differently, and that is useful: talk it through with a colleague or '+(BOARD()==="trustees"?"trustee":"board member")+'.</p>')+
     '<fieldset class="q"><legend>How '+(sole?"do I":"do we")+' approach new technology? Choose one.</legend>'+radios("pace",paceList().map(function(p){return p[0];}),state.pace||"",paceList().map(function(p){return p[1];}))+'</fieldset></section>';
-  h+='<section class="panel stack" aria-labelledby="howH"><div class="s4 stack"><h2 id="howH">'+(sole?"How I work":"How we work")+'</h2><p class="muted">Four questions about how '+(sole?"you work":"your organisation works")+'.</p></div><div class="qgrid">'+
-    HOW.map(function(x){return '<fieldset class="q"><legend>'+esc(sole?x[2]:x[1])+'</legend>'+radios("how-"+x[0],x[3],howAns(x[0]))+'</fieldset>';}).join("")+'</div></section>';
   return h;
 }
+// Decision 2 (Paul, 1 Dec 2026): How we work is the end of the questions (step 2), asked once after the last tool and
+// before What to do, and can be skipped. The answers are the same fields (state.how).
+function howHtml(){
+  var sole=SOLE();
+  return '<section class="panel stack" aria-labelledby="howH"><div class="s4 stack"><h2 id="howH">'+(sole?"How I work":"How we work")+'</h2><p class="muted">Last, four questions about how '+(sole?"you work":"your organisation works")+', not about one tool. They are optional: skip them if you like.</p></div><div class="qgrid">'+
+    HOW.map(function(x){return '<fieldset class="q"><legend>'+esc(sole?x[2]:x[1])+'</legend>'+radios("how-"+x[0],x[3],howAns(x[0]))+'</fieldset>';}).join("")+'</div></section>';
+}
+function bindHow(){HOW.forEach(function(x){view.querySelectorAll('input[name="how-'+x[0]+'"]').forEach(function(r){r.addEventListener("change",function(){state.how=Object.assign({},state.how||{});state.how[x[0]]=r.value;leaveExample();save();});});});}
 function bindMatters(){
   view.querySelectorAll("[data-prio]").forEach(function(b){b.addEventListener("click",function(){
     var id=b.dataset.prio,v=b.dataset.v;state.prio=Object.assign({},state.prio||{});if(v==="Important")delete state.prio[id];else state.prio[id]=v;
@@ -140,7 +146,6 @@ function bindMatters(){
     var f=view.querySelector('[data-prio="'+id+'"]:not([disabled])');if(f)f.focus();
   });});
   view.querySelectorAll('input[name="pace"]').forEach(function(r){r.addEventListener("change",function(){state.pace=r.value;leaveExample();save();});});
-  HOW.forEach(function(x){view.querySelectorAll('input[name="how-'+x[0]+'"]').forEach(function(r){r.addEventListener("change",function(){state.how=Object.assign({},state.how||{});state.how[x[0]]=r.value;leaveExample();save();});});});
 }
 // The two questions on step 3: does it cover the basics (the lights), and does it support what matters to us.
 function basicsLine(done){
