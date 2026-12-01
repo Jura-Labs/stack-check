@@ -27,12 +27,17 @@ test("at 320px with text at 150% and 200%, step names never break mid-word and a
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), size).toBeLessThanOrEqual(0);
     if (b.position === "static") expect(await page.evaluate(() => document.documentElement.style.scrollPaddingTop), size).toBe("");
   }
-  // Back to normal text, the bar is one row and sticky again.
+  // Back to normal text, the bar is one row. 3.5 r3: at phone width (560px and narrower) the bar scrolls with the page,
+  // so it never sits over a button (axe target-size at 320px); it is sticky again above phone width.
   await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
   await page.waitForTimeout(50);
   const b = await bar(page);
-  expect(b.position).toBe("sticky");
+  expect(b.position).toBe("static");
+  expect(await page.evaluate(() => document.documentElement.style.scrollPaddingTop)).toBe("");
   expect(b.lines).toEqual([1, 1, 1]);
+  await page.setViewportSize({ width: 600, height: 640 });
+  await page.waitForTimeout(50);
+  expect((await bar(page)).position).toBe("sticky");
 });
 
 test("on a desktop, tabbing to a chip scrolled under the sticky bar brings it clear of the bar", async ({ page }) => {

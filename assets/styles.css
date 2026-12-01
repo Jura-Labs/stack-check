@@ -156,7 +156,7 @@ td.num{font-variant-numeric:tabular-nums;font-family:var(--f-data);font-size:.82
 .toast{font-size:.85rem;color:var(--good);font-weight:600}
 .legend{display:flex;flex-wrap:wrap;gap:.8rem;font-size:.82rem;color:var(--muted)}
 .flags{list-style:none;margin:0;padding:0;display:grid;gap:.3rem;font-size:.86rem}
-.flags li{display:grid;grid-template-columns:1rem 1fr;gap:.4rem;align-items:start}
+.flags li{display:grid;grid-template-columns:1rem minmax(0,1fr);overflow-wrap:anywhere;gap:.4rem;align-items:start}
 .flags svg{width:.7rem;height:.7rem;margin-top:.35rem}
 .flags .risk svg{fill:var(--bad)}
 .flags .watch svg{fill:var(--warn)}
@@ -283,6 +283,9 @@ input[type=text],input[type=number],input[type=date],select,.opt span,.chip,.btn
 /* The same when large text makes the bar more than a fifth of the screen (320px wide, text at
    200%: 145px of 640). app.js measures the bar and sets the class (a11y audit, 2 Nov 2026). */
 nav.steps.tall{position:static}
+/* 3.5 r3: and on phones (560px and narrower). There a sticky bar sat over buttons the page had scrolled under it
+   (axe target-size at 320px, round 3), so it scrolls with the page there too. */
+@media (max-width:560px){nav.steps{position:static}}
 
 /* Folded sections on Decide ("Thinking of changing a tool?"). */
 details.fold{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:.2rem .9rem}
@@ -474,7 +477,9 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
 .tabs3 [role=tab][aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .layers{display:grid;gap:.6rem}
 .layer{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:.8rem;border:1px solid var(--line);border-radius:12px;padding:.7rem;background:var(--surface)}
-@media (max-width:640px){.layer{grid-template-columns:1fr}}
+@media (max-width:640px){.layer{grid-template-columns:minmax(0,1fr)}}
+.layers,.layer,.layer>*{min-width:0}
+.layer{overflow-wrap:anywhere}
 .lhead h3{font-size:.95rem;margin:0}.lnum{display:inline-grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:.75rem;margin-right:.35rem}
 .stiles{display:flex;flex-wrap:wrap;gap:.6rem}
 .stile{flex:1 1 13rem;min-width:0;border:2px solid var(--line);border-radius:10px;padding:.55rem .65rem;display:grid;gap:.3rem;background:var(--bg)}
@@ -505,3 +510,26 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
   .tabs3 [role=tab][aria-selected=true]{border:3px solid Highlight}
   .tabs3 [role=tab][aria-selected=true]::before{content:"✓ " / ""}
 }
+/* 3.5 (persona walk): on a phone the health table is one card per tool, each check named. */
+@media (max-width:640px){
+  table.health{min-width:0}
+  table.health thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  table.health,table.health tbody,table.health tr,table.health th,table.health td{display:block;width:100%}
+  table.health tr[data-hrow]{border:1px solid var(--line);border-radius:10px;padding:.4rem .6rem;margin-bottom:.5rem;background:var(--surface)}
+  table.health td,table.health th{border:0;padding:.2rem 0}
+  table.health td[data-label]{display:flex;justify-content:space-between;gap:.6rem;align-items:center}
+  table.health td[data-label]::before{content:attr(data-label);font-size:.82rem;color:var(--muted)}
+  table.health tr.hwhy td{border-radius:8px;padding:.5rem}
+}
+
+/* 3.5 r3: the first step, the priority line under a plan line, and the report's folds. */
+.todo .firststep{margin:.2rem 0;padding:.55rem .8rem;border-left:4px solid var(--accent);background:var(--tint);border-radius:6px}
+li.pcard .whyprio{display:block;margin:.1rem 0 0 1.9rem}
+details.healthfold>summary,details.fits>summary{font-weight:600}
+.hkey{margin:.4rem 0}
+
+/* 3.5: at large text on a narrow phone, long tool names and words wrap instead of widening the page. */
+.todogroup,.todogroup>*,.pcol,.pcard{min-width:0}
+.todogroup{grid-template-columns:minmax(0,1fr)}
+.todogroup h3,.todogroup li,.todogroup .when{overflow-wrap:anywhere}
+.todogroup .when{max-width:100%;white-space:normal}

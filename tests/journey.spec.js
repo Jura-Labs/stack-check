@@ -1,7 +1,7 @@
 // Fixes from the persona walk-through of 29 September 2026 (audience-tester):
 // finding tools, knowing where you are, saving on any step, the board summary.
 const { test, expect } = require("@playwright/test");
-const { fresh, step, openDetail, pick, toJob } = require("./helpers");
+const { fresh, step, openDetail, pick, toJob, parseBoard } = require("./helpers");
 
 async function startOwn(page) {
   await fresh(page);
@@ -97,7 +97,9 @@ test("the board summary: one line for second admins, no £0 costs, a date, and u
     return board();
   });
   expect(text).toMatch(/summary for our trustees, \d{1,2} \w+ \d{4}/);
-  expect(text).toContain("- Give a second person full access to 3 tools: Xero, Canva, Trello."); // 3.2: plain wording
+  // 3.5: the summary's line is the plan's line, with who does it.
+  expect(text).toContain("- Give a second person full access to Xero, Canva, Trello. (Each tool's person responsible)");
+  expect(text).not.toMatch(/- (Xero|Canva|Trello): /);
   expect(text).not.toContain("Listed licence costs");
   expect(text).toContain("1 tool is not answered yet and not included below.");
 });
@@ -226,10 +228,14 @@ test("a Mission concern on a tool that needs a fix still reaches the trustees", 
     return { action: action(t), board: board() };
   });
   expect(text.action).toBe("Fix it ourselves, now");
-  // 3.2: with no other decision, the heading is "To decide after the fix (n):" and there is no "(0): - None" line above it.
-  expect(text.board).toContain("To decide after the fix (1):");
-  expect(text.board).not.toContain("Decisions for the trustees (0):");
-  expect(text.board).toContain("Stripe");
+  // 3.5: the decision after the fix is a line under "3. What we need you to decide", counted there (was a heading of
+  // its own, "To decide after the fix (n):").
+  const dec = parseBoard(text.board).secs[1];
+  expect(dec.n).toBe(1);
+  expect(dec.items).toHaveLength(1);
+  // 3.5 r3 (F7): the summary is written to the trustees, so it asks them directly.
+  expect(dec.items[0]).toMatch(/^- Stripe, after the fix above: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept that\. \(/);
+  expect(dec.lines).not.toContain("- None");
 });
 
 // Register v2.2 (decision 2026-09-30): the questions follow the kind.

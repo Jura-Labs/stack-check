@@ -8,8 +8,8 @@
    changes a light or an action. Every name goes through esc(). */
 "use strict";
 var DEPEND_RANK={Critical:0,Important:1,Minor:2};
-function actClass(t){var a=answered(t)?action(t):"";return a===FIX?"now":a===DECIDE?"dec":a===YEAR?"year":a?"ok":"none";}
-function actWord(t){return answered(t)?ACT(action(t)):"Not answered yet";}
+function actClass(t){var a=scored(t)?action(t):"";return a===FIX?"now":a===DECIDE?"dec":a===YEAR?"year":a?"ok":"none";}
+function actWord(t){return scored(t)?ACT(action(t)):"Not fully answered yet";}
 function stackSort(a,b){var o=["now","dec","year","ok","none"];return (DEPEND_RANK[a.depend]==null?3:DEPEND_RANK[a.depend])-(DEPEND_RANK[b.depend]==null?3:DEPEND_RANK[b.depend])||o.indexOf(actClass(a))-o.indexOf(actClass(b));}
 function libOf(t){return t.lib&&BYID[t.lib]||null;}
 // The main account people sign in with: a guess, labelled as one (no question asks it yet).
@@ -22,16 +22,17 @@ function signInWords(t,main){if(dev(t))return "Everything else is opened on thes
 function tile(t,main){
   return '<div class="stile '+actClass(t)+' '+({Critical:"d-Critical",Important:"d-Important",Minor:"d-Minor"}[t.depend]||"d-none")+'"><div class="stop"><b>'+esc(t.name)+'</b><span class="when '+actClass(t)+'">'+esc(actWord(t))+'</span></div>'+
     '<div class="small">'+(own(t)?"Responsible: "+esc(ownerName(t)):'<span class="nobody">Nobody responsible yet</span>')+(DEPEND_RANK.hasOwnProperty(t.depend)?" · "+{Critical:"Can't work without it",Important:"Would hurt to lose",Minor:"Could manage without"}[t.depend]:"")+'</div>'+
-    (peopleMark(t)?'<div class="small">'+peopleMark(t)+'</div>':"")+(answered(t)?checkMarks(t):"")+'<div class="small muted">'+esc(signInWords(t,main))+'</div></div>';
+    (peopleMark(t)?'<div class="small">'+peopleMark(t)+'</div>':"")+(scored(t)?checkMarks(t):"")+'<div class="small muted">'+esc(signInWords(t,main))+'</div></div>';
 }
 var LAYERS=[["devices","Devices","Laptops and phones everything is opened on"],["accounts","Accounts and sign-in","The main account people sign in with"],["everyday","Everyday tools","Email, files, newsletters, money, bookings"],["ai","AI tools","Chat assistants and AI features"]];
 function layersView(ts){
   var main=mainAccount(ts),pers=ts.filter(function(t){return t.account==="Personal"&&!dev(t)&&!app(t);});
-  var h='<div class="layers">'+LAYERS.map(function(L,i){var tl=ts.filter(function(t){return layerOf(t,main)===L[0];}).sort(stackSort);
-    var extra=L[0]==="accounts"&&pers.length?'<div class="stile personal"><div class="stop"><b>Personal accounts</b></div><div class="small">Not in the organisation\'s name: '+esc(pers.map(function(t){return t.name;}).join(", "))+'. If that person leaves, the work can leave with them.</div></div>':"";
+  // 3.5 r3 (text review no. 11): the key as three short rows; the marks' order is in each mark's own label.
+  var h='<ul class="small muted key3"><li><b>Colour:</b> red fix now, amber decide or plan, green fine.</li><li><b>Size:</b> bigger boxes are the tools you rely on most.</li><li><b>Marks:</b> the five checks. Circle OK, triangle Check, square Problem.</li><li><b>In order:</b> '+CHECKS.map(function(c){return esc(checkName(c[0]));}).join(", ")+'.</li></ul>'+(main?'<p class="small muted">We have guessed that '+esc(main.name)+' is the main account people sign in with.</p>':"");
+  h+='<div class="layers">'+LAYERS.map(function(L,i){var tl=ts.filter(function(t){return layerOf(t,main)===L[0];}).sort(stackSort);
+    var extra=L[0]==="accounts"&&pers.length?'<div class="stile personal"><div class="stop"><b>Personal accounts</b></div><div class="small">'+(SOLE()?"In your personal account: ":"Not in the organisation\'s name: ")+esc(pers.map(function(t){return t.name;}).join(", "))+(SOLE()?". If you lose that account, the work goes with it.":". If that person leaves, the work can leave with them.")+'</div></div>':"";
     return '<div class="layer" role="group" aria-labelledby="ly-'+L[0]+'"><div class="lhead"><h3 id="ly-'+L[0]+'"><span class="lnum" aria-hidden="true">'+(i+1)+'</span>'+L[1]+'</h3><p class="small muted">'+L[2]+'</p></div><div class="stiles">'+
       (tl.length||extra?tl.map(function(t){return tile(t,main);}).join("")+extra:'<p class="small muted">None listed.</p>')+'</div></div>';}).join("")+'</div>';
-  h+='<p class="small muted">Boxes are coloured by what to do: red, fix it now; amber, a decision or this year; green, no action needed. Bigger boxes are the tools you rely on most. The five marks on each box are, in order: '+CHECKS.map(function(c){return esc(checkName(c[0]));}).join(", ")+'. A circle is OK, a triangle is Check, a square is a problem, and an outline is not checked.'+(main?" We have guessed that "+esc(main.name)+" is the main account people sign in with.":"")+'</p>';
   h+='<details class="facts"><summary>What sits on what, as a table</summary><div class="tablewrap" role="region" aria-label="What sits on what, as a table" tabindex="0"><table class="reg"><thead><tr><th scope="col">Tool</th><th scope="col">Layer</th><th scope="col">How much you rely on it</th><th scope="col">Who is responsible</th><th scope="col">What to do</th><th scope="col">How people sign in</th></tr></thead><tbody>'+
     LAYERS.map(function(L){return ts.filter(function(t){return layerOf(t,main)===L[0];}).sort(stackSort).map(function(t){return '<tr><th scope="row">'+esc(t.name)+'</th><td data-label="Layer">'+L[1]+'</td><td data-label="How much you rely on it">'+esc(t.depend||"Not answered")+'</td><td data-label="Who is responsible">'+(own(t)?esc(ownerName(t)):"Nobody yet")+'</td><td data-label="What to do">'+esc(actWord(t))+'</td><td data-label="How people sign in">'+esc(signInWords(t,main))+'</td></tr>';}).join("");}).join("")+'</tbody></table></div></details>';
   return h;

@@ -83,7 +83,9 @@ function orgCards(done){
     if(call&&call!=="Yes")st.push("This week: write down who to call if an account is taken over (each important supplier's support, your bank, someone who can help with technology). Keep it where you can reach it without the account, such as on paper. If people's information may have been seen, check whether you must tell "+law+".");
     if(rule&&rule!=="Yes")st.push(sole?"This month: write three short rules for yourself, for accounts, for AI and for bringing in new tools.":"At your next team or "+(BOARD()==="trustees"?"trustees'":"board")+" meeting: agree three short rules, for accounts, for AI and for bringing in new tools.");
     if(written&&written!=="Yes")st.push("Within the next few months: for each critical tool"+(crit.length?" ("+crit.map(function(t){return oneLine(t.name);}).join(", ")+")":"")+", write one page: who owns it, how to get in, where the download is and when it renews."+(sole?"":" Check the pages when someone joins or leaves."));
-    out.push({id:"how",kind:"now",themes:["safe","skills","independence","people"],title:sole?"Agree how I work":"Agree how we work",scope:sole?"Covers all your work, not one tool.":"Covers the whole organisation, not one tool.",
+    // 3.5 r3 (F7, text review no. 6): the plan line and the summary keep the card's first step after a colon.
+    var first=call&&call!=="Yes"?"write down who to call if an account is taken over":rule&&rule!=="Yes"?(sole?"write three short rules for yourself, for accounts, AI and new tools":"agree three short rules, for accounts, AI and new tools"):"write one page for each critical tool: who owns it, how to get in, where the download is";
+    out.push({id:"how",code:(call&&call!=="Yes"?"c":"")+(rule&&rule!=="Yes"?"r":"")+(written&&written!=="Yes"?"w":""),first:first,kind:"now",themes:["safe","skills","independence","people"],title:sole?"Agree how I work":"Agree how we work",scope:sole?"Covers all your work, not one tool.":"Covers the whole organisation, not one tool.",
       problem:"Some of how "+(sole?"you work":"the organisation works")+" with its tools is not agreed or written down.",steps:st,
       meta:{who:sole?"You":"The person who runs "+(state.org==="nonprofit"?"the charity":"the organisation")+" day to day, with whoever looks after your tools",when:"Start this week",look:"In four weeks: is it done?"},help:helpFor(null,"responding to an incident")});
   }
@@ -93,7 +95,7 @@ function orgCards(done){
     steps:["Add each tool's cost and renewal date to one list.","Before each renewal, decide: keep, change plan, or cancel.","Ask the supplier whether it has a non-profit discount."].concat(sole?[]:["Name one person to keep the list up to date."]),
     meta:{who:sole?"You":BOARD()==="trustees"?"The treasurer, or whoever pays the bills":"Whoever pays the bills",when:"Before each renewal",look:"In six months"}});
   var acc=done.filter(function(t){return t.access==="Some people cannot"||t.access==="Not sure";});
-  if(acc.length)out.push({id:"access",kind:"year",themes:["people"],title:"Check everyone can use the tools they need",list:acc,
+  if(acc.length)out.push({id:"access",kind:"year",themes:["people"],title:sole?"Check the people who need your tools can use them":"Check everyone can use the tools they need",oldTitle:"Check everyone can use the tools they need",list:acc,
     problem:servedWords().charAt(0).toUpperCase()+servedWords().slice(1)+" may be left out if a form or booking page does not work for them, for example with a screen reader, on an old phone or in another language.",
     steps:["Ask two or three people who use it whether it works for them.","Read the supplier's accessibility statement.","Offer another way in, such as a phone number or a paper form."],
     meta:{who:sole?"You":"Whoever runs that activity",when:"Within the next few months",look:"In six months"}});
@@ -101,7 +103,7 @@ function orgCards(done){
   if(sup.length)out.push({id:"suppliers",kind:"year",themes:["independence","safe"],title:"Know where you stand with your critical suppliers",list:sup,
     problem:"For these critical tools you do not know who to contact, whether they warn you before changes, or who else handles your information for them.",
     steps:["Find the supplier's support contact and account manager, and write them next to the tool.","Check the terms for how much notice they give of changes and price rises.","Ask for their list of sub-processors (the other companies that handle your information for them). The supplier email on each tool's questions asks this."],
-    meta:{who:sole?"You":"Each tool's owner",when:"Within the next few months",look:"In six months"}});
+    meta:{who:sole?"You":"Each tool's person responsible",when:"Within the next few months",look:"In six months"}});
   return out;
 }
 function orgCardHtml(c){
@@ -123,10 +125,16 @@ function mattersHtml(){
     '<p class="small" id="pcount">'+hi+' of 3 chosen. Lower priority: '+(lo?"chosen":"none chosen")+'.'+(hi>=3?" To choose another, set one back to important.":"")+'</p><p id="pstatus" class="vh" role="status" aria-live="polite"></p>'+
     (sole?"":'<p class="small muted">Someone else in your organisation may see this differently, and that is useful: talk it through with a colleague or '+(BOARD()==="trustees"?"trustee":"board member")+'.</p>')+
     '<fieldset class="q"><legend>How '+(sole?"do I":"do we")+' approach new technology? Choose one.</legend>'+radios("pace",paceList().map(function(p){return p[0];}),state.pace||"",paceList().map(function(p){return p[1];}))+'</fieldset></section>';
-  h+='<section class="panel stack" aria-labelledby="howH"><div class="s4 stack"><h2 id="howH">'+(sole?"How I work":"How we work")+'</h2><p class="muted">Four questions about how '+(sole?"you work":"your organisation works")+'.</p></div><div class="qgrid">'+
-    HOW.map(function(x){return '<fieldset class="q"><legend>'+esc(sole?x[2]:x[1])+'</legend>'+radios("how-"+x[0],x[3],howAns(x[0]))+'</fieldset>';}).join("")+'</div></section>';
   return h;
 }
+// Decision 2 (Paul, 1 Dec 2026): How we work is the end of the questions (step 2), asked once after the last tool and
+// before What to do, and can be skipped. The answers are the same fields (state.how).
+function howHtml(){
+  var sole=SOLE();
+  return '<section class="panel stack" aria-labelledby="howH"><div class="s4 stack"><h2 id="howH">'+(sole?"How I work":"How we work")+'</h2><p class="muted">Last, four questions about how '+(sole?"you work":"your organisation works")+', not about one tool. They are optional: skip them if you like.</p></div><div class="qgrid">'+
+    HOW.map(function(x){return '<fieldset class="q"><legend>'+esc(sole?x[2]:x[1])+'</legend>'+radios("how-"+x[0],x[3],howAns(x[0]))+'</fieldset>';}).join("")+'</div></section>';
+}
+function bindHow(){HOW.forEach(function(x){view.querySelectorAll('input[name="how-'+x[0]+'"]').forEach(function(r){r.addEventListener("change",function(){state.how=Object.assign({},state.how||{});state.how[x[0]]=r.value;leaveExample();save();});});});}
 function bindMatters(){
   view.querySelectorAll("[data-prio]").forEach(function(b){b.addEventListener("click",function(){
     var id=b.dataset.prio,v=b.dataset.v;state.prio=Object.assign({},state.prio||{});if(v==="Important")delete state.prio[id];else state.prio[id]=v;
@@ -138,13 +146,14 @@ function bindMatters(){
     var f=view.querySelector('[data-prio="'+id+'"]:not([disabled])');if(f)f.focus();
   });});
   view.querySelectorAll('input[name="pace"]').forEach(function(r){r.addEventListener("change",function(){state.pace=r.value;leaveExample();save();});});
-  HOW.forEach(function(x){view.querySelectorAll('input[name="how-'+x[0]+'"]').forEach(function(r){r.addEventListener("change",function(){state.how=Object.assign({},state.how||{});state.how[x[0]]=r.value;leaveExample();save();});});});
 }
 // The two questions on step 3: does it cover the basics (the lights), and does it support what matters to us.
 function basicsLine(done){
   var n=done.filter(function(t){return action(t)!=="Keep";}).length;
   if(!done.length)return "No tools are answered yet.";
-  return n?n+" of "+done.length+" tools need something doing. "+(SOLE()?"Everyone gets the same checks.":"Every organisation gets the same checks."):"Yes. None of the "+done.length+" tools needs action now. Look again in 12 months.";
+  // 3.5 r3 (F8, text review no. 12; F18): counts in words, and the list is looked at again once a year.
+  if(done.length===1)return n?"Your tool needs something doing.":"Yes. Your tool needs no action now. Look at it again once a year.";
+  return n?n+" of "+done.length+" tools need"+(n===1?"s":"")+" something doing."+(SOLE()?"":" Every organisation gets the same checks."):"Yes. None of the "+done.length+" tools needs action now. Look at this list again once a year.";
 }
 function supportLines(entries){
   var hi=highThemes();
@@ -179,6 +188,6 @@ function forBoardHtml(done,fix,dec){
   if(howAns("rule")&&howAns("rule")!=="Yes")L.push(howAns("rule")==="No"?"There are no agreed rules yet for accounts, AI and new tools.":"Some rules for accounts, AI and new tools are not agreed yet.");
   var why=Object.create(null),n=0;done.forEach(function(t){if(OPT.whyhave.indexOf(t.whyhave)>=0){why[t.whyhave]=(why[t.whyhave]||0)+1;n++;}});
   if(n)L.push('<b>Why we have our tools:</b> '+esc(whyLine(why))+'.');
-  L.push('<b>Next check:</b> in six months. Start by noting what has been done since this one.');
+  L.push('<b>Next check:</b> once a year. Start by noting what has been done since this one.'); // 3.5 r3 (F18): one review interval for the list
   return '<div class="panel stack forboard" role="region" aria-labelledby="fbH"><h3 id="fbH">For the '+who+'</h3>'+L.map(function(x){return '<p class="small">'+x+'</p>';}).join("")+'</div>';
 }

@@ -13,7 +13,7 @@
 // present: the six found on 30 September were fixed and are now normal tests.)
 const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
-const { fresh, step, openDetail } = require("./helpers");
+const { fresh, step, openDetail, kindsAgree } = require("./helpers");
 
 // ---------- Assertion counting (optional: SC_ASSERT_LOG=/path/file) ----------
 let N = 0;
@@ -38,6 +38,7 @@ const WORD = { G: "Green", A: "Amber", R: "Red", N: "not checked", "-": "not ans
 const LISTED = new Proxy({}, { get: (o, a) => (!a || a === "Keep" ? null : a) });
 const NOBODY = "Nobody yet: name an owner"; // the owners section's heading (ownerTasks), unchanged in 3.2
 // 3.2: a "What to do" line for a tool with nobody responsible says "(Nobody yet)".
+// 3.5 r3 (F18): "backup sign-in codes" (was "recovery codes"); a sole trader's codes card is labelled This year (was Plan for it).
 const NOBODY_LINE = "Nobody yet";
 const ORDER = ["Fix it ourselves, now", "Fix now", "A decision for the trustees", "A decision for the board", "A decision for the team", "A decision for you", "This year"];
 // What the tool shows: a sole trader reads "Fix now" (Paul, 30 Nov 2026); the CSV keeps the register's words.
@@ -47,6 +48,12 @@ const CONTROL_REASONS = ["Nobody is responsible for it.", "It is in one person's
 // 3.2: the plain-English reasons (why() in assets/app.js).
 const SAFETY_REASONS = ["a password alone gets in", "needs more than a password to get in", "devices are not locked if lost", "A password alone gets in"];
 const EXIT_REASONS = ["You can only download some of the information.", "You may not be able to get your information out.", "You have no spare copy you have tried"];
+// 3.5 (flow review): the five checks have one set of names everywhere (checkName in assets/app.js): the "So far" row,
+// the register's minis and the health table. A sole trader's second check is "Not just me".
+// 3.5 r3 (decision 4): a sole trader reads "Fits my values".
+const LABELS = (sc) => ["Safe to use", sc.org === "sole" ? "Not just me" : "Someone in charge", "Free to leave", "Worth the cost", sc.org === "sole" ? "Fits my values" : "Fits our values"];
+// 3.5 r3 (F18): the register table's minis say OK, Check and Problem, as the health table does (the CSV keeps the register's words).
+const MINI = { G: "OK", A: "Check", R: "Problem", N: "not checked", "-": "not answered" };
 const MISSION_REASONS = ["It does not fit your mission.", "A serious human rights concern.", "A serious environmental concern.", "The supplier uses information about people that you keep in it to train its AI."];
 
 // 3.1: device advice follows the answers (deviceStep). Worked out by hand: encryption No or Some of them asks to
@@ -94,6 +101,8 @@ async function readStep2(page, i) {
       lights: [...off.querySelectorAll("#lr .light")].map(tx),
       suggested: tx(off.querySelector("#lr b")),
       why: [...off.querySelectorAll("#wb li")].map(tx),
+      // 3.5: the reasons by check, to see that every amber or red check has one.
+      byCheck: why(state.tools[i]),
     };
   }, i);
 }
@@ -124,7 +133,11 @@ async function readStep3(page) {
         // 3.3: the h3 reads "<label> (<count>)"; the label is in .when, and count is the muted span.
         groups: [...document.querySelectorAll("section.todo .todogroup")].map((g) => ({ when: tx(g.querySelector("h3 .when")), count: tx(g.querySelector("h3 .muted")), lines: [...g.querySelectorAll("li")].map(tx) })),
         // 3.3: #planProgress is also a p.small in section.todo.
-        fine: tx(document.querySelector("section.todo p.small:not(#planProgress)")),
+        // 3.5: also the "N actions across M tools" line and, in the example, a note; "No action needed:" is found by its words.
+        fine: tx([...document.querySelectorAll("section.todo p.small")].find((p) => /^No action needed:/.test(p.textContent.trim())) || null),
+        // 3.5: Worth a look, beside the plan: each tool with no action needed but an amber, with its first reason.
+        worth: [...document.querySelectorAll("section.todo .worthlook li")].map((li) => ({ name: tx(li.querySelector("b")).replace(/:$/, ""), text: tx(li) })),
+        chips: [...document.querySelectorAll("section.health-s [data-hf]")].map(tx),
         inFold: !!document.querySelector("details.detail section.todo"),
       },
     };
@@ -193,7 +206,7 @@ async function run(page, sc) {
     const t = T[i], s2 = await readStep2(page, i);
     soft(s2.name, "step 2 heading").toBe(t.name);
     soft(s2.onPage, "3.1: no So far row or why list on the questions page").toBe(false);
-    const labels = ["Safety", "Control", "Exit", "Value", ml];
+    const labels = LABELS(sc); // 3.5: the checks' own names (was "Safety", "Control", "Exit", "Value", and Mission or Values)
     const want = labels.map((l, k) => { const c = t.L[k]; return "GAR".includes(c) ? l + " " + WORD[c] : l + ": " + WORD[c]; });
     soft(s2.lights, `step 2 lights for ${t.name}`).toEqual(want);
     // lightsRow (read off the page since 3.1) uses the 3.2 wording too.
@@ -208,18 +221,33 @@ async function run(page, sc) {
     if (t.kind === "platform" && t.a && (t.a.where === DK || !t.a.where) && t.L[1] === "A") soft(s2.why, `step 2: platform reason for ${t.name}`).toContain("The platform does not say where it keeps information.");
     for (const w of t.why2 || []) soft(s2.why.join(" | "), `step 2 reason for ${t.name}`).toContain(w);
     for (const w of t.noWhy2 || []) soft(s2.why.join(" | "), `step 2: no such reason for ${t.name}`).not.toContain(w);
+    // 3.5 (flow review): every amber or red check has at least one reason (Value's reasons are in the health table).
+    [["safety", 0], ["control", 1], ["exit", 2], ["mission", 4]].forEach(([k, i]) => {
+      if ("AR".includes(t.L[i])) soft(s2.byCheck[k].length, `3.5: a reason for ${t.name}'s ${k} (${t.L[i]})`).toBeGreaterThan(0);
+      else soft(s2.byCheck[k], `3.5: no ${k} reason for ${t.name} when it is not amber or red`).toEqual([]);
+    });
   }
 
   // 2. Step 3 tiles.
   await step(page, 3);
   const s3 = await readStep3(page);
   const tile = (i) => s3.tiles[i] || {};
-  soft(s3.tiles.map((x) => x.label), "tile labels").toEqual(["Tools", "Personal data", SHOW(sc, "Fix it ourselves, now"), sc.decLabel, "This year"]);
-  soft(s3.tiles.map((x) => x.num), "tile numbers").toEqual([sc.tiles.tools, sc.tiles.pers, sc.tiles.fix, sc.tiles.dec, sc.tiles.year + (sc.board.ren || 0)]);
-  soft(tile(3).sub, "decision tile sub-label").toBe(sc.decSub || ml + " concerns");
+  // 3.5: "People's details"; the three action tiles count actions (the plan's lines, sc.plan), not tools.
+  // 3.5 r3 (F2): the first tile counts the tools that are checked (fully answered), not every tool listed.
+  soft(s3.tiles.map((x) => x.label), "tile labels").toEqual(["Tools checked", "People's details", SHOW(sc, "Fix it ourselves, now"), sc.decLabel, "This year"]);
+  soft(s3.tiles.map((x) => x.num), "tile numbers").toEqual([T.filter((t) => t.act).length, sc.tiles.pers, ...sc.plan]);
+  soft(tile(3).sub, "decision tile sub-label").toBe(sc.decSub || (sc.plan[1] === 1 ? "decision" : "decisions"));
+  soft([tile(2).sub, tile(4).sub], "3.5: action tiles say actions").toEqual([sc.plan[0] === 1 ? "action" : "actions", sc.plan[2] === 1 ? "action" : "actions"]);
+  // Literals: a decision line for each decision, and for each decision waiting on a fix.
+  soft(sc.plan[1], "scenario literals: decisions = decisions + decisions after a fix").toBe(sc.board.dec + sc.board.also);
+  soft(sc.tiles.dec, "scenario literals: the old decision tile counted the same").toBe(sc.plan[1]);
   if (sc.costLine) soft(tile(0).sub, "tools tile cost").toBe(sc.costLine);
   const unanswered = T.filter((t) => !t.act).length;
-  soft(s3.banner, "not-answered banner").toBe(unanswered ? `${unanswered} of ${T.length} tools are not answered yet, so they are not scored.` : null);
+  // 3.5: a tool counts once its essential questions are answered. As the app words it: "tool is/tools are" follows
+  // the number of tools, "it is/they are" the number not answered.
+  // 3.5 r3 (F2): the tools not fully answered are named once, in the banner.
+  const notYet = T.filter((t) => !t.act).map((t) => t.name);
+  soft(s3.banner, "not-answered banner").toBe(unanswered ? `Not answered yet: ${notYet.join(", ")}. ${unanswered === 1 ? "It still has questions to answer, so it is not checked yet." : "They still have questions to answer, so they are not checked yet."}` : null);
 
   // 3. "What to do".
   const groupItem = s3.items.find((x) => /can only be managed by one person|You are the only person/.test(x.title));
@@ -269,7 +297,8 @@ async function run(page, sc) {
   const how = s3.cards.find((c) => c.id === "how");
   if (how) soft(how.when, "how card label").toBe(SHOW(sc, "Fix it ourselves, now"));
   soft(single.map((x) => [x.title, x.when]), "What to do: tools, labels and order").toEqual(wantList);
-  soft(s3.intro, "What to do intro").toBe(sc.nothing ? "Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool." : "Everything not listed here can stay as it is. Please review again in 12 months.");
+  // 3.5 r3 (F18): the whole list is looked at again once a year.
+  soft(s3.intro, "What to do intro").toBe(sc.nothing ? "Nothing needs attention. Look at this list again once a year, or when " + (sc.org === "sole" ? "you start" : "someone starts") + " using a new tool." : "Everything not listed here can stay as it is. Look at this list again once a year.");
   for (const t of T) {
     const it = single.find((x) => x.title === t.name);
     if (!it) continue;
@@ -296,7 +325,8 @@ async function run(page, sc) {
     // pendingMission: Mission red and not approved. Only a Fix-now tool can carry one outside Decide.
     const pending = t.L[4] === "R" && !(t.a && t.a.approved);
     if (it.when !== "Decide" && !pending) soft(bold, `no Mission hand-off without a pending Mission (${t.name})`).not.toMatch(/Then (take|decide)/);
-    if (!["A decision for the trustees", "A decision for the board", "A decision for the team", "A decision for you"].includes(it.when) && pending) soft(bold, `Mission red on a ${it.when} tool (${t.name})`).toContain(sc.org === "sole" ? `Then decide whether you accept the ${ml} concern.` : `Then take the ${ml} concern to your ${sc.tr}.`);
+    // 3.5: "the values concern" in every organisation (was "the values concern" or "the values concern").
+    if (!["A decision for the trustees", "A decision for the board", "A decision for the team", "A decision for you"].includes(it.when) && pending) soft(bold, `Mission red on a ${it.when} tool (${t.name})`).toContain(sc.org === "sole" ? `Then decide whether you accept the values concern.` : `Then take the values concern to your ${sc.tr}.`);
     if (t.L[4] !== "R") soft(bold, `no Mission hand-off without a red Mission (${t.name})`).not.toContain("concern");
     if (t.L[0] !== "R") soft(why, `no Safety reason in the list (${t.name})`).not.toMatch(/a password alone gets in|needs more than a password|devices are not locked/); // 3.2 wording
   }
@@ -309,8 +339,8 @@ async function run(page, sc) {
   const fineN = answeredT.filter((t) => t.act === "Keep").length;
   soft(td.lead, "3.1: What to do lead").toBe(!answeredT.length ? "Answer the questions for at least one tool to see what to do." : needT.length
     // 3.2: "N of your M tools need attention. K are fine." (K left out when no tool is fine).
-    ? `${needT.length} of your ${answeredT.length} tool${answeredT.length === 1 ? "" : "s"} need${needT.length === 1 ? "s" : ""} attention.${fineN ? ` ${fineN} ${fineN === 1 ? "is" : "are"} fine.` : ""}`
-    : `All ${answeredT.length} of your tools are working well. ${td.groups.some((g) => g.lines.length) ? "There is one thing to plan for." : "Look again in 12 months."}`);
+    ? (answeredT.length === 1 ? "Your tool needs attention." : `${needT.length} of your ${answeredT.length} tools need${needT.length === 1 ? "s" : ""} attention.${fineN ? ` ${fineN} ${fineN === 1 ? "is" : "are"} fine.` : ""}`) // 3.5 r3 (text review no. 2)
+    : `${answeredT.length === 1 ? "Your tool is working well." : `All ${answeredT.length} of your tools are working well.`} ${((n) => n > 1 ? `There are ${n} things to plan for.` : n ? "There is one thing to plan for." : "Look at this list again once a year.")(td.groups.reduce((a, g) => a + g.lines.length, 0))}`); // 3.5: one tool; 3.5 r3: "Your tool", "once a year"
   const fixL = SHOW(sc, "Fix it ourselves, now"), groupKind = (w) => (w === fixL ? 0 : w === sc.decLabel ? 1 : w === "This year" ? 2 : 9);
   soft(td.groups.map((g) => groupKind(g.when)).every((k, i, a) => k < 9 && (!i || k > a[i - 1])), `3.1: groups in order, once each: ${td.groups.map((g) => g.when).join(" / ")}`).toBe(true);
   // 3.3: each group's heading counts its lines.
@@ -343,7 +373,7 @@ async function run(page, sc) {
   // 3.2: the names are followed by ", so a password alone is not enough.", so the card's closing full stop is dropped.
   if (signItem && signLines[0]) soft(signLines[0].l, "3.1: sign-in line names").toContain(" in " + signItem.muted.replace(/\.$/, "") + ", so a password alone is not enough.");
   if (groupItem) {
-    const gl = allLines.filter((x) => /^(Give a second person full access to|Write down the recovery codes for) /.test(x.l)); // 3.2 wording
+    const gl = allLines.filter((x) => /^(Give a second person full access to|Write down the backup sign-in codes for) /.test(x.l)); // 3.2 wording; 3.5 r3: "backup sign-in codes" (F18)
     soft(gl.length, "3.1: one admin line").toBe(1);
     if (gl[0]) soft(gl[0].l, "3.1: admin line names").toContain(groupItem.muted.replace(/\.$/, ""));
   }
@@ -354,6 +384,12 @@ async function run(page, sc) {
   const inCard = (name) => s3.cards.some((c) => c.muted && inList(c.muted, name));
   const keepNames = answeredT.filter((t) => t.act === "Keep").map((t) => t.name);
   soft(td.fine, "3.1: Working well line").toBe(keepNames.length && needT.length ? `No action needed: ${keepNames.join(", ")}.` : null);
+  // 3.5: Worth a look names the tools with no action needed that have an amber (from the literals), each with a reason.
+  const worthT = answeredT.filter((t) => t.act === "Keep" && t.L.includes("A"));
+  soft(td.worth.map((x) => x.name), "3.5: Worth a look").toEqual(worthT.map((t) => t.name));
+  for (const w of td.worth) soft(w.text.length, `3.5: Worth a look gives ${w.name} a reason`).toBeGreaterThan(w.name.length + 2);
+  // The health table's chips count tools, not actions.
+  soft(td.chips, "3.5: the health table's chips count tools").toEqual(answeredT.length ? [`All ${answeredT.length}`, `Needs something (${needT.length})`, `No action needed (${fineN})`] : []);
 
   // 5. Owners.
   if (sc.noOwners) soft(s3.noOwners, "no owner actions").toBe(true);
@@ -370,59 +406,52 @@ async function run(page, sc) {
   if (s3.owners.length) soft(s3.owners.findIndex((o) => o.head === NOBODY), "Nobody yet comes first").toBeLessThanOrEqual(0);
 
   // 6. Register table.
-  soft(s3.reg.map((r) => r.name), "register rows").toEqual(T.map((t) => t.name));
+  // 3.5 r3 (F2): the register table lists the checked tools only; a tool not fully answered is named once, in the banner.
+  soft(s3.reg.map((r) => r.name), "register rows").toEqual(T.filter((t) => t.act).map((t) => t.name));
   for (const t of T) {
     const r = s3.reg.find((x) => x.name === t.name);
     if (!r) continue;
-    soft(r.minis, `register lights for ${t.name}`).toEqual(["Safety", "Control", "Exit", "Value", ml].map((l, k) => l + ": " + WORD[t.L[k]]));
+    soft(r.minis, `register lights for ${t.name}`).toEqual(LABELS(sc).map((l, k) => l + ": " + MINI[t.L[k]])); // 3.5: the checks' names
     soft(r.act, `register action for ${t.name}`).toBe(t.act ? SHOW(sc, t.act) : "–");
   }
 
-  // 8. board(): counts match the tiles and the literals.
+  // 8. board(). 3.5 (Paul, 1 Dec 2026): sections 2 to 4 are the plan's three kinds of action, one line each, so the
+  // plan's columns, the tiles and the summary agree kind by kind (kindsAgree), and the counts are the hand-worked
+  // sc.plan. The old "Also to decide, after the fix", "To decide after the fix", "Plan for it" and "Also on our list"
+  // headings are gone: their lines are in the kinds now.
   const b = s3.board;
-  // 3.2: "fixing now (N)" counts the lines under it (checked below); the number of tools to fix is still checked
-  // against the Fix tile ("board fix = tile").
-  soft(b, "board: fixing now").toMatch(new RegExp(`2\\. What ${sc.org === "sole" ? "I am" : "we are"} fixing now \\(\\d+\\)`));
-  // 3.2: when the only decisions wait on a fix, the "(0): - None" heading is left out.
-  if (sc.board.dec || !sc.board.also) soft(b, "board: decisions").toContain(`${sc.org === "sole" ? "My decisions" : "Decisions for the " + sc.tr} (${sc.board.dec}):`);
-  else soft(b, "board: no empty decisions heading above the decisions after the fix").not.toContain(`${sc.org === "sole" ? "My decisions" : "Decisions for the " + sc.tr} (0):`);
-  // B2 (28 Oct 2026): "Nothing" under fixing now only when nothing at all is listed there.
-  const sec2 = b.slice(b.indexOf("2. What"), b.indexOf("3. What"));
-  // The lines straight under the heading; a sole trader's "Plan for it" list that follows has its own heading.
-  const sec2Lines = sec2.trim().split("\n").slice(1);
-  const sec2End = sec2Lines.findIndex((l) => !l.startsWith("- "));
-  const sec2Items = (sec2End < 0 ? sec2Lines : sec2Lines.slice(0, sec2End)).filter((l) => l !== "- Nothing");
-  soft(sec2.includes("- Nothing"), "board: Nothing only when section 2 is empty").toBe(sec2Items.length === 0);
-  // 3.2: the heading's number is the number of lines under it.
-  soft(Number((sec2.match(/fixing now \((\d+)\)/) || [])[1]), "3.2: fixing now (N) counts its lines").toBe(sec2Items.length);
-  // Register v2.3: "Review at renewal" (two or more reds) is part of "This year".
-  soft(b, "board: this year").toContain(`4. What ${sc.org === "sole" ? "I" : "we"} will look at this year (${sc.board.year + (sc.board.ren || 0)})`);
-  soft(b, "board: no separate renewal list").not.toContain("at renewal (");
-  // 3.2: "Also to decide, after the fix (n):", or "To decide after the fix (n):" when it is the only decision.
-  if (sc.board.also) soft(b, "board: also to decide").toContain(`${sc.board.dec ? "Also to decide, after the fix" : "To decide after the fix"} (${sc.board.also}):`);
-  else if (sc.board.also === 0) soft(b, "board: nothing else to decide").not.toMatch(/(Also to decide|To decide after the fix)/);
+  const ka = await kindsAgree(page, sc.title);
+  soft(ka.pb.secs.map((x) => x.n), "board: actions per kind").toEqual(sc.plan);
+  soft(b, "board: section headings").toContain(`2. What ${sc.org === "sole" ? "I am" : "we are"} fixing now (${sc.plan[0]})`);
+  soft(b, "board section 3 heading").toContain(`${sc.org === "sole" ? "3. What I need to decide" : "3. What we need you to decide"} (${sc.plan[1]})`);
+  soft(b, "board: this year").toContain(`4. What ${sc.org === "sole" ? "I" : "we"} will look at this year (${sc.plan[2]})`);
+  soft(b, "board: no separate headings").not.toMatch(/at renewal \(|Also to decide|To decide after the fix|Plan for it|Also on (our|my) list|Decisions for the|My decisions/);
+  // Each decision waiting on a fix is one line in section 3 (the plan has the same line, checked above).
+  for (const t of T.filter((x) => x.act === "Fix it ourselves, now" && x.L[4] === "R" && !(x.a && x.a.approved))) soft(ka.pb.secs[1].items.filter((l) => l.startsWith(`- ${t.name}, after the fix above: `)).length, `board: ${t.name}'s decision after the fix`).toBe(1);
   for (const l of sc.board.lines || []) soft(b, "board line").toContain(l);
   for (const l of sc.board.noLines || []) soft(b, "board must not have").not.toContain(l);
-  soft(b, "board section 3 heading").toContain(sc.org === "sole" ? "3. What I need to decide" : "3. What we need you to decide");
-  soft(sc.board.fix, "board fix = tile").toBe(tile(2).num);
-  // Text check, 1 Dec 2026: the decision tile counts decisions waiting on a fix too, as the summary's "Also to decide".
-  soft(sc.board.dec + Number((b.match(/(?:Also to decide, after the fix|To decide after the fix) \((\d+)\)/) || [0, 0])[1]), "board decisions = tile").toBe(tile(3).num); // 3.2 wording
-  soft(sc.board.year + (sc.board.ren || 0), "board this year = tile").toBe(tile(4).num);
+  // The tools behind the actions are still counted by tool (the literals sc.board.fix/dec/year/ren), in the register.
+  const regN = (a) => s3.reg.filter((r) => r.act === SHOW(sc, a)).length;
+  soft([regN("Fix it ourselves, now"), regN(sc.decLabel), regN("This year")], "tools per action (register)").toEqual([sc.board.fix, sc.board.dec, sc.board.year + (sc.board.ren || 0)]);
   if (unanswered) soft(b, "board: unanswered").toContain(`${unanswered} tool${unanswered === 1 ? " is" : "s are"} not answered yet`);
   // 3.2: "... could not work without N. M hold information about people."
-  const pers = (b.match(/ (\d+) hold information about people\./) || [])[1];
+  const pers = (b.match(/ (\d+) holds? information about people\./) || [])[1]; // 3.5 r3 (F8): "1 holds"
   soft(Number(pers), "board personal = tile").toBe(sc.tiles.pers);
 
   // 9. registerRows() and the downloaded CSV: the action column.
   soft(s3.rows[0][1], "registerRows header").toBe("Suggested action");
   soft(s3.rows.slice(1).map((r) => [r[0], r[1], r[2], r[3], r[4], r[5], r[6]]), "registerRows action and lights").toEqual(
     // 3.4: register v2.5 says "No action needed" for Keep.
-    T.map((t) => [t.name, t.act === "Keep" ? "No action needed" : t.act, ...t.L.split("").map((c, k) => (c === "-" ? (k === 3 ? "" : "") : c === "N" ? (k === 4 ? "Not checked" : "") : WORD[c]))]));
+    // 3.5 r3 (F2): a tool not fully answered has no action and no checks in the export either (its L is "-----").
+    T.map((t) => [t.name, t.act === "Keep" ? "No action needed" : t.act || "", ...t.L.split("").map((c, k) => (c === "-" ? (k === 3 ? "" : "") : c === "N" ? (k === 4 ? "Not checked" : "") : WORD[c]))]));
   const csv = await readCsv(page);
-  soft(csv.slice(1).map((r) => [r[0], r[1]]), "CSV action column").toEqual(T.map((t) => [t.name, t.act === "Keep" ? "No action needed" : t.act]));
+  soft(csv.slice(1).map((r) => [r[0], r[1]]), "CSV action column").toEqual(T.map((t) => [t.name, t.act === "Keep" ? "No action needed" : t.act || ""]));
 
   // 7. Where your data lives: the step 3 summary against step 4.
-  const [zi, zo, zu, zd] = sc.zones;
+  // 3.5 r3 (F2): the summary line and the zones count the checked tools only.
+  const zs = { in: 0, out: 0, unk: 0, dev: 0 };
+  T.filter((t) => t.act).forEach((t) => zs[t.zone]++);
+  const [zi, zo, zu, zd] = [zs.in, zs.out, zs.unk, zs.dev];
   soft(s3.summary, "step 3 summary").toBe(`${zi} in the UK, EU or EEA, ${zo} outside, ${zu} not sure, and ${zd} on your devices.`);
   if (sc.dups) for (const dline of sc.dups) soft(s3.dups.join(" | "), "duplicates").toContain(dline);
 
@@ -432,7 +461,7 @@ async function run(page, sc) {
   const zoneKey = ["in", "out", "unk", "dev"];
   for (const t of T) {
     const z = s4.zones.findIndex((zz) => zz.tools.includes(t.name));
-    soft(zoneKey[z], `step 4 zone of ${t.name}`).toBe(t.zone);
+    soft(zoneKey[z], `step 4 zone of ${t.name}`).toBe(t.act ? t.zone : undefined);
     const pins = s4.pins.filter((p) => pinHas(p.title, t.name));
     if (!t.map) { soft(pins.length, `${t.name} is not on the map`).toBe(0); continue; }
     soft(pins.map((p) => p.title.slice(0, p.title.indexOf(": "))), `map pin for ${t.name}`).toEqual([t.map]);
@@ -462,8 +491,10 @@ S.ukHealthy = {
     { lib: "beacon-crm", name: "Beacon CRM", a: g({ data: "Sensitive" }), L: "GGGGN", act: "Keep", zone: "in", map: "United Kingdom", owner: null },
     { custom: { name: "Volunteer rota sheet", job: "Rota", k: "Software" }, name: "Volunteer rota sheet", a: g({ data: "None" }), L: "GGGGN", act: "Keep", zone: "in", map: "UK, EU or EEA, country not stated", owner: null },
   ],
+  // 3.5: actions per kind, worked out by hand: nothing to do.
+  plan: [0, 0, 0],
   tiles: { tools: 3, pers: 2, fix: 0, dec: 0, year: 0 }, zones: [3, 0, 0, 0], nothing: true, noOwners: true, costLine: "No costs entered",
-  board: { fix: 0, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Nothing", "Decisions for the trustees (0):\n- None", "Technology check: summary for our trustees"] },
+  board: { fix: 0, dec: 0, year: 0, ren: 0, also: 0, lines: ["2. What we are fixing now (0)\n- Nothing", "3. What we need you to decide (0)\n- None", "Technology check: summary for our trustees"] },
 };
 
 S.ukFixNow = {
@@ -483,8 +514,10 @@ S.ukFixNow = {
   ],
   // 3.0 (WEIGHTS): Mailchimp safe+people 5, Trello independence 2, Dropbox safe+independence 5, Canva independence+safe 5, Windows 10 safe+people 5.
   order: ["Mailchimp", "Dropbox", "Canva", "Laptops on Windows 10", "Trello"],
+  // 3.5: actions per kind, worked out by hand: a line per tool (one sign-in tool and one one-admin tool are not grouped); the costs card for Windows 10 (Value amber).
+  plan: [5, 0, 1],
   tiles: { tools: 5, pers: 3, fix: 5, dec: 0, year: 0 }, zones: [0, 4, 0, 1],
-  board: { fix: 5, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Mailchimp: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough.", "- Trello: Name someone responsible.", "- Canva: Give a second person full access.", "- Laptops on Windows 10: Some no longer get security updates: move them to a system that does, or replace them."] },
+  board: { fix: 5, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Mailchimp: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough. (Office manager)", "- Trello: Name someone responsible.", "- Canva: Give a second person full access.", "- Laptops on Windows 10: Some no longer get security updates: move them to a system that does, or replace them."] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.ukGrouped = {
@@ -502,9 +535,11 @@ S.ukGrouped = {
   ],
   // 3.0 (WEIGHTS): Slack safe+people+independence 7 comes before the admin card (independence+safe 5); KeePassXC 5 after it.
   groupAt: 1,
-  group: { title: "3 tools can only be managed by one person", names: "Xero, HubSpot, Slack.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the recovery codes and keep them with the chair." },
+  group: { title: "3 tools can only be managed by one person", names: "Xero, HubSpot, Slack.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the backup sign-in codes and keep them with the chair." },
+  // 3.5: actions per kind, worked out by hand: the admin line (Xero, HubSpot, Slack), Slack's sign-in, KeePassXC.
+  plan: [3, 0, 0],
   tiles: { tools: 5, pers: 4, fix: 4, dec: 0, year: 0 }, zones: [2, 2, 0, 1],
-  board: { fix: 4, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Slack: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough.\n", "- KeePassXC: Make sure someone else can open the files, and knows where the master password is kept.", "- Give a second person full access to 3 tools: Xero, HubSpot, Slack."], noLines: ["- Xero:", "- HubSpot:"] },
+  board: { fix: 4, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Slack: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough. (Office manager)\n", "- KeePassXC: Make sure someone else can open the files, and knows where the master password is kept.", "- Give a second person full access to Xero, HubSpot, Slack. (Each tool's person responsible)"], noLines: ["- Xero:", "- HubSpot:"] },
 };
 
 S.soleCodes = {
@@ -516,9 +551,11 @@ S.soleCodes = {
     { lib: "canva", name: "Canva", a: g({ owner: "", admins: "One person", data: "None", where: ELSE, based: ELSE }), L: "GAGGN", act: "Keep", zone: "out", map: "United States", owner: null },
     { lib: "freeagent", name: "FreeAgent", a: g({ owner: "Me", data: "Personal" }), L: "GGGGN", act: "Keep", zone: "in", map: "Ireland", owner: null },
   ],
-  group: { title: "You are the only person who can get into 2 tools", names: "Xero, Canva.", when: "Plan for it", bold: "For each one, write down the recovery codes and keep them somewhere a person you trust can reach if you cannot. Tell them where." },
+  group: { title: "You are the only person who can get into 2 tools", names: "Xero, Canva.", when: "This year", bold: "For each one, write down the backup sign-in codes and keep them somewhere a person you trust can reach if you cannot. Tell them where." },
+  // 3.5: actions per kind, worked out by hand: "Only me" is not a fix: the recovery codes for Xero and Canva are one line under this year.
+  plan: [0, 0, 1],
   tiles: { tools: 3, pers: 2, fix: 0, dec: 0, year: 0 }, zones: [1, 2, 0, 0], noOwners: true, costLine: "No costs entered",
-  board: { fix: 0, dec: 0, year: 0, ren: 0, also: 0, lines: ["Technology check: summary, ", "My decisions (0):", "2. What I am fixing now (0)\n- Nothing\nPlan for it (1):\n- Recovery codes: I am the only person who can get into 2 tools (Xero, Canva). Write down the recovery codes and tell someone I trust where they are.\n\n3. What I need to decide", "1. What I depend on\nI use 3 tools.", "I look at this list again once a year"], noLines: ["Add a second admin", "(0)\n- Recovery", "What we", "We use", "Your decisions", "We review"] },
+  board: { fix: 0, dec: 0, year: 0, ren: 0, also: 0, lines: ["Technology check: summary, ", "3. What I need to decide (0)\n- None", "2. What I am fixing now (0)\n- Nothing\n\n3. What I need to decide (0)\n- None\n\n4. What I will look at this year (1)\n- Write down the backup sign-in codes for Xero, Canva, and tell someone I trust where they are.", "1. What I depend on\nI use 3 tools.", "I look at this list again once a year"], noLines: ["Add a second admin", "(0)\n- Write down", "What we", "We use", "Your decisions", "We review"] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.soleValues = {
@@ -526,15 +563,17 @@ S.soleValues = {
   org: "sole", loc: "UK", home: "GB", ccy: "GBP", ml: "Values", decLabel: "A decision for you", tr: "records",
   tools: [
     { lib: "chatgpt", name: "ChatGPT", a: g({ owner: "Me", data: "Personal", where: ELSE, based: ELSE, exp: "Partial", copy: "No", ai: "Yes", fits: "Yes", value: "Amber" }), L: "GAAAR", act: "A decision for you", zone: "out", map: "United States", owner: "You",
-      step: ["Decide whether you accept this Values concern, and write down your decision."], reasons: ["The supplier uses information about people that you keep in it to train its AI."] },
+      step: ["Decide whether you accept this values concern, and write down your decision."], reasons: ["The supplier uses information about people that you keep in it to train its AI."] },
     { lib: "canva", name: "Canva", a: g({ owner: "Me", data: "Personal", signin: "No", where: ELSE, based: ELSE, fits: "No" }), L: "RAGGR", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: ["Me", "You"],
-      ownerTask: ["You", "After the fix, decide whether you accept the Values concern. It does not fit your values."],
-      step: ["Turn on two-step sign-in (MFA). Then decide whether you accept the Values concern."], noStep: ["for everyone"], reasons: ["It does not fit your values."] },
+      ownerTask: ["You", "After the fix, decide whether you accept the values concern. It does not fit your values."],
+      step: ["Turn on two-step sign-in (MFA). Then decide whether you accept the values concern."], noStep: ["for everyone"], reasons: ["It does not fit your values."] },
     { lib: "dropbox", name: "Dropbox", a: g({ owner: "Me", account: "Personal", data: "Personal", where: ELSE, based: ELSE }), L: "GRGGN", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: "Me",
       step: ["Move it to a business account."], reasons: ["It is in your personal account."], noReasons: ["someone's"] },
   ],
+  // 3.5: actions per kind, worked out by hand: Canva and Dropbox; ChatGPT, and Canva after the fix; the costs card for ChatGPT.
+  plan: [2, 2, 1],
   tiles: { tools: 3, pers: 3, fix: 2, dec: 2, year: 0 }, zones: [0, 3, 0, 0], decSub: "including 1 once Canva is fixed",
-  board: { fix: 2, dec: 1, year: 0, ren: 0, also: 1, lines: ["- Canva: Turn on two-step sign-in (MFA).\n", "- Dropbox: Move it to a business account.", "My decisions (1):\n- ChatGPT: The supplier uses information about people that I keep in it to train its AI.", "Also to decide, after the fix (1):\n- Canva: It does not fit my values."], noLines: ["- Nothing", "What we", "Your decisions", "your values"] },
+  board: { fix: 2, dec: 1, year: 0, ren: 0, also: 1, lines: ["- Canva: Turn on two-step sign-in (MFA). (Me)\n", "- Dropbox: Move it to a business account.", "3. What I need to decide (2)\n", "- ChatGPT: The supplier uses information about people that I keep in it to train its AI. I need to decide whether I accept it.", "- Canva, after the fix above: It does not fit my values. I need to decide whether I accept that."], noLines: ["- Nothing", "What we", "Your decisions", "your values"] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.ukTrustee = {
@@ -542,12 +581,14 @@ S.ukTrustee = {
   org: "nonprofit", loc: "UK", home: "GB", ccy: "GBP", ml: "Mission", decLabel: "A decision for the trustees", tr: "trustees",
   tools: [
     { lib: "google-workspace", name: "Google Workspace", a: g({ data: "Personal", where: ELSE, based: ELSE, rights: "Serious concern", ai: "No", env: "None known", fits: "Yes" }), L: "GAGGR", act: "A decision for the trustees", zone: "out", map: "Elsewhere", row: "Outside Europe, country not stated", owner: "Your trustees",
-      step: ["Take the Mission concern to your trustees. Record who approved the trade-off, or plan a change."], reasons: ["A serious human rights concern."] },
+      step: ["Take the values concern to your trustees. Record who approved the trade-off, or plan a change."], reasons: ["A serious human rights concern."] },
     { lib: "mailchimp", name: "Mailchimp", a: g({ data: "Personal", where: ELSE, based: ELSE, fits: "No" }), L: "GAGGR", act: "A decision for the trustees", zone: "out", map: "United States", owner: "Your trustees",
       reasons: ["It does not fit your mission."] },
   ],
+  // 3.5: actions per kind, worked out by hand: two decisions.
+  plan: [0, 2, 0],
   tiles: { tools: 2, pers: 2, fix: 0, dec: 2, year: 0 }, zones: [0, 2, 0, 0],
-  board: { fix: 0, dec: 2, year: 0, ren: 0, also: 0, lines: ["Decisions for the trustees (2):\n- Google Workspace: A serious human rights concern.\n- Mailchimp: It does not fit your mission."] },
+  board: { fix: 0, dec: 2, year: 0, ren: 0, also: 0, lines: ["3. What we need you to decide (2)\n", "- Google Workspace: A serious human rights concern. Please decide whether we accept it. (", "- Mailchimp: It does not fit our mission. Please decide whether we accept it. ("] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.ukApproved = {
@@ -560,8 +601,10 @@ S.ukApproved = {
       map: "London and Cardiff", row: "London and Cardiff, United Kingdom", owner: "Office manager", law: "Microsoft 365: United States",
       step: ["Keep your own copy of everything in it, and check you can open it."], noStep: ["Then take"], reasons: ["You can only download some of the information.", "You have no spare copy you have tried, and you rely on this tool."] },
   ],
+  // 3.5: actions per kind, worked out by hand: Microsoft 365.
+  plan: [0, 0, 1],
   tiles: { tools: 3, pers: 2, fix: 0, dec: 0, year: 1 }, zones: [2, 1, 0, 0],
-  board: { fix: 0, dec: 0, year: 1, ren: 0, also: 0, lines: ["Decisions for the trustees (0):\n- None", "- Microsoft 365: Keep your own copy of everything in it, and check you can open it."] },
+  board: { fix: 0, dec: 0, year: 1, ren: 0, also: 0, lines: ["3. What we need you to decide (0)\n- None", "- Microsoft 365: Keep your own copy of everything in it, and check you can open it. (Office manager)"] },
 };
 
 S.ukThisYear = {
@@ -579,6 +622,8 @@ S.ukThisYear = {
   ],
   // 3.0 (WEIGHTS): JustGiving safe 3; Sage, Trello and KeePassXC independence+money 4.
   order: ["Sage Accounting", "Trello", "KeePassXC", "JustGiving"],
+  // 3.5: actions per kind, worked out by hand: four This year tools.
+  plan: [0, 0, 4],
   tiles: { tools: 4, pers: 3, fix: 0, dec: 0, year: 4 }, zones: [1, 1, 1, 1],
   board: { fix: 0, dec: 0, year: 4, ren: 0, also: 0, lines: ["- JustGiving: Find out where the information is kept. Ask the supplier (there is an email to copy on its page).", "- KeePassXC: Copy the files somewhere else, and check you can open the copy."] },
 };
@@ -594,8 +639,10 @@ S.ukRenewal = {
     { lib: "surveymonkey", name: "SurveyMonkey", a: g({ signin: "No", exp: DK, copy: DK, value: "Red", where: ELSE, based: ELSE }), L: "AGRRN", act: "This year", zone: "out", map: "United States", owner: "Office manager",
       step: ["Check whether you still need it, before it next renews."] },
   ],
+  // 3.5: actions per kind, worked out by hand: Squarespace, SurveyMonkey, and the costs card (all three Value red).
+  plan: [0, 0, 3],
   tiles: { tools: 3, pers: 0, fix: 0, dec: 0, year: 0 }, zones: [0, 3, 0, 0],
-  board: { fix: 0, dec: 0, year: 0, ren: 2, also: 0, lines: ["4. What we will look at this year (2)\n- Squarespace: Check whether you still need it, before it next renews.\n- SurveyMonkey: Check whether you still need it, before it next renews."] },
+  board: { fix: 0, dec: 0, year: 0, ren: 2, also: 0, lines: ["4. What we will look at this year (3)\n", "- Squarespace: Check whether you still need it, before it next renews. (Office manager)", "- SurveyMonkey: Check whether you still need it, before it next renews. (Office manager)", "- Review the tools that are not worth what they cost: Squarespace, Calendly, SurveyMonkey. ("] },
 };
 
 S.ukPlatforms = {
@@ -621,6 +668,8 @@ S.ukPlatforms = {
   ],
   // 3.0 (WEIGHTS): X independence 2, Bluesky safe+independence 5; Salesforce safe 3, LinkedIn independence+money 4.
   order: ["Bluesky", "X (formerly Twitter)", "LinkedIn Company Page", "Salesforce Nonprofit"],
+  // 3.5: actions per kind, worked out by hand: X and Bluesky; Salesforce, LinkedIn, and the costs card for X.
+  plan: [2, 0, 3],
   tiles: { tools: 6, pers: 4, fix: 2, dec: 0, year: 2 }, zones: [0, 0, 6, 0],
   board: { fix: 2, dec: 0, year: 2, ren: 0, also: 0, lines: ["- Salesforce Nonprofit: Find out where the information is kept. Ask the supplier (there is an email to copy on its page).", "- LinkedIn Company Page: Keep your own copy of everything in it, and check you can open it."] },
 };
@@ -635,8 +684,10 @@ S.cciApps = {
     { lib: "inkscape", kind: "app", name: "Inkscape", a: { owner: "", admins: "Two or more", depend: "Minor", data: "Internal", signin: "Not offered", copy: "Yes", value: "Green" }, L: "GRGGN", act: "Fix it ourselves, now", zone: "dev", map: "Your office and devices", owner: NOBODY,
       step: ["Name someone responsible."], reasons: ["Nobody is responsible for it."] },
   ],
+  // 3.5: actions per kind, worked out by hand: GIMP and Inkscape (apps are never in the admin line).
+  plan: [2, 0, 0],
   tiles: { tools: 3, pers: 1, fix: 2, dec: 0, year: 0 }, zones: [0, 0, 0, 3],
-  board: { fix: 2, dec: 0, year: 0, ren: 0, also: 0, lines: ["Technology check: summary for our board", "Decisions for the board (0):", "- GIMP: Make sure someone else can open the files.", "- Inkscape: Name someone responsible."] },
+  board: { fix: 2, dec: 0, year: 0, ren: 0, also: 0, lines: ["Technology check: summary for our board", "3. What we need you to decide (0)\n- None", "- GIMP: Make sure someone else can open the files. (Designer)", "- Inkscape: Name someone responsible."] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.dkNonprofit = {
@@ -648,13 +699,15 @@ S.dkNonprofit = {
     // Outside the UK, Microsoft 365 pre-fills its EU region, not the London and Cardiff site (change 9).
     { lib: "microsoft-365", name: "Microsoft 365", a: g({ data: "Personal", based: ELSE }), L: "GGGGN", act: "Keep", zone: "in", map: "UK, EU or EEA, country not stated", owner: null, law: "Microsoft 365: United States" },
     { lib: "mobilepay", name: "MobilePay (MyShop, Donations)", a: g({ data: "Personal", loc: "DK", ai: "Yes", fits: "Needs discussion" }), L: "GGGGR", act: "A decision for the board", zone: "in", map: "Denmark", owner: "Your board",
-      step: ["Take the Mission concern to your board. Record who approved the trade-off, or plan a change."], reasons: ["The supplier uses information about people that you keep in it to train its AI."] },
+      step: ["Take the values concern to your board. Record who approved the trade-off, or plan a change."], reasons: ["The supplier uses information about people that you keep in it to train its AI."] },
     { custom: { name: "Official post mailbox", job: "Official post", k: "Software" }, name: "Official post mailbox", a: g({ data: "Sensitive", signin: "No", loc: "DK" }), L: "RGGGN", act: "Fix it ourselves, now", zone: "in", map: "Denmark", owner: "Office manager",
       step: ["Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough."], reasons: ["It holds sensitive details, and a password alone gets in."] },
     { lib: "win11", kind: "device", name: "Laptops on Windows 11", a: d(), L: "GGGGN", act: "Keep", zone: "dev", map: "Your office and devices", owner: null },
   ],
+  // 3.5: actions per kind, worked out by hand: the post mailbox; MobilePay.
+  plan: [1, 1, 0],
   tiles: { tools: 6, pers: 5, fix: 1, dec: 1, year: 0 }, zones: [5, 0, 0, 1], costLine: "No costs entered",
-  board: { fix: 1, dec: 1, year: 0, ren: 0, also: 0, lines: ["Technology check: summary for our board", "Decisions for the board (1):\n- MobilePay (MyShop, Donations): The supplier uses information about people that you keep in it to train its AI."] },
+  board: { fix: 1, dec: 1, year: 0, ren: 0, also: 0, lines: ["Technology check: summary for our board", "3. What we need you to decide (1)\n- MobilePay (MyShop, Donations): The supplier uses information about people that we keep in it to train its AI. Please decide whether we accept it. ("] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.eea = {
@@ -668,6 +721,8 @@ S.eea = {
     { custom: { name: "US survey tool", job: "Surveys", k: "Software" }, name: "US survey tool", a: g({ data: "Personal", where: ELSE, based: ELSE, loc: "US", hq: "US" }), L: "GAGGN", act: "Keep", zone: "out", map: "United States", owner: null,
       why2: ["Personal information is kept outside the UK, EU or EEA. Write down where it is kept and who agreed to it."] },
   ],
+  // 3.5: actions per kind, worked out by hand: nothing to do.
+  plan: [0, 0, 0],
   tiles: { tools: 4, pers: 4, fix: 0, dec: 0, year: 0 }, zones: [2, 2, 0, 0], nothing: true, noOwners: true, costLine: "No costs entered",
   board: { fix: 0, dec: 0, year: 0, ren: 0, also: 0 },
 };
@@ -680,17 +735,19 @@ S.canada = {
     { lib: "google-workspace", name: "Google Workspace", group: true, a: g({ data: "Personal", admins: "One person", where: ELSE, based: ELSE }), L: "GRGGN", act: "Fix it ourselves, now", zone: "out", map: "Elsewhere", row: "Outside Europe, country not stated", owner: "Office manager", law: "Google Workspace: United States" },
     // Shown only in the admin card, with a pending Mission concern: the card says so (change 5).
     { lib: "zoom", name: "Zoom", group: true, a: g({ data: "Personal", admins: "One person", where: ELSE, based: ELSE, fits: "No" }), L: "GRGGR", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: ["Office manager", "Your board"],
-      ownerTask: ["Your board", "After the fix, decide on the Mission concern. It does not fit your mission."] },
+      ownerTask: ["Your board", "After the fix, decide on the values concern. It does not fit your mission."] },
     { lib: "chatgpt", name: "ChatGPT", a: g({ data: "Personal", signin: DK, where: ELSE, based: ELSE, terms: "No", exp: "Partial", copy: "No", ai: "Yes", value: "Amber" }), L: "RAAAR", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: ["Office manager", "Your board"],
-      ownerTask: ["Your board", "After the fix, decide on the Mission concern. The supplier uses information about people that you keep in it to train its AI."],
-      step: ["Check everyone uses two-step sign-in (MFA), and turn it on where they do not.", "Then take the Mission concern to your board."], reasons: ["It holds people's details, and you are not sure it needs more than a password to get in.", "The supplier uses information about people that you keep in it to train its AI."] },
+      ownerTask: ["Your board", "After the fix, decide on the values concern. The supplier uses information about people that you keep in it to train its AI."],
+      step: ["Check everyone uses two-step sign-in (MFA), and turn it on where they do not.", "Then take the values concern to your board."], reasons: ["It holds people's details, and you are not sure it needs more than a password to get in.", "The supplier uses information about people that you keep in it to train its AI."] },
   ],
   // 3.0 (WEIGHTS): ChatGPT safe+people+purpose+newthings 9 comes before the admin card (5).
   groupAt: 1,
-  group: { title: "2 tools can only be managed by one person", names: "Google Workspace, Zoom.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the recovery codes and keep them with the chair of the board.",
-    lines: ["Zoom also has a Mission concern. It does not fit your mission. After the fix, take it to your board."] },
+  group: { title: "2 tools can only be managed by one person", names: "Google Workspace, Zoom.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the backup sign-in codes and keep them with the chair of the board.",
+    lines: ["Zoom also has a values concern. It does not fit your mission. After the fix, take it to your board."] },
+  // 3.5: actions per kind, worked out by hand: the admin line (Google Workspace, Zoom) and ChatGPT; Zoom and ChatGPT after the fix; the costs card for ChatGPT.
+  plan: [2, 2, 1],
   tiles: { tools: 4, pers: 4, fix: 3, dec: 2, year: 0 }, zones: [0, 4, 0, 0], costLine: "No costs entered", decSub: "including 2 once Zoom, ChatGPT are fixed",
-  board: { fix: 3, dec: 0, year: 0, ren: 0, also: 2, lines: ["- ChatGPT: Check everyone uses two-step sign-in (MFA), and turn it on where they do not.", "- Give a second person full access to 2 tools: Google Workspace, Zoom.", "To decide after the fix (2):\n- Zoom: It does not fit your mission.\n- ChatGPT: The supplier uses information about people that you keep in it to train its AI."], noLines: ["- Zoom: Add", "- Google Workspace:"] },
+  board: { fix: 3, dec: 0, year: 0, ren: 0, also: 2, lines: ["- ChatGPT: Check everyone uses two-step sign-in (MFA), and turn it on where they do not. (Office manager)", "- Give a second person full access to Google Workspace, Zoom. (Each tool's person responsible)", "3. What we need you to decide (2)\n", "- Zoom, after the fix above: It does not fit our mission. Please decide whether we accept that. (", "- ChatGPT, after the fix above: The supplier uses information about people that we keep in it to train its AI. Please decide whether we accept that. ("], noLines: ["- Zoom: Add", "- Google Workspace:"] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.payments = {
@@ -701,13 +758,15 @@ S.payments = {
       step: ["Keep your own copy of everything in it, and check you can open it."], reasons: ["Personal information is kept outside the UK, EU or EEA. Write down where it is kept and who agreed to it.", "You have no spare copy you have tried, and you rely on this tool."], noReasons: ["export"] },
     { lib: "paypal", name: "PayPal", a: g({ data: "Personal", where: ELSE, exp: "Partial", value: "Amber", cost: 120 }), L: "GAAAN", act: "Keep", zone: "out", map: "United States", owner: null },
   ],
+  // 3.5: actions per kind, worked out by hand: Stripe, and the costs card for PayPal.
+  plan: [0, 0, 2],
   tiles: { tools: 2, pers: 2, fix: 0, dec: 0, year: 1 }, zones: [0, 2, 0, 0], costLine: "£240 a year listed",
   dups: ["Donations, payments and tickets: Stripe, PayPal. Together: £240 a year. (Offering donors a choice of how to pay is fine.)"],
   board: { fix: 0, dec: 0, year: 1, ren: 0, also: 0, lines: ["Together they cost £240 a year."] },
 };
 
 S.unanswered = {
-  title: "Unanswered tools: counted in Tools and the zones, not scored, not on the map",
+  title: "Unanswered tools: named once, not counted in Tools or the zones, not scored, not on the map", // 3.5 r3 (F2): was "counted in Tools and the zones"
   org: "nonprofit", loc: "UK", home: "GB", ccy: "GBP", ml: "Mission", decLabel: "A decision for the trustees", tr: "trustees",
   tools: [
     { lib: "asana", name: "Asana", a: {}, L: "-----", act: "", zone: "out", map: null, owner: null },
@@ -715,6 +774,8 @@ S.unanswered = {
     { lib: "quickbooks-online", name: "QuickBooks Online", a: {}, L: "-----", act: "", zone: "unk", map: null, owner: null },
     { lib: "canva", name: "Canva", a: g({ data: "None", where: ELSE, based: ELSE }), L: "GGGGN", act: "Keep", zone: "out", map: "United States", owner: null },
   ],
+  // 3.5: actions per kind, worked out by hand: nothing to do.
+  plan: [0, 0, 0],
   tiles: { tools: 4, pers: 0, fix: 0, dec: 0, year: 0 }, zones: [0, 3, 1, 0], nothing: true, noOwners: true,
   board: { fix: 0, dec: 0, year: 0, ren: 0, also: 0, lines: ["We use 4 tools. We could not work without 0. 0 hold information about people."] },
 };
@@ -732,6 +793,8 @@ S.personalSensitive = {
     { custom: { name: "Safeguarding log", job: "Safeguarding records", k: "Software" }, name: "Safeguarding log", a: g({ owner: "Safeguarding lead", data: "Sensitive", signin: "No", loc: "GB" }), L: "RGGGN", act: "Fix it ourselves, now", zone: "in", map: "United Kingdom", owner: "Safeguarding lead",
       step: ["Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough."], reasons: ["It holds sensitive details, and a password alone gets in."] },
   ],
+  // 3.5: actions per kind, worked out by hand: the safeguarding log.
+  plan: [1, 0, 0],
   tiles: { tools: 4, pers: 4, fix: 1, dec: 0, year: 0 }, zones: [3, 1, 0, 0],
   board: { fix: 1, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Safeguarding log: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough."] },
 };
@@ -750,6 +813,8 @@ S.devices = {
   ],
   // 3.0 (WEIGHTS): Windows 10 safe+people 5; staff's own laptops safe+people+independence 7.
   order: ["Staff's own laptops or phones", "Laptops on Windows 10"],
+  // 3.5: actions per kind, worked out by hand: Windows 10 and staff's own laptops (devices are never in the sign-in line); the costs card.
+  plan: [2, 0, 1],
   tiles: { tools: 3, pers: 3, fix: 2, dec: 0, year: 0 }, zones: [0, 0, 0, 3],
   board: { fix: 2, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Staff's own laptops or phones: Check each device is locked if lost (BitLocker or FileVault) and still gets updates. Name someone responsible. Agree rules for using personal devices for work, or provide work devices."] },
 };
@@ -759,15 +824,17 @@ S.cciValues = {
   org: "cci", loc: "UK", home: "GB", ccy: "GBP", ml: "Values", decLabel: "A decision for the board", tr: "board",
   tools: [
     { lib: "meta-business-suite", kind: "platform", name: "Meta Business Suite (Business Portfolio)", a: { name: "Meta Business Suite (Business Portfolio)", owner: "Comms lead", account: "Organisation", admins: "Two or more", depend: "Important", data: "Personal", signin: "No", where: DK, based: ELSE, copy: "No", env: "Serious concern", value: "Green" }, L: "RAAGR", act: "Fix it ourselves, now", zone: "unk", map: "Not sure where", owner: ["Comms lead", "Your board"],
-      ownerTask: ["Your board", "After the fix, decide on the Values concern. A serious environmental concern."],
-      step: ["Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough.", "Then take the Values concern to your board."], reasons: ["It holds people's details, and a password alone gets in.", "The platform does not say where it keeps information.", "A serious environmental concern."] },
+      ownerTask: ["Your board", "After the fix, decide on the values concern. A serious environmental concern."],
+      step: ["Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough.", "Then take the values concern to your board."], reasons: ["It holds people's details, and a password alone gets in.", "The platform does not say where it keeps information.", "A serious environmental concern."] },
     { lib: "instagram-professional", kind: "platform", name: "Instagram (professional account)", a: { name: "Instagram (professional account)", owner: "Comms lead", account: "Organisation", admins: "Two or more", depend: "Important", data: "Internal", signin: "Yes", where: DK, based: ELSE, copy: "Yes", fits: "No", value: "Amber" }, L: "GAAAR", act: "A decision for the board", zone: "unk", map: "Not sure where", owner: "Your board",
-      step: ["Take the Values concern to your board. Record who approved the trade-off, or plan a change."], reasons: ["It does not fit your values."] },
+      step: ["Take the values concern to your board. Record who approved the trade-off, or plan a change."], reasons: ["It does not fit your values."] },
     { lib: "eventbrite", name: "Eventbrite", a: g({ data: "Personal", where: ELSE, based: ELSE }), L: "GAGGN", act: "Keep", zone: "out", map: "United States", owner: null },
     { lib: "ticket-tailor", name: "Ticket Tailor", a: g({ data: "Personal" }), L: "GGGGN", act: "Keep", zone: "in", map: "Dublin", row: "Dublin, Ireland", owner: null },
   ],
+  // 3.5: actions per kind, worked out by hand: Meta; Instagram, and Meta after the fix; the costs card for Instagram.
+  plan: [1, 2, 1],
   tiles: { tools: 4, pers: 3, fix: 1, dec: 2, year: 0 }, zones: [1, 1, 2, 0], decSub: "including 1 once Meta Business Suite (Business Portfolio) is fixed",
-  board: { fix: 1, dec: 1, year: 0, ren: 0, also: 1, lines: ["Decisions for the board (1):\n- Instagram (professional account): It does not fit your values.", "Also to decide, after the fix (1):\n- Meta Business Suite (Business Portfolio): A serious environmental concern."] },
+  board: { fix: 1, dec: 1, year: 0, ren: 0, also: 1, lines: ["3. What we need you to decide (2)\n", "- Instagram (professional account): It does not fit our values. Please decide whether we accept it. (", "- Meta Business Suite (Business Portfolio), after the fix above: A serious environmental concern. Please decide whether we accept that. ("] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 // The worked example: lights and actions from the parity table (register v2.1, rows 1 to 9).
@@ -784,8 +851,8 @@ S.example = {
     { name: "Plausible Analytics", L: "GGGGN", act: "Keep", zone: "in", map: "Falkenstein", row: "Falkenstein, Germany", owner: null, a: {} },
     { name: "Laptops on Windows 10 (5)", kind: "device", L: "RGRRN", act: "Fix it ourselves, now", zone: "dev", map: "Your office and devices", owner: "Office manager", step: ["Some no longer get security updates: move them to a system that does, or replace them."], a: { upd: "No" } }, // 3.1: the example answers updates No (a is not loaded for the example)
     { name: "ChatGPT (staff personal accounts)", L: "RRAGR", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: [NOBODY, "Your trustees"],
-      ownerTask: ["Your trustees", "After the fix, decide on the Mission concern. The supplier uses information about people that you keep in it to train its AI."],
-      step: ["Name someone responsible. Move the work to an account in the organisation's name.", "Then take the Mission concern to your trustees."], noStep: ["two-step"], reasons: ["The supplier uses information about people that you keep in it to train its AI."], a: { signin: DK } },
+      ownerTask: ["Your trustees", "After the fix, decide on the values concern. The supplier uses information about people that you keep in it to train its AI."],
+      step: ["Name someone responsible. Move the work to an account in the organisation's name.", "Then take the values concern to your trustees."], noStep: ["two-step"], reasons: ["The supplier uses information about people that you keep in it to train its AI."], a: { signin: DK } },
   ],
   // 3.0: the example answers How we work (not all Yes), so it has the "Agree how we work" card too.
   orgCards: ["how", "costs"],
@@ -793,8 +860,10 @@ S.example = {
   // (safe, people, independence, purpose, newthings), Dropbox 9 (safe, people, independence), Mailchimp 6, Windows 10 6.
   order: ["ChatGPT (staff personal accounts)", "Dropbox", "Mailchimp", "Laptops on Windows 10 (5)", "Microsoft 365 Business Basic"],
   signGroup: { title: "2 tools need two-step sign-in", names: "Dropbox, ChatGPT (staff personal accounts).", bold: "Check whether two-step sign-in (MFA) is on for everyone in each, and switch it on where it is not." },
+  // 3.5: actions per kind, worked out by hand: the sign-in line (Dropbox, ChatGPT), Mailchimp, Dropbox, Windows 10, ChatGPT and Agree how we work; ChatGPT after the fix; Microsoft 365 and the costs card.
+  plan: [6, 1, 2],
   tiles: { tools: 9, pers: 6, fix: 4, dec: 1, year: 1 }, zones: [3, 5, 0, 1], decSub: "including 1 once ChatGPT (staff personal accounts) is fixed",
-  board: { fix: 4, dec: 0, year: 1, ren: 0, also: 1, lines: ["- Mailchimp: Give a second person full access.", "To decide after the fix (1):\n- ChatGPT (staff personal accounts): The supplier uses information about people that you keep in it to train its AI.", "Together they cost £2,106 a year."] },
+  board: { fix: 4, dec: 0, year: 1, ren: 0, also: 1, lines: ["- Mailchimp: Give a second person full access. (Comms lead)", "3. What we need you to decide (1)\n- ChatGPT (staff personal accounts), after the fix above: The supplier uses information about people that we keep in it to train its AI. Please decide whether we accept that. (", "- Agree how we work: write down who to call if an account is taken over. (", "Together they cost £2,106 a year."] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 for (const key of Object.keys(S)) {
@@ -822,7 +891,7 @@ test("platform with location 'Don't know' or blank is amber; Software with 'Don'
   const reg = s3.reg;
   // Facebook Page: platform, Don't know: amber. Forum: Software, Don't know: red.
   // X: platform, blank: counts like Don't know, amber (change 2). Rota app: Software, blank: neutral, green.
-  soft(reg.map((r) => r.minis[1])).toEqual(["Control: Amber", "Control: Red", "Control: Amber", "Control: Green"]);
+  soft(reg.map((r) => r.minis[1])).toEqual(["Someone in charge: Check", "Someone in charge: Problem", "Someone in charge: Check", "Someone in charge: OK"]); // 3.5: the check's name; 3.5 r3: OK, Check, Problem
   soft(reg.map((r) => r.act)).toEqual(["No action needed", "No action needed", "No action needed", "No action needed"]); // 3.2: ACT("Keep") // internal data, not critical, at most one red
   await step(page, 2);
   soft((await readStep2(page, 2)).why, "X with a blank location").toContain("The platform does not say where it keeps information.");
@@ -837,8 +906,9 @@ test("Mission red on a Review-this-year tool also sends it to the trustees", asy
   const s3 = await readStep3(page);
   soft(s3.items.map((x) => x.when)).toEqual(["A decision for the trustees"]);
   soft(s3.reg[0].act).toBe("A decision for the trustees");
-  soft(s3.board).toContain("Decisions for the trustees (1):\n- Typeform: A serious human rights concern.");
-  soft(s3.board).not.toContain("Also to decide");
+  soft(s3.board).toContain("3. What we need you to decide (1)\n- Typeform: A serious human rights concern. Please decide whether we accept it. ("); // 3.5: the plan's line // 3.5 r3: the summary's own words (F7, F18)
+  // 3.5: a decision is not a decision waiting on a fix (was: no "Also to decide" heading).
+  soft(s3.board).not.toContain(", after the fix above:");
 });
 
 test("removed from the library: HMRC online services, e-Boks, Digital Post, Online banking", async ({ page }) => {
@@ -866,14 +936,17 @@ test("admins answers read Two or more, One person, Not sure (non-sole); changing
 });
 
 // Fixed (was BUG): an approved Mission red is not a decision. No "Also to decide" and no
-// "Then take the Mission concern" for a tool whose trade-off is approved.
+// "Then take the values concern" for a tool whose trade-off is approved.
 test("an approved Mission red is not sent to the trustees again (board summary and What to do)", async ({ page }) => {
   await loadAt3(page, S.ukApproved);
   const s3 = await readStep3(page);
   const m365 = s3.items.find((x) => x.title === "Microsoft 365");
-  soft(m365 && m365.bold, "Microsoft 365 next step").not.toContain("Then take the Mission concern");
-  soft(s3.board, "board summary").not.toContain("Also to decide");
-  soft(s3.tiles[3] && s3.tiles[3].sub, "decision tile").toBe("Mission concerns");
+  soft(m365 && m365.bold, "Microsoft 365 next step").not.toContain("Then take the values concern");
+  // 3.5: no decision line at all, after a fix or otherwise (was: no "Also to decide" heading).
+  soft(s3.board, "board summary").toContain("3. What we need you to decide (0)\n- None");
+  soft(s3.board, "board summary").not.toContain(", after the fix above:");
+  soft(s3.tiles[3] && s3.tiles[3].sub, "decision tile").toBe("decisions"); // 3.5: the tile counts decisions (none here)
+  soft(s3.tiles[3] && s3.tiles[3].num, "decision tile count").toBe(0);
   soft(s3.owners.map((o) => o.head), "no trustees group").not.toContain("Your trustees");
 });
 
@@ -889,7 +962,7 @@ test("Jotform: pre-filled as Elsewhere, and the summary, Control and map agree",
   soft(s4.pins.map((p) => p.title), "map").toEqual(["United States: Jotform"]);
   soft(s4.pins[0] && s4.pins[0].cls, "outside pin").toContain("m-out");
   soft(s3.summary, "summary agrees with the map").toBe("0 in the UK, EU or EEA, 1 outside, 0 not sure, and 0 on your devices.");
-  soft(s3.reg[0].minis[1], "Control for personal data stored in the US").toBe("Control: Amber");
+  soft(s3.reg[0].minis[1], "Control for personal data stored in the US").toBe("Someone in charge: Check"); // 3.5: the check's name; 3.5 r3: Check
 });
 
 // Fixed (was BUG): Liechtenstein has a name, is offered, and sits on the Austria point.
@@ -922,7 +995,7 @@ test("an app on our computers with a left-over 'Personal' account shows no perso
   await page.locator('label.bopt:has-text("A program on our computers")').click(); // 3.2: the big answer's label
   await expect.poll(() => page.evaluate(() => state.tools[0].kind)).toBe("App on our computers");
   const s2 = await readStep2(page, 0);
-  soft(s2.lights[1], "Control").toBe("Control Green");
+  soft(s2.lights[1], "Control").toBe("Someone in charge Green"); // 3.5: the check's name
   soft(s2.why, "reasons").toEqual(["You have no spare copy you have tried."]);
   await step(page, 3);
   const it = (await readStep3(page)).items.find((x) => x.title === "Photo archive");
@@ -936,7 +1009,7 @@ test("the trustees' owner list includes a Mission concern on a tool that needs a
   await load(page, S.example);
   const s3 = await readStep3(page);
   const trustees = s3.owners.find((o) => o.head === "Your trustees");
-  soft(trustees && trustees.items.map((x) => x.text), "Your trustees").toEqual(["ChatGPT (staff personal accounts): After the fix, decide on the Mission concern. The supplier uses information about people that you keep in it to train its AI."]);
+  soft(trustees && trustees.items.map((x) => x.text), "Your trustees").toEqual(["ChatGPT (staff personal accounts): After the fix, decide on the values concern. The supplier uses information about people that you keep in it to train its AI."]);
   soft(s3.owners[s3.owners.length - 1].head, "trustees come last").toBe("Your trustees");
 });
 
@@ -946,8 +1019,9 @@ test("'It does not fit your values.' for a cultural organisation, 'mission' for 
   let s3 = await readStep3(page);
   const it = s3.items.find((x) => x.title === "Instagram (professional account)");
   soft(it && it.muted).toContain("It does not fit your values.");
-  soft(s3.board).toContain("- Instagram (professional account): It does not fit your values.");
+  // 3.5 r3 (F7): the summary is written to the board, in "our".
+  soft(s3.board).toContain("- Instagram (professional account): It does not fit our values.");
   await loadAt3(page, S.ukTrustee);
   s3 = await readStep3(page);
-  soft(s3.board).toContain("- Mailchimp: It does not fit your mission.");
+  soft(s3.board).toContain("- Mailchimp: It does not fit our mission.");
 });

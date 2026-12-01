@@ -92,12 +92,13 @@ test("the example can still be explored: steps, compare, the map's toggle, organ
   await step(page, 4);
   await page.locator("[data-law]").first().click();
   await expect(page.locator("#exampleEdit")).toBeHidden();
-  // 3.1: the organisation type is folded at the top of the list of tools.
+  // 3.5 r3 (F10): in the example, who it is for is the example's own: it is shown, not offered to change (changing it
+  // rewrote the example under "a fictional charity" banner).
   await step(page, 1);
-  await page.locator('details[data-fold1="org"] > summary').click();
-  await page.locator('label[for="org-1"]').click();
-  await expect(page.locator("#exampleEdit")).toBeHidden();
-  expect(await page.evaluate(() => state.org)).toBe("cci");
+  await expect(page.locator('details[data-fold1="org"]')).toHaveCount(0);
+  await expect(page.locator('#view input[name="org"]')).toHaveCount(0);
+  await expect(page.locator("#view")).toContainText("For: A charity or non-profit, UK (the example)");
+  expect(await page.evaluate(() => [state.mode, state.org])).toEqual(["example", "nonprofit"]);
 });
 
 test("Start your own from the prompt; and looking at the example never overwrites your list", async ({ page }) => {
@@ -170,7 +171,8 @@ test("Decide tiles: no Critical tile; Personal data says 'tools hold this data';
   const tiles = page.locator(".tiles .tile");
   const headings = await page.locator(".tiles .tile .eyebrow").allTextContents();
   expect(headings).not.toContain("Critical");
-  await expect(tiles.filter({ has: page.locator(".eyebrow", { hasText: /^Personal data$/ }) })).toContainText("tools hold this data");
+  // 3.5: the tile is named "People's details", and says "tools hold them".
+  await expect(tiles.filter({ has: page.locator(".eyebrow", { hasText: /^People's details$/ }) })).toContainText("tools hold them");
   // "usually free" is gone from Fix it ourselves, now (Paul, 29 Sep)
   await expect(tiles.filter({ hasText: "Fix it ourselves, now" })).not.toContainText("usually free");
 });

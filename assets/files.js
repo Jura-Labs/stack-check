@@ -161,6 +161,8 @@ function stateFromFile(text) {
     pace: m.pace,
     how: m.how,
     done: cleanDone(s.done),
+    // 3.5 r3: How we work (end of the questions) has been offered once.
+    howSeen: s.howSeen === true,
     stackTab: s.stackTab === "holders" ? "holders" : "layers",
     showLaw: s.showLaw !== false,
     org: oneOf(s.org, ORGS_ALL.map(function (o) { return o[0]; }), "nonprofit"),
@@ -193,8 +195,9 @@ function bindOpenFile(input, status) {
         state = s;
         render();
         var h = document.querySelector("#view h2");
-        var msg = document.getElementById("fileStatus");
-        if (msg) msg.textContent = "Opened " + f.name + ": " + state.tools.length + " tools.";
+        // 3.5: say it where it can be seen (the report's own status line is inside the folded detail).
+        var msg = document.getElementById("copiedTop") || document.getElementById("fileStatus");
+        if (msg) msg.textContent = "Opened " + f.name + ": " + state.tools.length + (state.tools.length === 1 ? " tool." : " tools."); // 3.5 r3 (F8)
         if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
       });
     };

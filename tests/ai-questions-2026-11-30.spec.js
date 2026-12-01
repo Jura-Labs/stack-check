@@ -13,7 +13,8 @@ async function own(page, org, tools) {
     state.cur = 0; render();
   }, [org, tools]);
 }
-const BASE = { owner: "Office manager", account: "Organisation", admins: "Two or more", data: "Personal", signin: "Yes", depend: "Important" };
+// 3.5: a tool is checked (and in the summary) once its essential questions are answered, so the copy answer is given too.
+const BASE = { owner: "Office manager", account: "Organisation", admins: "Two or more", data: "Personal", signin: "Yes", depend: "Important", copy: "Yes" };
 const crit = (a) => Object.assign({}, BASE, { depend: "Critical" }, a);
 const lights = (page) => page.evaluate(() => state.tools.map((t) => [action(t), safety(t), control(t), exitL(t), mission(t)]));
 
@@ -47,20 +48,21 @@ test("item 2: the flag shows only for personal data, outside content and acting,
   await expect(page.locator("#aiFlag")).toBeEmpty();
 });
 
+// 3.5 r3 (F18): "information about people" on screen and in the summary (was "personal data").
 test("item 2: the summary names the AI tools with the combination", async ({ page }) => {
   await own(page, "nonprofit", [
     { lib: "chatgpt", a: Object.assign({}, BASE, { reads: "Yes", act: "Yes" }) },
     { lib: "claude", a: Object.assign({}, BASE, { reads: "Yes", act: "No" }) },
   ]);
   const b = await page.evaluate(() => board());
-  expect(b).toContain("One AI tool, ChatGPT, holds personal data, reads content from outside and can act without a person approving.");
+  expect(b).toContain("One AI tool, ChatGPT, holds information about people, reads content from outside and can act without a person approving.");
   expect(b).not.toContain("Claude holds");
 });
 
 test("item 2: Not sure whether it can act gives a line to check, not the warning", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "otter-ai", a: Object.assign({}, BASE, { reads: "Yes", act: "Don't know" }) }]);
   const b = await page.evaluate(() => board());
-  expect(b).toContain("Check whether Otter.ai can act without a person approving: it holds personal data and reads content from outside.");
+  expect(b).toContain("Check whether Otter.ai can act without a person approving: it holds information about people and reads content from outside.");
   expect(b).not.toContain("One AI tool");
 });
 

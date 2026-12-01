@@ -3,7 +3,7 @@
 // checks, the map outside the detail fold, and a summary whose counts match the lines under them.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { fresh, step, openDetail } = require("./helpers");
+const { fresh, step, openDetail, kindsAgree } = require("./helpers");
 
 async function own(page, org, tools, extra) {
   await fresh(page);
@@ -214,7 +214,7 @@ test("the grid edits the same answers as the per-tool pages, and its status cell
   await expect(page.locator("table.grid tbody tr")).toHaveCount(3);
   const [k0, k1, k2] = await page.evaluate(() => state.tools.map((t) => t.key));
   const stat = (k) => page.locator(`[data-stat="${k}"]`);
-  const actOf = (i) => page.evaluate((i) => { const t = state.tools[i]; return answered(t) ? ACT(action(t)) : "Not answered"; }, i);
+  const actOf = (i) => page.evaluate((i) => { const t = state.tools[i]; return essentialsDone(t) ? ACT(action(t)) : "Not answered"; }, i); // 3.5: shown once fully answered
   await expect(stat(k0)).toHaveText("Not answered");
   await expect(stat(k1)).toHaveText("No action needed");
   // Answer Xero in the grid: each radio is named field-key, as on its page, with ids prefixed g-.
@@ -261,7 +261,11 @@ test("the grid edits the same answers as the per-tool pages, and its status cell
   expect(await page.evaluate(() => state.step)).toBe(2);
   await page.click("#nav2");
   await expect(page.locator("#gridH")).toBeVisible(); // the grid is remembered
+  // 3.5 r3 (decision 2): the first time, See what to do asks How we work (skippable), then shows What to do.
   await page.click("#gridDone");
+  await expect(page.locator("#howH")).toBeVisible();
+  expect(await page.evaluate(() => state.step)).toBe(3);
+  await page.click("#howNext");
   expect(await page.evaluate(() => state.step)).toBe(4);
 });
 
@@ -287,7 +291,8 @@ test("health table: rows in action order, the five checks in plain words, and th
   expect(rows.map((r) => r[3])).toEqual(["Fix it ourselves, now", "Fix it ourselves, now", "A decision for the trustees", "This year", "No action needed"]);
   expect(rows.map((r) => r[1])).toEqual(["act", "act", "act", "act", "ok"]);
   // Each pill is the light the scoring gives.
-  const want = await page.evaluate(() => state.tools.filter(answered).map((t) => [t.name, ["safety", "control", "exit", "value", "mission"].map((k) => ({ Green: "OK", Amber: "Check", Red: "Problem" }[checkVal(t, k)] || "Not checked"))]));
+  const want = await page.evaluate(() => state.tools.filter(essentialsDone).map((t) => // 3.5: checked tools only
+ [t.name, ["safety", "control", "exit", "value", "mission"].map((k) => ({ Green: "OK", Amber: "Check", Red: "Problem" }[checkVal(t, k)] || "Not checked"))]));
   for (const [name, pills] of want) expect(rows.find((r) => r[0] === name)[2], name).toEqual(pills);
   // Who is responsible, under the name.
   await expect(page.locator("table.health tr[data-hrow] th").filter({ hasText: /^Trello/ }).locator("div")).toHaveText("Nobody responsible yet");
@@ -380,13 +385,13 @@ test("the map is outside the detail fold: health, what to do, the map, then the 
   const d = page.locator("details.detail");
   await expect(d).not.toHaveAttribute("open", "");
   await expect(d.locator("> summary")).toHaveText("See the detail: results for each tool, who does what, and downloads");
-  await expect(page.locator("#whereH")).toHaveText("Where your data lives: the map");
+  await expect(page.locator("#whereH")).toHaveText("Where your information is kept: the map"); // 3.5 r3: information, not data
   await expect(page.locator("#whereH")).toBeVisible();
   await expect(page.locator("#view svg.map").first()).toBeVisible();
   await expect(page.locator("details.detail #whereH, details.detail svg.map")).toHaveCount(0);
-  // 3.3: Your technology at a glance sits between What to do and the map.
+  // 3.3: Your technology at a glance sits before the map. 3.5 r3 (decision 1): What to do comes first.
   const order = await page.evaluate(() => [...document.querySelectorAll("#healthH, #todoH, #glanceH, #whereH, details.detail")].map((e) => e.id || "detail"));
-  expect(order).toEqual(["healthH", "todoH", "glanceH", "whereH", "detail"]);
+  expect(order).toEqual(["todoH", "healthH", "glanceH", "whereH", "detail"]);
   await openDetail(page);
   for (const [sel, text] of [["#regH", "Your list of tools"], ["#ownH", "Who does what"], ["#clearAll", "Delete all my answers"]]) await expect(page.locator(sel)).toHaveText(text);
   await expect(page.locator(".s4 h3", { hasText: "Save your check" })).toBeVisible();
@@ -400,52 +405,52 @@ test("the map is outside the detail fold: health, what to do, the map, then the 
 });
 
 // ---------- The summary's counts match the lines under them ----------
-// The lines under a heading, up to the next heading or blank line; "- Nothing" and "- None" count as none.
-function under(board, head) {
-  const L = board.split("\n"), i = L.findIndex((l) => l.startsWith(head));
-  if (i < 0) return null;
-  const n = +(L[i].match(/\((\d+)\):?$/) || [])[1];
-  const ls = [];
-  for (let j = i + 1; j < L.length && L[j].startsWith("- ") || (j < L.length && L[j].startsWith("  Option")); j++) if (L[j].startsWith("- ")) ls.push(L[j]);
-  return { n, lines: ls.filter((l) => l !== "- Nothing" && l !== "- None"), raw: ls };
-}
+// 3.5 (Paul, 1 Dec 2026): sections 2 to 4 of the summary are the plan's three kinds of action, one line per action,
+// counted the same as the plan's headings and the tiles (kindsAgree in helpers.js). The decisions after a fix are
+// lines under section 3 (there is no "To decide after the fix" or "Also to decide" heading now). The counts per kind
+// below are worked out by hand from the rules (planLines in assets/app.js): a single sign-in tool keeps its own line;
+// two or more share one; two or more one-admin tools share one; a sole trader's one-admin tools are one "recovery
+// codes" line under this year; a tool whose only fix is in shared lines has no line of its own.
 const CASES = [
-  ["the mix", "nonprofit", MIX],
-  ["sign-in grouped, one admin grouped", "nonprofit", [{ lib: "zoom", a: ok({ signin: "No", admins: "One person" }) }, { lib: "slack", a: ok({ signin: "No" }) }, { lib: "canva", a: ok({ admins: "One person" }) }, { lib: "trello", a: ok({ owner: "" }) }]],
-  ["only a decision after a fix", "nonprofit", [{ lib: "chatgpt", a: ok({ ai: "Yes", owner: "" }) }]],
-  ["a decision, and one after a fix", "nonprofit", [{ lib: "chatgpt", a: ok({ ai: "Yes", owner: "" }) }, { lib: "claude", a: ok({ ai: "Yes" }) }]],
-  ["nothing to fix", "nonprofit", [{ lib: "canva", a: OK }, { lib: "sage-accounting", a: ok({ exp: "No", copy: "No" }) }]],
-  ["a sole trader", "sole", [{ lib: "zoom", a: ok({ owner: "Me", signin: "No", admins: "One person" }) }, { lib: "canva", a: ok({ owner: "Me", admins: "One person" }) }]],
+  // Zoom and Trello fixes; ChatGPT a decision; Sage this year; Canva nothing.
+  ["the mix", "nonprofit", MIX, [2, 1, 1]],
+  // The sign-in line (Zoom, Slack), the admin line (Zoom, Canva), and Trello's own line.
+  ["sign-in grouped, one admin grouped", "nonprofit", [{ lib: "zoom", a: ok({ signin: "No", admins: "One person" }) }, { lib: "slack", a: ok({ signin: "No" }) }, { lib: "canva", a: ok({ admins: "One person" }) }, { lib: "trello", a: ok({ owner: "" }) }], [3, 0, 0]],
+  // ChatGPT's own fix, and its decision after the fix.
+  ["only a decision after a fix", "nonprofit", [{ lib: "chatgpt", a: ok({ ai: "Yes", owner: "" }) }], [1, 1, 0]],
+  ["a decision, and one after a fix", "nonprofit", [{ lib: "chatgpt", a: ok({ ai: "Yes", owner: "" }) }, { lib: "claude", a: ok({ ai: "Yes" }) }], [1, 2, 0]],
+  ["nothing to fix", "nonprofit", [{ lib: "canva", a: OK }, { lib: "sage-accounting", a: ok({ exp: "No", copy: "No" }) }], [0, 0, 1]],
+  // Zoom's sign-in fix; the recovery codes for Zoom and Canva under this year ("Only me" is not a fix).
+  ["a sole trader", "sole", [{ lib: "zoom", a: ok({ owner: "Me", signin: "No", admins: "One person" }) }, { lib: "canva", a: ok({ owner: "Me", admins: "One person" }) }], [1, 0, 1]],
 ];
-for (const [name, org, tools] of CASES) {
+for (const [name, org, tools, want] of CASES) {
   test(`summary: every count matches the lines under it (${name})`, async ({ page }) => {
     await own(page, org, tools);
-    const b = await page.evaluate(() => board());
+    await step(page, 3);
+    const { pb, board: b } = await kindsAgree(page, name);
     const me = org === "sole";
-    const fix = under(b, me ? "2. What I am fixing now (" : "2. What we are fixing now (");
-    expect(fix, b).not.toBeNull();
-    expect(fix.n, b).toBe(fix.lines.length);
-    if (!fix.n) expect(fix.raw, b).toEqual(["- Nothing"]);
-    const year = under(b, me ? "4. What I will look at this year (" : "4. What we will look at this year (");
-    expect(year.n, b).toBe(year.lines.length);
-    expect(year.n, b).toBe(await page.evaluate(() => state.tools.filter((t) => answered(t) && action(t) === YEAR).length));
-    const decHead = await page.evaluate(() => DECS() + " (");
-    const dec = under(b, decHead), after = under(b, "To decide after the fix ("), also = under(b, "Also to decide, after the fix (");
-    const nDec = await page.evaluate(() => state.tools.filter((t) => answered(t) && action(t) === DECIDE).length);
-    const nAfter = await page.evaluate(() => state.tools.filter((t) => answered(t) && action(t) === FIX && pendingMission(t)).length);
-    if (nDec) { expect(dec.n, b).toBe(nDec); expect(dec.lines.length, b).toBe(nDec); }
-    if (nAfter) {
-      const h = nDec ? also : after;
-      expect(h, b).not.toBeNull();
-      expect(h.n, b).toBe(nAfter);
-      expect(h.lines.length, b).toBe(nAfter);
-      expect(nDec ? after : also, b).toBeNull();
-    }
-    // When the only decision waits on a fix, there is no "(0)" heading and no "- None" above it.
-    if (!nDec && nAfter) { expect(dec, b).toBeNull(); expect(b).not.toContain("- None\nTo decide after the fix"); }
-    if (!nDec && !nAfter) { expect(dec.n, b).toBe(0); expect(dec.raw, b).toEqual(["- None"]); }
+    expect(pb.secs.map((x) => x.n), b).toEqual(want);
+    expect(pb.total, b).toBe(want[0] + want[1] + want[2]);
+    expect(b, b).not.toMatch(/To decide after the fix|Also to decide|Also on (our|my) list|Plan for it/);
+    // Every decision, and every decision waiting on a fix, is one line under section 3, naming its tool; an AI tool's
+    // line has the three options under it.
+    const decs = await page.evaluate(() => state.tools.filter((t) => essentialsDone(t) && action(t) === DECIDE).map((t) => [t.name, t.kind === "AI tool"]));
+    const after = await page.evaluate(() => state.tools.filter((t) => essentialsDone(t) && action(t) === FIX && pendingMission(t)).map((t) => [t.name, t.kind === "AI tool"]));
+    const sec3 = pb.secs[1];
+    for (const [n] of decs) expect(sec3.items.filter((l) => l.startsWith(`- ${n}: `)), b).toHaveLength(1);
+    for (const [n] of after) expect(sec3.items.filter((l) => l.startsWith(`- ${n}, after the fix above: `)), b).toHaveLength(1);
+    expect(sec3.items.length, b).toBe(decs.length + after.length);
+    expect(sec3.options.length, b).toBe(3 * decs.concat(after).filter((x) => x[1]).length);
+    // This year: one line per This year tool (none of these cases has an organisation card), plus a sole trader's
+    // recovery codes.
+    const years = await page.evaluate(() => state.tools.filter((t) => essentialsDone(t) && action(t) === YEAR).map((t) => t.name));
+    for (const n of years) expect(pb.secs[2].items.filter((l) => l.startsWith(`- ${n}: `)), b).toHaveLength(1);
+    expect(pb.secs[2].items.length, b).toBe(years.length + (me ? 1 : 0));
+    // 3.5 r3: the sole trader's summary is in "I" throughout (my() in board()), so "someone I trust"; and one name for
+    // the codes, "backup sign-in codes" (F18).
+    if (me) expect(pb.secs[2].items, b).toContain("- Write down the backup sign-in codes for Zoom, Canva, and tell someone I trust where they are.");
     // 1. What we depend on: the critical count.
-    const crit = await page.evaluate(() => state.tools.filter((t) => answered(t) && t.depend === "Critical").length);
+    const crit = await page.evaluate(() => state.tools.filter((t) => essentialsDone(t) && t.depend === "Critical").length);
     expect(b).toContain(`${me ? "I could" : "We could"} not work without ${crit}.`);
   });
 }
@@ -470,9 +475,16 @@ const SCREENS = {
     await page.locator("label.bopt").first().click();
   },
   grid: async (page) => { await own(page, "nonprofit", MIX.concat([{ lib: "win11" }, { lib: "keepassxc" }])); await step(page, 2); await page.click("#toGrid"); },
+  // 3.5 r3: How we work (end of the questions), step 1 with the Undo notice, and the report with its folds closed.
+  how: async (page) => { await own(page, "nonprofit", MIX); await step(page, 2); await page.evaluate(() => toHowPage()); await page.locator('#view input[name="how-rule"]').first().evaluate((e) => e.click()); },
+  undo: async (page) => { await page.click("#startNew"); await page.locator("section.job:not([hidden]) button.chip[data-lib]:visible").first().click(); await page.locator("section.job:not([hidden]) button.chip[data-lib][aria-pressed=true]").first().click(); await expect(page.locator("#undoRemove")).toBeVisible(); },
+  reportClosed: async (page) => { await own(page, "nonprofit", MIX); await page.evaluate(() => go(4)); },
   report: async (page) => {
     await own(page, "nonprofit", MIX);
     await step(page, 3);
+    // 3.5 r3 (decision 1): at 320px the health cards are in a fold that starts closed; open it, so axe sees the cards
+    // with a Why row open.
+    await page.evaluate(() => { const h = document.querySelector('details[data-fold="health"]'); if (h) h.open = true; });
     await page.locator("table.health [data-hwhy]").first().click();
     await page.locator("details.facts", { has: page.locator("summary", { hasText: "What the five checks mean" }) }).locator("summary").click();
   },

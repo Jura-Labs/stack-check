@@ -40,7 +40,20 @@ test("the new not-for-profit tools are in the main list, with a checked date and
   await page.click("#startNew");
   await step(page, 1);
   // 3.2: each on its own job's screen, with Find a tool empty.
-  for (const id of NEW) { await toJob(page, id); await expect(page.locator(`button.chip[data-lib="${id}"]`), id).toBeVisible(); }
+  // 3.5 (flow review): a Danish tool in a UK list is found by a search, not shown in the main list (farTool).
+  const far = await page.evaluate((ids) => ids.filter((id) => farTool(BYID[id])), NEW);
+  expect(await page.evaluate((ids) => ids.map((id) => BYID[id].region), far)).toEqual(far.map(() => "DK"));
+  for (const id of NEW.filter((x) => !far.includes(x))) { await toJob(page, id); await expect(page.locator(`button.chip[data-lib="${id}"]`), id).toBeVisible(); }
+  for (const id of far) {
+    await toJob(page, id);
+    await expect(page.locator(`button.chip[data-lib="${id}"]`), id).toBeHidden();
+    await page.fill("#findTool", await page.evaluate((id) => BYID[id].name, id));
+    await expect(page.locator(`button.chip[data-lib="${id}"]`), id).toBeVisible();
+    await page.fill("#findTool", "");
+  }
+  // For an organisation in Denmark, the same tools are in the main list.
+  await page.evaluate(() => { state.loc = "EU"; state.home = "DK"; render(); });
+  for (const id of far) { await toJob(page, id); await expect(page.locator(`button.chip[data-lib="${id}"]`), id).toBeVisible(); }
   const bad = await page.evaluate((ids) => ids.filter((id) => {
     const t = BYID[id];
     return !t || SEARCH_ONLY[id] || ["2026-10-28", "2026-11-01"].indexOf(t.checked) < 0 || ["UK", "DK", "EU", "Global"].indexOf(t.region) < 0 || !(t.src || []).length;
@@ -133,6 +146,13 @@ test("12a and 12b: the found count is written once, after a pause, and not again
 test("12c: the register table can be reached by keyboard, empty or not", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
+  await step(page, 3);
+  // 3.5 (flow review): with no tools, What to do says to add them first and has no register table.
+  await expect(page.locator("#toTools0")).toBeVisible();
+  await expect(page.locator('.tablewrap[aria-label="Register table"]')).toHaveCount(0);
+  await page.click("#toTools0");
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(2);
+  await pick(page, "xero");
   await step(page, 3);
   await expect(page.locator('.tablewrap[aria-label="Register table"]')).toHaveAttribute("tabindex", "0");
 });

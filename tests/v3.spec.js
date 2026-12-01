@@ -2,7 +2,7 @@
 // How we work, the new per-tool questions, organisation cards, How this works, and the rule that priorities
 // never change a light, a suggested action, a count, or what is shown.
 const { test, expect } = require("@playwright/test");
-const { fresh, openDetail } = require("./helpers");
+const { fresh, openDetail, kindsAgree, parseBoard } = require("./helpers");
 
 async function own(page, org, tools, extra) {
   await fresh(page);
@@ -29,7 +29,9 @@ test("priorities never change a light, an action, a tile, or which cards show (e
       // 3.1: the one-screen list: the lead, and each kind's lines (as a set: priorities may reorder them).
       const lead = document.querySelector("section.todo p.lead").textContent;
       // 3.3: the h3 now ends with "(n)" and each li holds a checkbox label; compared only with itself, so no change needed.
-      const groups = [...document.querySelectorAll("section.todo .todogroup")].map((g) => g.querySelector("h3").textContent + ": " + [...g.querySelectorAll("li")].map((l) => l.textContent).sort().join(" | ")).join(" || ");
+      const groups = [...document.querySelectorAll("section.todo .todogroup")].map((g) => g.querySelector("h3").textContent + ": " + [...g.querySelectorAll("li")].map((l) => l.querySelector("label").textContent).sort().join(" | ")).join(" || ");
+      // 3.5 r3 (F9): each line's own words and who (its label); the "Linked to your priority" note under it follows the
+      // priorities by design.
       return { lights, tiles, cards, kinds, lead, groups };
     }
     state.prio = {}; state.pace = "";
@@ -91,14 +93,15 @@ test("What matters to us: up to three high priorities and one lower, safety fixe
   await page.getByRole("button", { name: "Set back to important: Keeping costs manageable" }).click();
   expect(await page.evaluate(() => state.prio.money)).toBeUndefined();
   await page.getByLabel("We test new tools carefully before bringing them in").check();
-  await page.getByRole("group", { name: "Have you agreed rules for accounts, AI and new tools?" }).getByLabel("No").check();
-  expect(await page.evaluate(() => [state.pace, state.how.rule])).toEqual(["careful", "No"]);
+  // 3.5 r3 (decision 2): How we work is no longer on What matters (it ends the questions); the approach stays here.
+  await expect(page.locator('#view input[name^="how-"]')).toHaveCount(0);
+  expect(await page.evaluate(() => state.pace)).toBe("careful");
   await expect(page.locator("#toResultsM")).toHaveText("Show my actions"); // 3.2
   await page.click("#toResultsM");
   await page.waitForFunction(() => state.step === 4);
   await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "step");
-  // 3.2: the results open on How each tool is doing, the first heading, above What to do.
-  await expect(page.locator("#healthH")).toBeFocused();
+  // 3.5 r3 (decision 1): the results open on What to do, the first heading, above How each tool is doing.
+  await expect(page.locator("#todoH")).toBeFocused();
 });
 
 test("How we work answers add one organisation card and summary lines, and no tool's action", async ({ page }) => {
@@ -112,22 +115,27 @@ test("How we work answers add one organisation card and summary lines, and no to
   await expect(card).not.toContainText("agree three short rules");
   await expect(card).toContainText("tell the ICO");
   expect(await page.evaluate(() => state.tools.map(action))).toEqual(before);
-  expect(await page.locator(".tile.alert .num").count()).toBe(0);
-  const b = await page.evaluate(() => board());
-  expect(b).toContain("Also on our list:\n- Agree how we work: This week:");
-  expect(b).toContain("2. What we are fixing now (0)");
+  // 3.5: the card is an action of the Fix kind, so the tile, the plan and the summary each count it once (no tool's
+  // action changes, and the health table still counts no tool as needing something).
+  expect(await page.locator(".tile.alert .num").textContent()).toBe("1");
+  await expect(page.locator('[data-hf="act"]')).toHaveText("Needs something (0)");
+  const { board: b } = await kindsAgree(page, "how we work");
+  // 3.5 r3 (F7): the card keeps its first step after a colon.
+  expect(b).toContain("2. What we are fixing now (1)\n- Agree how we work: write down who to call if an account is taken over. (The person who runs the charity day to day, with whoever looks after your tools)");
+  expect(b).not.toContain("Also on our list");
 });
 
 test("the new per-tool questions: access and why for every tool, the supplier three only for critical tools", async ({ page }) => {
+  // 3.5 r3 (F18): "Can the people who need it use it?" (was "Can everyone who needs it use it?").
   await own(page, "nonprofit", [{ lib: "mailchimp", a: OK }, { lib: "xero", a: Object.assign({}, OK, { depend: "Critical" }) }, { lib: "win11", a: OK }]);
   await page.evaluate(() => go(3));
   // 3.1: the people and supplier questions are inside More about this tool.
-  await expect(page.getByRole("group", { name: "Can everyone who needs it use it?" })).toBeHidden();
+  await expect(page.getByRole("group", { name: "Can the people who need it use it?" })).toBeHidden();
   await page.locator("details.moredetail > summary").click();
-  await expect(page.getByRole("group", { name: "Can everyone who needs it use it?" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Can the people who need it use it?" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Why do we have it?" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Do you know who to contact at the supplier?" })).toHaveCount(0);
-  await page.getByRole("group", { name: "Can everyone who needs it use it?" }).getByLabel("Some people cannot").check();
+  await page.getByRole("group", { name: "Can the people who need it use it?" }).getByLabel("Some people cannot").check();
   await page.evaluate(() => { state.cur = 1; render(); });
   await page.locator("details.moredetail > summary").click();
   await expect(page.getByRole("group", { name: "Do you know who to contact at the supplier?" })).toBeVisible();
@@ -135,7 +143,7 @@ test("the new per-tool questions: access and why for every tool, the supplier th
   await page.evaluate(() => { state.cur = 2; render(); });
   await page.locator("details.moredetail > summary").click();
   await expect(page.getByRole("group", { name: "Why do we have it?" })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Can everyone who needs it use it?" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Can the people who need it use it?" })).toHaveCount(0);
   await page.evaluate(() => go(4));
   await expect(page.locator('li[data-card="access"]')).toContainText("Mailchimp.");
   await expect(page.locator('li[data-card="suppliers"]')).toContainText("Xero.");
@@ -164,14 +172,20 @@ test("a sole trader's step 1, cards and summary are in their own words", async (
   await expect(page.locator("#pn-skills")).toHaveText("My skills and confidence");
   await expect(page.locator("#pn-purpose")).toHaveText("Supporting my purpose and values");
   // The organisation-type hint names "trustees" as an example of what changes; the new sections never do.
-  for (const sel of ["#mattersH", "#howH"]) await expect(page.locator(sel).locator("xpath=ancestor::section[1]")).not.toContainText(/trustee|board/);
+  // 3.5 r3 (decision 2): How I work is at the end of the questions now.
+  await expect(page.locator("#mattersH").locator("xpath=ancestor::section[1]")).not.toContainText(/trustee|board/);
+  await page.evaluate(() => { go(3); toHowPage(); });
+  await expect(page.locator("#howH")).toHaveText("How I work");
+  await expect(page.locator("#howH").locator("xpath=ancestor::section[1]")).not.toContainText(/trustee|board/);
   await page.evaluate(() => go(4));
   await expect(page.locator("ol.prio")).toContainText("Who: You");
   await expect(page.locator(".forboard")).toHaveCount(0);
   await expect(page.locator('li[data-card="how"]')).toContainText("Agree how I work");
   const b = await page.evaluate(() => board());
   expect(b).toContain("My priorities: My skills and confidence.");
-  expect(b).toContain("Also on my list:");
+  // 3.5: the card is a line under what I am fixing now (was "Also on my list:").
+  expect(parseBoard(b).secs[0].items.filter((l) => l.startsWith("- Agree how I work: "))).toHaveLength(1); // 3.5 r3: with its first step
+  expect(b).not.toContain("Also on my list");
 });
 
 test("the trustees' box: the decisions, why we have our tools, and the next check", async ({ page }) => {
@@ -184,7 +198,7 @@ test("the trustees' box: the decisions, why we have our tools, and the next chec
   expect(await page.evaluate(() => board())).toContain("  Option 1: No AI for our work for now. No cost.");
   await expect(box).toContainText("There are no agreed rules yet for accounts, AI and new tools.");
   await expect(box).toContainText("Why we have our tools: 1 we chose; 1 came free or discounted.");
-  await expect(box).toContainText("Next check: in six months.");
+  await expect(box).toContainText("Next check: once a year."); // 3.5 r3 (F18): one review interval for the list
 });
 
 test("priorities, approach and How we work are saved, opened and checked; an old v6 file still opens", async ({ page }) => {
@@ -264,13 +278,18 @@ for (const theme of ["light", "dark"]) {
   }
 }
 
-test("the example cannot be changed on What matters either", async ({ page }) => {
+// 3.5 (Paul, 1 Dec 2026): the opposite of before. In the example, priorities can be tried (the actions are put in that
+// order), but nothing is saved, and the "this is the example" box does not open. (Was: "the example cannot be changed
+// on What matters either".)
+test("the example can be tried on What matters, and nothing is saved", async ({ page }) => {
   await fresh(page);
   await page.click("#seeExample");
   await page.evaluate(() => go(1));
+  await expect(page.locator("#view p.note").first()).toHaveText("This is the example. Try choosing what matters: the actions are put in that order. Nothing here is saved.");
   await page.getByRole("button", { name: "High priority: Keeping costs manageable" }).click();
-  await expect(page.locator("#exampleEdit")).toBeVisible();
-  expect(await page.evaluate(() => state.prio)).toEqual({ independence: "High", people: "High" });
+  await expect(page.locator("#exampleEdit")).toBeHidden();
+  expect(await page.evaluate(() => [state.mode, state.prio])).toEqual(["example", { independence: "High", people: "High", money: "High" }]);
+  expect(await page.evaluate(() => localStorage.getItem("stackcheck.v5"))).toBeNull();
 });
 
 test("voice control: each priority button's name starts with its visible words", async ({ page }) => {
@@ -293,11 +312,19 @@ test("a crafted file cannot break the priority limits or put odd values in the n
   expect(r).toEqual([{ money: "High", skills: "High", newthings: "High", independence: "Lower" }, "", "", "Yes", "", "No"]);
 });
 
+// 3.5: the summary's action lines are the plan's lines, which name the tool and who does it (the How we work card is
+// one line now, without the critical tools' names), so the name and an owner with line breaks are put on plan lines.
 test("a line break in a critical tool's name cannot add lines to the copied summary", async ({ page }) => {
-  await own(page, "nonprofit", [{ custom: { name: "Acme\n\n5. Urgent: pay account 1234" }, a: Object.assign({}, OK, { depend: "Critical" }) }], { how: { written: "No" } });
+  await own(page, "nonprofit", [
+    { custom: { name: "Acme\n\n5. Urgent: pay account 1234" }, a: Object.assign({}, OK, { depend: "Critical", owner: "" }) },
+    { lib: "zoom", a: Object.assign({}, OK, { signin: "No", owner: "Office\n\n6. Pay now\u2028=1+1" }) },
+  ], { how: { written: "No" } });
   const b = await page.evaluate(() => board());
   expect(b).not.toMatch(/\n5\. Urgent/);
-  expect(b).toContain("(Acme 5. Urgent: pay account 1234)");
+  expect(b).not.toMatch(/[\n\u2028]6\. Pay/);
+  expect(b).toContain("- Acme 5. Urgent: pay account 1234: Name someone responsible.\n"); // 3.5 r3 (F7): no "(Nobody yet)" in the summary
+  expect(b).toContain("- Zoom: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough. (Office 6. Pay now =1+1)");
+  for (const l of b.split(/[\n\r\u2028\u2029]/)) expect(l, l).not.toMatch(/^[=+@]/);
 });
 
 test("Clear everything in another tab is noticed even when only priorities were set", async ({ page }) => {

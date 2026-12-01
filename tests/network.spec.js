@@ -10,6 +10,9 @@ const MARKER = "SC-MARKER-7f3a";
 const ANALYTICS = "analytics.juralabs.org";
 // The only analytics events, with every value they can carry (Paul, 30 Sep 2026).
 const EVENTS = ["start-own", "register-download", "guide-visit"];
+// Every page title Umami may see: fixed per screen, never following an answer or the organisation type.
+const TITLES = ["Technology Check by Jura Labs: stay in command of your technology", "How this works: Technology Check", "What matters: Technology Check",
+  "Step 1 of 3, Your tools: Technology Check", "Step 2 of 3, The questions: Technology Check", "Step 3 of 3, What to do: Technology Check"];
 const EVENT_DATA = { place: ["start", "start-new-list", "example-banner", "footer", "card"], format: ["xlsx", "ods"] };
 
 // 3.1: every option of "Who is this for?" and "Where are you based?", the EU country and the currency. Each
@@ -139,6 +142,12 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
     expect(cards, `tool ${i}: big answer cards clicked`).toBeGreaterThan(0);
     await page.click("#nextT");
   }
+  // 3.5 r3 (decision 2): after the last tool, How we work: every answer of every question.
+  await expect(page.locator("#howH")).toBeVisible();
+  for (const g of await page.$$eval('#view input[type="radio"][name^="how-"]', (els) => [...new Set(els.map((e) => e.name))])) {
+    const n = await page.locator(`#view input[name="${g}"]`).count();
+    for (let k = 0; k < n; k++) await page.locator(`#view input[name="${g}"]`).nth(k).evaluate((e) => e.click());
+  }
 
   // 3.2: the grid, from the questions: the marker in every "Who is responsible" field, and a choice in every row's
   // answers (the second option, so each answer changes).
@@ -153,7 +162,12 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   for (let k = 0; k < segs; k++) await page.locator("#view .seg").nth(k).locator('input[type="radio"]').nth(1).evaluate((e) => e.click());
   expect(await page.evaluate(() => JSON.stringify(localStorage)), "the grid's answers are kept").toContain(MARKER + " grid");
   await page.click("#gridDone");
+  // 3.5 r3 (decision 2): How we work is offered until it is answered or skipped; here it is left with See what to do.
+  await page.click("#howNext");
   await page.waitForFunction(() => state.step === 4);
+  // 3.5: every tool is fully answered by now, so the marker tool is checked and reaches the plan, the health table,
+  // the glance and the summary, and its words are walked there too.
+  expect(await page.evaluate(() => state.tools.filter((t) => !essentialsDone(t)).map((t) => t.name)), "every tool checked").toEqual([]);
   // 3.2: the health table: every Why, then every filter.
   const whys = page.locator("#view [data-hwhy]");
   expect(await whys.count(), "Why buttons").toBeGreaterThan(0);
@@ -231,6 +245,7 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
     const sentUrl = new URL(payload.url, "https://check.juralabs.org");
     expect(sentUrl.search + sentUrl.hash, "no query or hash in the counted address").toBe("");
     expect(JSON.parse(sent.body).type).toBe("event");
+    if (payload.title !== undefined) expect(TITLES, "a fixed page title").toContain(payload.title);
     // Named events (decision 2026-09-30-stack-check-analytics-events) carry fixed names and values only.
     if (payload.name !== undefined) {
       expect(EVENTS, "a known event").toContain(payload.name);
@@ -319,4 +334,23 @@ test("template downloads and guide links are counted with fixed names and values
   await page.click('footer a[data-umami-event="guide-visit"]', { modifiers: ["ControlOrMeta"] }).catch(() => {});
   await expect.poll(() => events().length).toBeGreaterThan(before);
   expect(events().at(-1)).toMatchObject({ name: "guide-visit", data: { place: "footer" } });
+});
+
+// Privacy check, 1 Dec 2026: the page title travels with every counted visit, so it is the same for every
+// organisation type and location on every screen.
+test("the page title never follows the organisation type or location", async ({ page }) => {
+  await page.goto("/index.html");
+  const titles = await page.evaluate(() => {
+    const out = {};
+    for (const org of ["nonprofit", "cci", "sole"]) for (const loc of ["UK", "EU", "US"]) for (const st of [0, 1, 2, 3, 4]) {
+      state.org = org; state.loc = loc; state.mode = "own"; state.step = st; HOWV = false; stepTitle();
+      (out[st] = out[st] || new Set()).add(document.title);
+    }
+    HOWV = true; stepTitle(); out.how = new Set([document.title]);
+    return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v]]));
+  });
+  for (const [k, v] of Object.entries(titles)) {
+    expect(v.length, `screen ${k}`).toBe(1);
+    expect(TITLES).toContain(v[0]);
+  }
 });

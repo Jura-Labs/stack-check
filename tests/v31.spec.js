@@ -125,8 +125,9 @@ test("questions on screen: a tool from the list, a tool added by hand, devices a
   // A tool added by hand: the kind, export and where are on screen, once each, and not again in the fold.
   await page.click("#nextT");
   q = await onScreen(page);
-  expect(q.screen).toEqual(["account", "admins", "copy", "data", "depend", "exp", "fits", "kind", "owner", "signin", "value", "where"]);
-  for (const f of ["exp", "where", "kind"]) expect(q.more, f).not.toContain(f);
+  // 3.5 r3 (F15): and where the supplier is based (with the two countries for the map) beside where it is kept.
+  expect(q.screen).toEqual(["account", "admins", "based", "copy", "data", "depend", "exp", "fits", "kind", "owner", "signin", "value", "where"]);
+  for (const f of ["exp", "where", "kind", "based"]) expect(q.more, f).not.toContain(f);
   const k = await page.evaluate(() => state.tools[1].key);
   for (const f of ["exp", "where"]) await expect(page.locator(`input[name="${f}-${k}"]`).first()).toBeVisible();
   // Devices: the two device questions instead of sign-in, and no account recovery.
@@ -255,13 +256,13 @@ test("What to do: a card kept only for the person's own next step has its line t
 test("What to do: nothing to do, and no tool answered", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "canva", a: OK }, { lib: "xero", a: OK }]);
   await step(page, 3);
-  await expect(page.locator("section.todo p.lead")).toHaveText("All 2 of your tools are working well. Look again in 12 months.");
+  await expect(page.locator("section.todo p.lead")).toHaveText("All 2 of your tools are working well. Look at this list again once a year."); // 3.5 r3 (F18)
   expect(await todo(page)).toEqual([]);
   await expect(page.locator("section.todo")).not.toContainText("No action needed:"); // 3.2: was "Working well:"
   await own(page, "nonprofit", [{ lib: "canva" }]);
   await step(page, 3);
   await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
-  await expect(page.locator("#view > .banner")).toContainText("1 of 1 tools are not answered yet");
+  await expect(page.locator("#view > .banner")).toContainText("Not answered yet: Canva. It still has questions to answer, so it is not checked yet."); // 3.5 r3 (F2) wording
 });
 
 test("What to do: a sole trader's lines are in their words", async ({ page }) => {
@@ -281,7 +282,8 @@ test("What to do: a Mission concern on a tool that needs a fix is a decision lin
   expect(await todo(page)).toEqual([
     // 3.2: plain English.
     ["Fix it ourselves, now", ["ChatGPT: Name someone responsible. (Nobody yet)"]],
-    ["A decision for the trustees", ["ChatGPT, after the fix above: The supplier uses information about people that you keep in it to train its AI. Your trustees decide whether to accept that. (The trustees, with whoever runs the charity day to day)"]],
+    // 3.5 r3 (text review no. 4): "Ask your trustees to decide", not "Your trustees decide".
+    ["A decision for the trustees", ["ChatGPT, after the fix above: The supplier uses information about people that you keep in it to train its AI. Ask your trustees to decide whether to accept that. (The trustees, with whoever runs the charity day to day)"]],
   ]);
 });
 
@@ -333,7 +335,8 @@ test("the detail fold: closed at first, holds everything else, and stays open ac
     await expect(page.locator(sel).first(), sel).toBeHidden();
     expect(await page.locator("details.detail " + sel).count(), sel).toBeGreaterThan(0);
   }
-  // Outside it: the health table, what to do, the map (3.2), the way back and print.
+  // Outside it: the health table, what to do, the map (3.2; in the fold "See how it fits together" since 3.5 r3, opened by
+  // step()), the way back and print.
   for (const sel of ["section.health-s", "section.todo", "#whereH", "#view svg.map", "#back2", "#printDecide", "#clearAll"]) await expect(page.locator(sel).first(), sel).toBeVisible();
   for (const sel of ["#whereH", "svg.map", "section.health-s", "section.todo"]) expect(await page.locator("details.detail " + sel).count(), sel).toBe(0);
   await d.locator("> summary").click();

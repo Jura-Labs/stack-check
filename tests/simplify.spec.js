@@ -63,17 +63,21 @@ test("B2: a sole trader's summary is in one voice, and has no 'Nothing' above th
   ]);
   const b = await page.evaluate(() => board());
   expect(b).toContain("1. What I depend on\nI use 2 tools.");
-  // Fix round 1: the recovery codes have their own heading and count, so "(0)" never sits above a line.
-  expect(b).toContain("2. What I am fixing now (0)\n- Nothing\nPlan for it (1):\n- Recovery codes: I am the only person who can get into 2 tools (Xero, Canva).");
-  expect(b).not.toContain("(0)\n- Recovery");
-  expect(b).toContain("3. What I need to decide\nMy decisions (0):\n- None");
+  // Fix round 1: "(0)" never sits above a line. 3.5: the recovery codes are a line under this year, counted there
+  // (was a "Plan for it (1):" heading of its own), as on the plan.
+  expect(b).toContain("2. What I am fixing now (0)\n- Nothing\n\n3. What I need to decide (0)\n- None\n\n4. What I will look at this year (1)\n- Write down the backup sign-in codes for Xero, Canva, and tell someone "); // 3.5 r3: one name for the codes (F18)
+  expect(b).not.toContain("(0)\n- Write down");
+  expect(b).not.toContain("Plan for it");
   expect(b).toContain("I look at this list again once a year, and whenever I start using a new tool."); // 3.2: plain wording
   for (const we of ["What we", "We use", "We review", "Your decision", "what we need you"]) expect(b, we).not.toContain(we);
+  // One voice: the line the plan shows as "tell someone you trust" is "someone I trust" in the summary, as it was
+  // before 3.5 ("Write down the recovery codes and tell someone I trust where they are"). Soft, so the rest still runs.
+  expect.soft(b, "one voice in a sole trader's summary").not.toMatch(/\byou\b|\byour\b/);
   // A charity with nothing to fix still says "Nothing", in its own voice.
   await own(page, "nonprofit", "UK", [{ lib: "xero", a: Object.assign({}, ANSWERED, { data: "Internal", copy: "Yes", exp: "Yes" }) }]);
   const c = await page.evaluate(() => board());
   expect(c).toContain("2. What we are fixing now (0)\n- Nothing");
-  expect(c).toContain("Decisions for the trustees (0):");
+  expect(c).toContain("3. What we need you to decide (0)\n- None"); // 3.5: was "Decisions for the trustees (0):"
   await step(page, 3);
   await expect(page.locator("#outH").locator("xpath=..")).toContainText("what we depend on, what we are fixing now, and what we need you to decide");
 });
@@ -109,13 +113,13 @@ test("1: Decide marks reasons from our research and from More detail answers not
   await expect(item.locator("p.small.muted").first()).toContainText("Personal information is kept outside the UK, EU or EEA.");
   const note = item.locator("p.srcnote");
   // Fix round 1: one short line per item, the explanation once above the list, and a way to the answer.
-  await expect(note).toHaveText("Filled in from the supplier's pages: where the data is kept. Not answered yet: data protection terms and full export. Check it in step 2 for Mailchimp");
+  await expect(note).toHaveText("Filled in from the supplier's pages: where the information is kept. Not answered yet: a written agreement about people's information and downloading everything. Check it in step 2 for Mailchimp" /* 3.5 r3 (F18): information, not data */);
   await expect(note).not.toContainText("not your own answer");
   await expect(page.locator("#srcIntro")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Check it in step 2 for Mailchimp" })).toBeVisible();
   // Once the person answers, their answer is no longer marked.
   await page.evaluate(() => { state.tools[0].terms = "No"; state.tools[0].exp = "No"; state.tools[0].where = "Elsewhere"; render(); });
-  await expect(note).toHaveText("Filled in from the supplier's pages: where the data is kept. Check it in step 2 for Mailchimp");
+  await expect(note).toHaveText("Filled in from the supplier's pages: where the information is kept. Check it in step 2 for Mailchimp"); // 3.5 r3 (F18)
   // The button goes to that tool's More detail, open and focused.
   await note.getByRole("button").click();
   await expect.poll(() => page.evaluate(() => state.step)).toBe(3); // 3.0: the questions are state.step 3
@@ -137,7 +141,7 @@ test("1: a blank answer is not called 'not answered' when the supplier does not 
   expect(r.note).not.toContain("where the data is kept");
   // A tool added by hand with the same blank answer is told it is not answered.
   await page.evaluate(() => { state.tools[0].lib = null; });
-  expect(await page.evaluate(() => { const t = state.tools[0]; return detailNote(t, why(t).control); })).toContain("Not answered yet: where the data is kept.");
+  expect(await page.evaluate(() => { const t = state.tools[0]; return detailNote(t, why(t).control); })).toContain("Not answered yet: where the information is kept.");
 });
 
 test("1: step 2 says that some answers are pre-filled", async ({ page }) => {
@@ -148,7 +152,7 @@ test("1: step 2 says that some answers are pre-filled", async ({ page }) => {
   await expect(page.locator("details.moredetail")).not.toHaveAttribute("open", "");
   await expect(page.locator("#preNote")).toHaveCount(0);
   await page.locator("details.moredetail > summary").click();
-  await expect(page.locator("details.moredetail h3", { hasText: "Where the data is" })).toContainText("(some answers filled in from the supplier's pages: check them)");
+  await expect(page.locator("details.moredetail h3", { hasText: "Where the information is" })).toContainText( /* 3.5 r3 (F18) */"(some answers filled in from the supplier's pages: check them)");
   await page.click("#nextT");
   await expect(page.locator("details.moredetail")).not.toContainText("filled in from the supplier's pages");
 });
