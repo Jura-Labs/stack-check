@@ -533,7 +533,7 @@ function bindOrg(){
   document.getElementById("ccy").addEventListener("change",function(e){state.ccy=e.target.value;state.ccyMine=true;save();var cs=document.getElementById("ccySum");if(cs)cs.textContent="More detail (optional: the currency for costs, now "+ccyLabel()+")";var pc=document.getElementById("orgStatus")||document.getElementById("pickCount");if(pc)pc.textContent="Currency for costs: "+ccyLabel()+".";});
   // The country is redrawn too: it can change the currency, and the map's office (28 Oct 2026).
   var hm=document.getElementById("home");if(hm)hm.addEventListener("change",function(e){var v=e.target.value;relocate(function(){state.home=v;},"home");});
-  view.querySelectorAll('input[name="org"]').forEach(function(r){r.addEventListener("change",function(){state.org=r.value;save();render();var e=document.getElementById(r.id);if(e)e.focus();});});
+  view.querySelectorAll('input[name="org"]').forEach(function(r){r.addEventListener("change",function(){state.org=r.value;save();render();var e=document.getElementById(r.id);if(e)e.focus();var os=document.getElementById("orgStatus");if(os)setTimeout(function(){os.textContent="Who it is for: "+(ORGS.find(function(o){return o[0]===state.org;})||["",""])[1]+".";},50);});});
   view.querySelectorAll('input[name="loc"]').forEach(function(r){r.addEventListener("change",function(){relocate(function(){state.loc=r.value;
     state.home=r.value==="UK"?"GB":r.value==="EU"?(state.home&&PLACE[state.home]&&state.home!=="GB"&&state.home!=="US"?state.home:"EU"):r.value;},r.id);});});
 }
@@ -746,7 +746,7 @@ function renderResults(){
     '<div class="panel stack"><h2 class="h3" id="supportH">Does it support what matters to '+(SOLE()?"me":"us")+'?</h2><ul class="small">'+supportLines(entries).map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+'</ul>'+
     (paceText()?'<p class="small muted">'+(SOLE()?"My":"Our")+' approach to new technology: '+esc(paceText().charAt(0).toLowerCase()+paceText().slice(1))+'.</p>':"")+
     '<p class="small muted">Your priorities set the order. Serious problems always show.</p></div></div></section>';
-  h+='<section class="stack" aria-labelledby="prioH"><div class="s4 stack"><h2 id="prioH">What to do</h2>'+(slow&&entries.length?'<p class="small">You said skills or time hold you back, so start each action with its first step, and do one at a time.</p>':"")+'<p class="muted">'+(entries.length?"Everything not listed here can stay as it is. Please review again in 12 months.":"Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool.")+'</p>'+
+  h+='<section class="stack" aria-labelledby="prioH"><div class="s4 stack"><h2 id="prioH">Every action, in order</h2>'+(slow&&entries.length?'<p class="small">You said skills or time hold you back, so start each action with its first step, and do one at a time.</p>':"")+'<p class="muted">'+(entries.length?"Everything not listed here can stay as it is. Please review again in 12 months.":"Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool.")+'</p>'+
     (anyNote?'<p class="small muted" id="srcIntro">Some answers were filled in for you from the suppliers\' own pages, or are still blank. Where a step below rests on one, it says so, with a link to check it.</p>':"")+'</div>';
   if(entries.length)h+='<ol class="prio">'+entries.map(function(e){return e.html;}).join("")+'</ol>';
   h+=forBoardHtml(done,fix,dec);
@@ -772,7 +772,7 @@ function renderResults(){
   if(dupGroups.length){h+='<section class="stack" aria-labelledby="dupH"><div class="s4 stack"><h2 id="dupH">Tools that may be doing a similar job</h2><p class="muted">Can any of these tools be retired?</p></div><ul class="dup">'+dupGroups.map(function(g){var c=g.tools.reduce(function(a,t){return a+(Number(t.cost)||0);},0);return '<li><b>'+esc(g.name.charAt(0).toUpperCase()+g.name.slice(1))+':</b> '+esc(g.tools.map(function(t){return t.name;}).join(", "))+(c?'. <span class="muted">Together: '+money(c)+' a year.</span>':"")+(g.name==="donations, payments and tickets"?' <span class="muted">(Offering donors a choice of how to pay is fine.)</span>':"")+'</li>';}).join("")+'</ul></section>';}
   // Where your data lives: a one-line summary here; the map is on step 4 (Paul, 29 Sep)
   var zc=function(f){return ts.filter(f).length;};
-  h+='<section class="stack" aria-labelledby="whereSumH"><div class="s17 row"><h2 id="whereSumH">Where your data lives</h2><button type="button" class="btn" id="toData">See it on the map below</button></div><p class="muted">'+zc(function(t){return !onDevice(t)&&t.where===EU;})+' in the UK, EU or EEA, '+zc(function(t){return !onDevice(t)&&t.where===ELSE;})+' outside, '+zc(function(t){return !onDevice(t)&&(t.where===DK||!t.where);})+' not sure, and '+zc(onDevice)+' on your devices.</p></section>';
+  h+='<section class="stack" aria-labelledby="whereSumH"><div class="s17 row"><h2 id="whereSumH">Where your data lives, in short</h2><button type="button" class="btn" id="toData">See it on the map below</button></div><p class="muted">'+zc(function(t){return !onDevice(t)&&t.where===EU;})+' in the UK, EU or EEA, '+zc(function(t){return !onDevice(t)&&t.where===ELSE;})+' outside, '+zc(function(t){return !onDevice(t)&&(t.where===DK||!t.where);})+' not sure, and '+zc(onDevice)+' on your devices.</p></section>';
 
   // Register table: four columns so it fits the page (Paul, 30 Sep: twelve were too many).
   // The five lights share one column; decision, next step and date stack in the last.
@@ -835,7 +835,7 @@ function renderResults(){
     [[0,ACT(FIX)],[1,ACT(DECIDE)],[2,YEAR]].map(function(g){var ls=lines.filter(function(l){return l.k===g[0];});if(!ls.length)return "";
       return '<div class="todogroup"><h3><span class="when '+["now","dec","year"][g[0]]+'">'+esc(g[1])+'</span></h3><ul>'+ls.map(function(l){return '<li>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</li>';}).join("")+'</ul></div>';}).join("")+
     (fine0.length&&needs?'<p class="small"><b>Working well:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
-    '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="toMatters">Put these in order: what matters to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyAreaTop" class="copyout" readonly aria-label="Copied text" hidden></textarea></section>';
+    '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="toMatters">Put these in order: what matters to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea></section>';
   h=banner+top+'<details class="fold detail" data-fold="detail"'+(state.foldDetail?" open":"")+'><summary>See the detail: the lights, your register and decisions, owners, the map and downloads</summary><div class="stack detailbody">'+h+'</div></details>';
   h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><button type="button" class="btn ghost" id="toHow2">How this works</button><span class="row"><button type="button" class="btn ghost" id="clearAll">Clear everything</button><button type="button" class="btn" id="printDecide">Print or save as PDF</button></span></div>';
   view.innerHTML=h;
@@ -1027,7 +1027,7 @@ function copy(text,where){
   else fallback();
 }
 var STEP_NAMES=["Your tools","The questions","What to do"];
-function stepTitle(){document.title=HOWV?"How this works: Technology Check":state.step?"Step "+NAVOF[state.step]+" of 3, "+STEP_NAMES[NAVOF[state.step]-1]+": Technology Check":"Technology Check by Jura Labs: stay in command of your technology";}
+function stepTitle(){document.title=HOWV?"How this works: Technology Check":state.step===1?"What matters to us: Technology Check":state.step?"Step "+NAVOF[state.step]+" of 3, "+STEP_NAMES[NAVOF[state.step]-1]+": Technology Check":"Technology Check by Jura Labs: stay in command of your technology";}
 // On a step change, move focus to the new step's first heading, so keyboard and
 // screen-reader users start at the top of the new content (WCAG 2.4.3).
 function focusHeading(sel){var h=document.querySelector(sel||"#view > .banner, #view h2");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}}

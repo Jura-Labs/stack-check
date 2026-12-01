@@ -48,7 +48,8 @@ test("step change: focus moves to the new step's heading, and the page title nam
   for (const [n, bar, name] of [[1, 1, "Your tools"], [2, 2, "The questions"], [3, 3, "What to do"], ["matters", 3, "What to do"]]) {
     if (n === "matters") await matters(page); else await step(page, n);
     expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
-    await expect(page).toHaveTitle(`Step ${bar} of 3, ${name}: Technology Check`);
+    // 3.1 a11y audit: What matters to us has its own title.
+    await expect(page).toHaveTitle(n === "matters" ? "What matters to us: Technology Check" : `Step ${bar} of 3, ${name}: Technology Check`);
   }
 });
 
