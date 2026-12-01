@@ -203,7 +203,8 @@ function PUBHINT(){
   return "Would your "+(BOARD()==="team"?"team":"board")+" be comfortable explaining this relationship to your customers and staff?";
 }
 function OUTSIDE_NOTE(){return (state.loc==="CA"||state.loc==="US"||state.loc==="OTHER")?'<p class="note">This check uses UK and EU data protection as its reference. Read "UK, EU or EEA" as "where our own data protection law applies".</p>':"";}
-function SYM(){return CCY[state.ccy]||"£";}
+// 3.5 r3 (F20): the example's costs are in pounds, wherever the person is: they are not converted, so never relabelled.
+function SYM(){return state.mode==="example"?"£":CCY[state.ccy]||"£";}
 function money(n){return SYM()+Number(n||0).toLocaleString("en-GB");}
 function TR(){return BOARD()||"records";}
 // The register says "Keep"; the tool says "Working well" (Paul, 30 Nov 2026, register v2.3 plan choice C).
@@ -477,6 +478,8 @@ function factsPanel(t){
     row("More about it",l.more)+row("Free plan or non-profit offer",npText(l))+row("How sure we are",l.conf==="high"?"High: the supplier says so clearly":l.conf==="medium"?"Medium: partly stated, or depends on your plan":"Low: check this yourself")+
     '</dl><p class="small"><b>Sources</b></p><ul class="srcs">'+l.src.map(function(x){return '<li><a href="'+esc(x[1])+'" target="_blank" rel="noopener noreferrer">'+esc(x[0])+'<span class="vh"> (opens in a new tab)</span></a></li>';}).join("")+'</ul></details>';
 }
+// Where the supplier is based, then the two countries for the map, side by side (3.5 r3, F15).
+function supplierPlace(t){return q("based",t,"Where is the supplier based?","",["UK or Europe","Elsewhere"])+placeSelect("loc",t,"Which country is the information kept in?","Optional. Used for the map.")+placeSelect("hq",t,"Which country is the supplier in?","Optional. Used for the map.");}
 function placeSelect(field,t,label,hint){
   return '<div class="field"><label for="'+field+'-'+esc(t.key)+'">'+label+'</label><select id="'+field+'-'+esc(t.key)+'"><option value="">Not sure</option>'+
     PLACE_OPTS.map(function(c){return '<option value="'+c+'"'+(t[field]===c?" selected":"")+'>'+esc(PLACE[c])+'</option>';}).join("")+'</select>'+(hint?'<span class="small muted">'+hint+'</span>':"")+'</div>';
@@ -626,7 +629,7 @@ var JOBS=[["How do you send email and keep shared files?",["Email, documents and
   ["Does anyone use AI tools for work, even on their own account?",["AI tools"]],
   ["How do you keep passwords, plan tasks and make graphics?",["Security and task management","Design"]],
   ["What laptops and phones do people use for work?",["Laptops and phones"]]];
-function farTool(t){var near=regionRank(state.loc,state.home);return (t.region==="DK"&&near.indexOf("DK")<0)||(t.region==="UK"&&state.loc==="EU");}
+function farTool(t){var near=regionRank(state.loc,state.home);return (t.region==="DK"&&near.indexOf("DK")<0)||(t.region==="UK"&&state.loc!=="UK");}
 function jobQ(i){return JOBS[i][0].replace("SUPPORTERS",SOLE()?"clients":state.org==="cci"?"audiences":"supporters");}
 function renderPick(){
   var J=JOBS.length;state.job=Math.max(0,Math.min(J-1,state.job||0));var findQ=(state.findQ||"").trim();
@@ -634,7 +637,8 @@ function renderPick(){
   var chosen={};state.tools.forEach(function(t){if(t.lib)chosen[t.lib]=true;});
   var customs=state.tools.filter(function(t){return !t.lib;});
   var euOpts=PLACE_OPTS.filter(function(c){return c!=="GB"&&c!=="US"&&c!=="OTHER";});
-  var h='<details class="facts" data-fold1="org"'+(FOLD1.org?" open":"")+'><summary>For: '+esc(orgSummary())+' (change)</summary><div class="s11 stack">'+orgFields()+'</div></details>';
+  // 3.5 r3 (F10): in the example, who it is for is the example's own and cannot be changed (it rewrote the example).
+  var h=state.mode==="example"?'<p class="small muted">For: '+esc(orgSummary())+' (the example)</p>':'<details class="facts" data-fold1="org"'+(FOLD1.org?" open":"")+'><summary>For: '+esc(orgSummary())+' (change)</summary><div class="s11 stack">'+orgFields()+'</div></details>';
   if(!SOLE())h+='<details class="fold" data-fold1="ask"'+(FOLD1.ask?" open":"")+'><summary>Before you start, ask your team</summary><div class="stack askfold"><p class="muted">Ask "What tools are you using for work?", not "What software does the organisation use?" People will always find tools to get their work done. Copy this message and send it round.</p>'+
     '<div class="askbox">'+esc(ASK)+'</div><div class="row"><button type="button" class="btn" id="copyAsk">Copy the message</button><span id="copied" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea></div></details>';
   h+='<section class="panel stack" aria-labelledby="pickH"><div class="s5 stack"><h2 id="pickH" tabindex="-1">Find your tools, one job at a time</h2><p class="muted">Ten everyday jobs. Tick what you use for each, or skip it. Count free tools, personal accounts used for work, and laptops. About 3 minutes a tool when you answer the questions; you can stop and carry on later.</p></div>'+
@@ -646,10 +650,12 @@ function renderPick(){
   job[1].forEach(function(gn){var g=byG[gn];if(!g)return;
     var extra=g.items.filter(function(t){return SEARCH_ONLY[t.id]||farTool(t);});
     // A group whose tools are all search-only keeps its heading, with a line saying how to add one.
-    var allExtra=extra.length===g.items.length,names=extra.map(function(t){return t.name.replace(/ \(.*\)$/,"");}).join(", ");
-    h+='<div class="group"><h3>'+esc(g.g)+'</h3><div class="chips">';
+    // 3.5 r3 (F14): the hint names only tools from near you, and a heading with nothing under it is left out.
+    var nearX=extra.filter(function(t){return !farTool(t);}),allExtra=extra.length===g.items.length,names=nearX.map(function(t){return t.name.replace(/ \(.*\)$/,"");}).join(", ");
+    var shown=g.items.filter(function(t){return !(SEARCH_ONLY[t.id]||farTool(t))||chosen[t.id];}).length;
+    h+='<div class="group"'+(!shown&&!nearX.length?' data-empty="1"'+(findQ?"":" hidden"):"")+'><h3>'+esc(g.g)+'</h3><div class="chips">';
     byRegion(g.items,state.loc,state.home).forEach(function(t){h+='<button type="button" class="chip"'+(SEARCH_ONLY[t.id]||farTool(t)?' data-more="1"'+(chosen[t.id]?"":" hidden"):"")+' data-find="'+esc((t.name+" "+(t.job||"")+" "+(ALIASES[t.id]||"")).trim().toLowerCase())+'" data-lib="'+t.id+'" aria-pressed="'+(chosen[t.id]?"true":"false")+'"><span class="tick" aria-hidden="true">✓</span>'+esc(t.name)+'</button>';});
-    h+='</div>'+(allExtra?'<p class="small muted groupmore">Such as '+esc(names)+': type a name in Find a tool.</p>':extra.length?'<p class="small muted groupmore">More, such as '+esc(names)+': type a name in Find a tool.</p>':"")+'</div>';
+    h+='</div>'+(!nearX.length?"":allExtra?'<p class="small muted groupmore">Such as '+esc(names)+': type a name in Find a tool.</p>':'<p class="small muted groupmore">More, such as '+esc(names)+': type a name in Find a tool.</p>')+'</div>';
   });
   h+='</section>';});
   h+='<div class="row jobnav"'+(findQ?" hidden":"")+'>'+(state.job>0?'<button type="button" class="btn" id="jobPrev">Previous job</button>':"")+(state.job<J-1?'<button type="button" class="btn" id="jobSkip">Skip</button><button type="button" class="btn primary" id="jobNext">Next job ('+(state.job+2)+' of '+J+')</button>':"")+'</div>';
@@ -662,7 +668,7 @@ function renderPick(){
   view.innerHTML=h+(state.tools.length?SAVE_ROW:OPEN_ROW);
   bindSaveRow();
   var ca=document.getElementById("copyAsk");if(ca)ca.addEventListener("click",function(){copy(ASK);});
-  bindPick();bindOrg();
+  bindPick();if(state.mode!=="example")bindOrg();
   function toJob(n){state.job=n;state.findQ="";render();var hh=document.getElementById("jobH"+n);if(hh)hh.focus();}
   var jp=document.getElementById("jobPrev");if(jp)jp.addEventListener("click",function(){toJob(state.job-1);});
   var js=document.getElementById("jobSkip");if(js)js.addEventListener("click",function(){toJob(state.job+1);});
@@ -676,7 +682,7 @@ function orgFields(){
   var h=
     '<fieldset class="q"><legend>Who is this for?</legend>'+radios("org",ORGS.map(function(o){return o[0];}),state.org,ORGS.map(function(o){return o[1];}))+'</fieldset>'+
     '<fieldset class="q"><legend>Where are you based?</legend>'+radios("loc",LOCS.map(function(o){return o[0];}),state.loc||"UK",LOCS.map(function(o){return o[1];}))+'</fieldset>'+
-    (state.loc==="EU"?'<div class="s3 field"><label for="home">Which country? (for the map)</label><select id="home">'+euOpts.map(function(c){return '<option value="'+c+'"'+((state.home||"EU")===c?" selected":"")+'>'+esc(PLACE[c])+'</option>';}).join("")+'</select></div>':"")+
+    (state.loc==="EU"?'<div class="s3 field"><label for="home">Which country? We suggest tools from there.</label><select id="home">'+euOpts.map(function(c){return '<option value="'+c+'"'+((state.home||"EU")===c?" selected":"")+'>'+esc(PLACE[c])+'</option>';}).join("")+'</select></div>':"")+
     OUTSIDE_NOTE();
   // Step 1 is shorter (28 Oct 2026): the currency is folded, since it follows the location and is used
   // only for costs; "Open a saved file" is on the start screen; asking the team is folded, and not
@@ -709,7 +715,7 @@ function bindPick(){
     var jobsAfter=function(){view.querySelectorAll(".job").forEach(function(j){j.hidden=qv?!j.querySelector("[data-lib]:not([hidden])"):+j.dataset.job!==state.job;});};
     var jpg=document.getElementById("jobProgress");if(jpg)jpg.textContent=qv?"Showing every job that matches.":"Job "+(state.job+1)+" of "+JOBS.length+".";
     var jnv=view.querySelector(".jobnav");if(jnv)jnv.hidden=!!qv;
-    view.querySelectorAll(".group").forEach(function(g){var any=false;g.querySelectorAll("[data-lib]").forEach(function(c){var show=qv?c.dataset.find.indexOf(qv)>=0:(!c.dataset.more||c.getAttribute("aria-pressed")==="true");c.hidden=!show;if(show){any=true;hits++;}});g.hidden=qv?!any:false;var gm=g.querySelector(".groupmore");if(gm)gm.hidden=!!qv;});
+    view.querySelectorAll(".group").forEach(function(g){var any=false;g.querySelectorAll("[data-lib]").forEach(function(c){var show=qv?c.dataset.find.indexOf(qv)>=0:(!c.dataset.more||c.getAttribute("aria-pressed")==="true");c.hidden=!show;if(show){any=true;hits++;}});g.hidden=qv?!any:!!g.dataset.empty;var gm=g.querySelector(".groupmore");if(gm)gm.hidden=!!qv;});
     jobsAfter();
     // The number found is announced too, so a screen-reader user knows the list changed (28 Oct 2026).
     // A redraw after ticking a chip does not write it again, so "found" is not announced twice; while
@@ -837,7 +843,9 @@ function renderAsk(){
        (loc||t.signin!=="Yes"?"":qBig("recovery",t,sole?"If you lost your phone, could you or someone you trust still get in?":"If that person left or lost their phone, could someone else still get in?",[["Yes","Yes","A second person with access, or backup sign-in codes kept where someone can find them"],["No","No",""],[DK,"Not sure",""]],"")))+
     qBig("copy",t,"Do you keep your own copy, and have you tried getting it back?",[["Yes","Yes, and we have tried it",""],["No","No",""],[DK,"Not sure",""]],records?"For example statements"+(state.loc==="UK"?", Gift Aid schedules or payslips":" or payslips")+" downloaded and kept somewhere else.":loc?"Files copied to a backup drive or shared folder, and opened from there once.":"\"The supplier backs it up\" only counts if you know how to get it back.")+
     (custom?qBig("exp",t,"Can you download a copy of everything in it?",[["Yes","Yes",""],["Partial","Some of it",""],["No","No",""],[DK,"Not sure","A blank answer counts as no"]],"")+
-      qBig("where",t,"Where is the information kept?",[[EU,"In the UK, EU or EEA","The EEA adds Norway, Iceland and Liechtenstein"],[ELSE,"Somewhere else",""],[DK,"Not sure","Check the supplier's privacy page"]],""):"")+
+      qBig("where",t,"Where is the information kept?",[[EU,"In the UK, EU or EEA","The EEA adds Norway, Iceland and Liechtenstein"],[ELSE,"Somewhere else",""],[DK,"Not sure","Check the supplier's privacy page"]],"")+
+      // 3.5 r3 (F15): for a tool typed in, where the supplier is and the two countries sit here, not in a closed fold.
+      '<div class="qgrid">'+supplierPlace(t)+'</div>':"")+
     qBig("value",t,SOLE()?"Is it worth the money and your time?":"Is it worth the money and staff time?",[["Green","Yes","Used, and worth it"],["Amber","Partly","Another tool does the same, or the price keeps rising"],["Red","No","Hardly used, or we cannot afford it"]],"")+
     qBig("fits",t,"Would you be happy to say in public that you use it?",[["Yes","Yes",""],["Needs discussion","We need to talk about it",""],["No","No",""]],NP()?"This is the "+(sole?"":"charity's ")+"values check: how the supplier uses your information for AI, its record on people and the planet.":"")+
     '</div>';
@@ -856,12 +864,11 @@ function renderAsk(){
   else if(!d){
     h+='<div class="sect"><h3>Where the data is'+(prefilledAny(t)?' <span class="s12 muted">(some answers filled in from the supplier\'s pages: check them)</span>':"")+'</h3>'+OUTSIDE_NOTE()+'<div class="qgrid">'+
       (custom?"":q("where",t,"Where is the data kept?",(plat?"Most platforms do not say. If you cannot find it, answer Not sure. ":"")+"The EEA is the EU plus Norway, Iceland and Liechtenstein. Switzerland counts as Elsewhere.",["UK, EU or EEA","Elsewhere","Not sure"]))+
-      q("based",t,"Where is the supplier based?","",["UK or Europe","Elsewhere"])+
+      (custom?"":supplierPlace(t))+
       q("terms",t,"Do you have a written agreement about people's information?",plat?"Not needed for an account on a platform.":"A contract or data processing agreement that says what the supplier may do with your data.",["Yes","No","Not sure"])+
       q("open",t,"Could another supplier run the same software for you? (open source)","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+
       (custom?"":q("exp",t,"Can you get all your data out?","In a standard format, such as a spreadsheet (CSV) or calendar file.",["Yes","Some of it","No","Not sure"]))+
-      placeSelect("loc",t,"Which country is the data in? (for the map)","Only used for the map.")+
-      placeSelect("hq",t,"Supplier's home country (for the map)","")+
+
       '</div></div>';
     if(loc||plat||(t.lib&&NO_EMAIL[t.lib]))h+='<p class="small muted">This organisation does not usually answer individual data questions.</p>';
     else h+='<div class="s13 row small"><button type="button" class="btn" id="askSupplier">Copy an email to ask the supplier</button><span class="muted">It asks about anything you answered Not sure, and how much notice they give of changes.</span><span id="copied" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea>';
@@ -1312,7 +1319,8 @@ document.querySelectorAll("nav.steps [data-step]").forEach(function(b){b.addEven
 document.getElementById("startOwn").addEventListener("click",function(){var own=ownSaved();if(own){state=own;go(own.step>0?own.step:2);}else{state=blank();state.mode="own";go(2);}});
 document.getElementById("footHow").addEventListener("click",showHow);
 document.getElementById("exStart").addEventListener("click",function(){document.getElementById("exampleEdit").hidden=true;document.getElementById("startOwn").click();});
-document.getElementById("exKeep").addEventListener("click",function(){document.getElementById("exampleEdit").hidden=true;if(exReturn&&document.getElementById(exReturn))document.getElementById(exReturn).focus();});
+// 3.5 r3 (F10): back to the control that was tried (found again after a redraw), or the heading if it is gone.
+document.getElementById("exKeep").addEventListener("click",function(){document.getElementById("exampleEdit").hidden=true;var e=null;try{e=exReturn&&view.querySelector(exReturn);}catch(x){}if(e&&e.offsetParent!==null)e.focus();else focusHeading();});
 document.getElementById("exampleEdit").addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();document.getElementById("exKeep").click();}});
 // The example is read-only. Changes are stopped in the capture phase, before any handler
 // runs; looking around (steps, folds, compare, the map's law toggle, search) still works.
@@ -1322,7 +1330,7 @@ var EX_EDIT='input,select,textarea,[data-lib],[data-remove],#addTool';
 var EX_OK='#findTool,#newName,#newJob,#cmpA,#cmpB,[data-law],[name="org"],[name="loc"],#ccy,#home,[type="file"],[data-prio],[name="pace"],[name^="how-"],[data-done]';
 var exReturn="";
 function exTarget(el){if(state.mode!=="example"||!el||!el.closest)return null;var c=el.closest(EX_EDIT);return c&&!c.matches(EX_OK)&&view.contains(c)?c:null;}
-function exampleEdit(c){exReturn=c&&c.id||"";var b=document.getElementById("startOwn");document.getElementById("exStart").textContent=b?b.textContent:"Start your own";document.getElementById("exampleEdit").hidden=false;document.getElementById("exStart").focus();}
+function exampleEdit(c){exReturn=!c?"":c.id?"#"+c.id:c.dataset&&c.dataset.lib?'[data-lib="'+c.dataset.lib+'"]':c.dataset&&c.dataset.remove?'[data-remove="'+c.dataset.remove+'"]':c.name?'[name="'+c.name+'"]':"";var b=document.getElementById("startOwn");document.getElementById("exStart").textContent=b?b.textContent:"Start your own";document.getElementById("exampleEdit").hidden=false;document.getElementById("exStart").focus();}
 view.addEventListener("click",function(e){var c=exTarget(e.target);if(!c||c.matches("input[type=text],input[type=date],input[type=number],input[type=search],select,textarea"))return;e.preventDefault();e.stopImmediatePropagation();exampleEdit(c);},true);
 // Stop both events, then redraw once afterwards. Redrawing inside the first event would detach
 // the field, and its second event (a select fires input then change) would skip this guard.
@@ -1347,7 +1355,8 @@ function openClear(){if(replacePending)closeReplace();document.getElementById("c
 document.getElementById("replaceNo").addEventListener("click",closeReplace);
 document.getElementById("replaceYes").addEventListener("click",function(){var p=replacePending;replacePending=null;showReplace(false);if(p)p.apply();});
 document.getElementById("clearYes").addEventListener("click",function(){document.getElementById("confirmClear").hidden=true;// Clear everything means everything: the kind of organisation, place and currency go back to the defaults too.
-  state=null;START_CHOICE=null;try{localStorage.removeItem(KEY);}catch(e){}state=blank();go(0);});
+  // 3.5 r3 (F17): and lands on step 1, a new empty list.
+  state=null;START_CHOICE=null;try{localStorage.removeItem(KEY);}catch(e){}state=blank();go(2);});
 // Another tab cleared the saved list, or replaced it with a different one (#21). This tab drops its
 // own copy and shows the start screen with what is saved now, so it never writes an old list back
 // after Clear everything. An edit to the same list in another tab does not reset this one. It does

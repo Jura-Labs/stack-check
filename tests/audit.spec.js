@@ -46,7 +46,8 @@ test("S3 and M2: focus lands on a heading or the right control after actions tha
   expect(await focused()).toBe("clearAll");
   await page.click("#clearAll");
   await page.click("#clearYes");
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(0); // 3.1: Clear everything goes back to the start screen, where who it is for is asked
+  // 3.5 r3 (F17): Clear and start lands on step 1, a new empty list, where who it is for is folded at the top.
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(2);
   expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
 });
 
@@ -100,8 +101,9 @@ test("S7: every question's hint is read with it, and 'Who is this for?' is a nam
     return !(h.id && fs.getAttribute("aria-describedby") === h.id);
   }).length);
   expect(unlinked).toBe(0);
-  // 3.1: "Who is this for?" is on the start screen, and folded at the top of the list of tools.
-  await step(page, 1);
+  // 3.1: "Who is this for?" is on the start screen, and folded at the top of the list of tools. 3.5 r3 (F10): of the
+  // person's own list, not the example's.
+  await page.evaluate(() => { state = blank(); state.mode = "own"; go(2); });
   await page.locator('details[data-fold1="org"] > summary').click();
   await expect(page.getByRole("group", { name: "Who is this for?" })).toBeVisible();
   await fresh(page);

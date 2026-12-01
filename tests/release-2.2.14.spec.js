@@ -116,7 +116,7 @@ test("#21: Clear everything in one tab is not undone by a second open tab", asyn
   // Clear everything in the first tab.
   await page.click("#clearAll");
   await page.click("#clearYes");
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(0); // 3.1: back to the start screen
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(2); // 3.5 r3 (F17): Clear and start lands on step 1
 
   // The second tab drops its copy and shows the start screen, with no list to carry on.
   await expect.poll(() => other.evaluate(() => state.step)).toBe(0);
@@ -134,7 +134,7 @@ test("#21: Clear everything in one tab is not undone by a second open tab", asyn
   expect(await page.evaluate(() => localStorage.getItem("stackcheck.v5") || "")).not.toContain("Finance lead");
 
   // The tab that cleared was not sent back to the start screen by the other one.
-  expect(await page.evaluate(() => [state.step, state.tools.length])).toEqual([0, 0]); // 3.1: the tab that cleared stays on the start screen
+  expect(await page.evaluate(() => [state.step, state.tools.length])).toEqual([2, 0]); // 3.5 r3 (F17): the tab that cleared stays on its new empty list
   expect(errors).toEqual([]);
   expect(otherErrors).toEqual([]);
 });

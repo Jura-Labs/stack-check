@@ -131,7 +131,7 @@ test("Clear everything leaves nothing of the old answers in the browser, not eve
   expect(await page.evaluate(() => localStorage.getItem("stackcheck.v5"))).toContain("DKK");
   await page.click("#clearAll");
   await page.click("#clearYes");
-  await expect.poll(() => page.evaluate(() => state.step)).toBe(0); // 3.1: back to the start screen
+  await expect.poll(() => page.evaluate(() => state.step)).toBe(2); // 3.5 r3 (F17): Clear and start lands on step 1, a new empty list
   const saved = await page.evaluate(() => localStorage.getItem("stackcheck.v5") || "");
   for (const old of ['"cci"', '"DK"', "DKK", '"EU"', "Finance lead", "Microsoft"]) expect(saved).not.toContain(old);
   expect(await page.evaluate(() => [state.org, state.loc, state.home, state.ccy, state.tools.length])).toEqual(["nonprofit", "UK", "GB", "GBP", 0]);

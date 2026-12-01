@@ -125,8 +125,9 @@ test("questions on screen: a tool from the list, a tool added by hand, devices a
   // A tool added by hand: the kind, export and where are on screen, once each, and not again in the fold.
   await page.click("#nextT");
   q = await onScreen(page);
-  expect(q.screen).toEqual(["account", "admins", "copy", "data", "depend", "exp", "fits", "kind", "owner", "signin", "value", "where"]);
-  for (const f of ["exp", "where", "kind"]) expect(q.more, f).not.toContain(f);
+  // 3.5 r3 (F15): and where the supplier is based (with the two countries for the map) beside where it is kept.
+  expect(q.screen).toEqual(["account", "admins", "based", "copy", "data", "depend", "exp", "fits", "kind", "owner", "signin", "value", "where"]);
+  for (const f of ["exp", "where", "kind", "based"]) expect(q.more, f).not.toContain(f);
   const k = await page.evaluate(() => state.tools[1].key);
   for (const f of ["exp", "where"]) await expect(page.locator(`input[name="${f}-${k}"]`).first()).toBeVisible();
   // Devices: the two device questions instead of sign-in, and no account recovery.

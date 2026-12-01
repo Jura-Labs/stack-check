@@ -420,8 +420,9 @@ test("item 8: the organisation and place chosen on the start screen survive a lo
   await openDetail(page);
   await page.click("#clearAll");
   await page.click("#clearYes");
-  await page.waitForFunction(() => state.step === 0);
-  expect(await page.evaluate(() => [state.org, state.loc, START_CHOICE && START_CHOICE.org])).toEqual(["nonprofit", "UK", "nonprofit"]);
+  // 3.5 r3 (F17): Clear and start lands on step 1, with the defaults and no start-screen choice kept.
+  await page.waitForFunction(() => state.step === 2);
+  expect(await page.evaluate(() => [state.org, state.loc, START_CHOICE])).toEqual(["nonprofit", "UK", null]);
 });
 
 test("item 8: the currency chosen on the start screen survives a look at the example", async ({ page }) => {
