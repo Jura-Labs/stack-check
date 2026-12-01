@@ -8,8 +8,8 @@
    changes a light or an action. Every name goes through esc(). */
 "use strict";
 var DEPEND_RANK={Critical:0,Important:1,Minor:2};
-function actClass(t){var a=answered(t)?action(t):"";return a===FIX?"now":a===DECIDE?"dec":a===YEAR?"year":a?"ok":"none";}
-function actWord(t){return answered(t)?ACT(action(t)):"Not answered yet";}
+function actClass(t){var a=scored(t)?action(t):"";return a===FIX?"now":a===DECIDE?"dec":a===YEAR?"year":a?"ok":"none";}
+function actWord(t){return scored(t)?ACT(action(t)):"Not fully answered yet";}
 function stackSort(a,b){var o=["now","dec","year","ok","none"];return (DEPEND_RANK[a.depend]==null?3:DEPEND_RANK[a.depend])-(DEPEND_RANK[b.depend]==null?3:DEPEND_RANK[b.depend])||o.indexOf(actClass(a))-o.indexOf(actClass(b));}
 function libOf(t){return t.lib&&BYID[t.lib]||null;}
 // The main account people sign in with: a guess, labelled as one (no question asks it yet).
@@ -22,7 +22,7 @@ function signInWords(t,main){if(dev(t))return "Everything else is opened on thes
 function tile(t,main){
   return '<div class="stile '+actClass(t)+' '+({Critical:"d-Critical",Important:"d-Important",Minor:"d-Minor"}[t.depend]||"d-none")+'"><div class="stop"><b>'+esc(t.name)+'</b><span class="when '+actClass(t)+'">'+esc(actWord(t))+'</span></div>'+
     '<div class="small">'+(own(t)?"Responsible: "+esc(ownerName(t)):'<span class="nobody">Nobody responsible yet</span>')+(DEPEND_RANK.hasOwnProperty(t.depend)?" · "+{Critical:"Can't work without it",Important:"Would hurt to lose",Minor:"Could manage without"}[t.depend]:"")+'</div>'+
-    (peopleMark(t)?'<div class="small">'+peopleMark(t)+'</div>':"")+(answered(t)?checkMarks(t):"")+'<div class="small muted">'+esc(signInWords(t,main))+'</div></div>';
+    (peopleMark(t)?'<div class="small">'+peopleMark(t)+'</div>':"")+(scored(t)?checkMarks(t):"")+'<div class="small muted">'+esc(signInWords(t,main))+'</div></div>';
 }
 var LAYERS=[["devices","Devices","Laptops and phones everything is opened on"],["accounts","Accounts and sign-in","The main account people sign in with"],["everyday","Everyday tools","Email, files, newsletters, money, bookings"],["ai","AI tools","Chat assistants and AI features"]];
 function layersView(ts){
