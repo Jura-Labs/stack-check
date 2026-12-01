@@ -708,7 +708,7 @@ function renderResults(){
    '<div class="tile"><span class="eyebrow">Tools</span><span class="num">'+ts.length+'</span><span class="small muted">'+(cost>0?money(cost)+' a year listed':'No costs entered')+'</span></div>'+
    '<div class="tile"><span class="eyebrow">Personal data</span><span class="num">'+pers+'</span><span class="small muted">tools hold this data</span></div>'+
    '<div class="tile'+(fix.length?" alert":"")+'"><span class="eyebrow">'+esc(ACT(FIX))+'</span><span class="num">'+fix.length+'</span></div>'+
-   '<div class="tile'+(dec.length||later.length?" warn":"")+'"><span class="eyebrow">'+esc(ACT(DECIDE))+'</span><span class="num">'+(dec.length+later.length)+'</span><span class="small muted">'+(later.length?"including "+later.length+" once "+later.map(function(t){return t.name;}).join(", ")+(later.length>1?" are":" is")+" fixed":ML()+" concerns")+'</span></div>'+
+   '<div class="tile'+(dec.length||later.length?" warn":"")+'"><span class="eyebrow">'+esc(ACT(DECIDE))+'</span><span class="num">'+(dec.length+later.length)+'</span><span class="small muted">'+(later.length?"including "+later.length+" once "+esc(later.map(function(t){return t.name;}).join(", "))+(later.length>1?" are":" is")+" fixed":ML()+" concerns")+'</span></div>'+
    '<div class="tile'+(year.length?" warn":"")+'"><span class="eyebrow">'+YEAR+'</span><span class="num">'+year.length+'</span><span class="small muted">tools that hold personal data, critical tools, or tools with several problems</span></div></div>';
   var solo=soloTools(),grouped=solo.length>=(SOLE()?1:2);
   function adminOnly(t){return action(t)===FIX&&safety(t)!=="Red"&&own(t)&&!(t.account==="Personal"&&personal(t))&&oneAdmin(t)&&!app(t);}
@@ -987,23 +987,23 @@ function board(){
   var fixLines=L.length;
   var signFix=signinTools();
   if(signFix.length>1)L.push("- "+(signFix.some(function(t){return t.signin===DK;})?"Check whether two-step sign-in (MFA) is on"+(me?"":" for everyone")+" in these "+signFix.length+" tools, and switch it on where it is not: ":"Switch on two-step sign-in (MFA)"+(me?"":" for everyone")+" in these "+signFix.length+" tools: ")+signFix.map(function(t){return oneLine(t.name);}).join(", ")+".");
-  fix.forEach(function(t){var n=nextStep(t,adminFix.length>1,signFix.length>1);if(n)L.push("- "+t.name+": "+my(n));});
-  if(adminFix.length>1)L.push(adminFix.some(dev)?"- Only one person can get into "+adminFix.length+" tools: "+adminFix.map(function(t){return t.name;}).join(", ")+". "+adminAdvice(adminFix):"- Add a second admin to "+adminFix.length+" tools: "+adminFix.map(function(t){return t.name;}).join(", ")+".");
+  fix.forEach(function(t){var n=nextStep(t,adminFix.length>1,signFix.length>1);if(n)L.push("- "+oneLine(t.name)+": "+my(n));});
+  if(adminFix.length>1)L.push(adminFix.some(dev)?"- Only one person can get into "+adminFix.length+" tools: "+adminFix.map(function(t){return oneLine(t.name);}).join(", ")+". "+adminAdvice(adminFix):"- Add a second admin to "+adminFix.length+" tools: "+adminFix.map(function(t){return oneLine(t.name);}).join(", ")+".");
   // "Nothing" only when no line at all was written under this heading.
   if(L.length===fixLines)L.push("- Nothing");
   // A sole trader's recovery codes are not a fix (the "Only me" rule), so they have their own heading
   // and count, as on Decide's "Plan for it" card, and "fixing now (0)" never sits above a line.
-  if(me&&solo.length)L.push("Plan for it (1):","- Recovery codes: I am the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s")+" ("+solo.map(function(t){return t.name;}).join(", ")+"). Write down the recovery codes and tell someone I trust where they are.");
+  if(me&&solo.length)L.push("Plan for it (1):","- Recovery codes: I am the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s")+" ("+solo.map(function(t){return oneLine(t.name);}).join(", ")+"). Write down the recovery codes and tell someone I trust where they are.");
   L.push("");
   L.push(me?"3. What I need to decide":"3. What we need you to decide");
-  L.push(DECS()+" ("+dec.length+"):");dec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));if(t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});if(!dec.length)L.push("- None");
+  L.push(DECS()+" ("+dec.length+"):");dec.forEach(function(t){L.push("- "+oneLine(t.name)+": "+my([].concat(why(t).mission).join(" ")));if(t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});if(!dec.length)L.push("- None");
   // A Mission concern on a tool that also needs a fix is still a decision for the board (review, 30 Sep).
   var alsoDec=fix.filter(pendingMission);
-  if(alsoDec.length){L.push("Also to decide, once the fix is done ("+alsoDec.length+"):");alsoDec.forEach(function(t){L.push("- "+t.name+": "+my([].concat(why(t).mission).join(" ")));if(t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});}
-  L.push("");L.push((me?"4. What I will look at this year (":"4. What we will look at this year (")+year.length+")");year.forEach(function(t){L.push("- "+t.name+": "+my(nextStep(t)));});if(!year.length)L.push("- None");
+  if(alsoDec.length){L.push("Also to decide, once the fix is done ("+alsoDec.length+"):");alsoDec.forEach(function(t){L.push("- "+oneLine(t.name)+": "+my([].concat(why(t).mission).join(" ")));if(t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});}
+  L.push("");L.push((me?"4. What I will look at this year (":"4. What we will look at this year (")+year.length+")");year.forEach(function(t){L.push("- "+oneLine(t.name)+": "+my(nextStep(t)));});if(!year.length)L.push("- None");
   // Organisation cards (How we work, costs, access, suppliers): their own lines, never in the counts above.
   var oc=orgCards(d);if(oc.length){L.push("");L.push(me?"Also on my list:":"Also on our list:");oc.forEach(function(c){L.push("- "+c.title+(c.list?" ("+c.list.map(function(t){return oneLine(t.name);}).join(", ")+")":"")+": "+c.steps[0]);});}
-  var cu=comingUp();if(cu.length){L.push("");L.push("Coming up in the next 90 days:");cu.forEach(function(i){L.push("- "+fmtDate(i.d)+": "+i.tool+", "+i.what+(i.who?" ("+i.who+")":""));});}
+  var cu=comingUp();if(cu.length){L.push("");L.push("Coming up in the next 90 days:");cu.forEach(function(i){L.push("- "+fmtDate(i.d)+": "+oneLine(i.tool)+", "+oneLine(i.what)+(i.who?" ("+oneLine(i.who)+")":""));});}
   L.push("");L.push(me?"Everything else stays as it is. I review the register once a year, and whenever I start using a new tool.":"Everything else stays as it is. We review the register once a year, and whenever someone starts using a new tool.");
   return L.join("\n");
 }
