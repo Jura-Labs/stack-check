@@ -1,6 +1,6 @@
 {
   "name": "stack-check",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "private": true,
   "description": "Technology Check by Jura Labs (formerly Stack Check): stay in command of your technology. Development and test tooling only; nothing here ships to the page.",
   "license": "MIT",

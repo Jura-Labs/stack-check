@@ -12,7 +12,7 @@ organisations and sole traders in the UK, Europe and beyond, most of whom
 have no IT department.
 
 > **Status: live** at https://check.juralabs.org since 30 September 2026.
-> User testing with small organisations follows the launch.
+> User testing with small organisations has not yet taken place.
 
 ## Your answers stay in your browser
 
@@ -70,6 +70,9 @@ npm run serve     # http://localhost:8080
 | `assets/map.js` | Offline maps (Natural Earth, public domain) |
 | `assets/example.js` | The worked example: a fictional 12-person charity |
 | `assets/scoring.js` | The five lights and the suggested action |
+| `assets/files.js` | Save and open a file, and the CSV export |
+| `assets/matters.js` | What matters to us: priorities, How we work, organisation cards, How this works |
+| `assets/theme.js` | Light and dark theme |
 | `assets/app.js` | Screens and interaction |
 | `downloads/` | The register spreadsheet v2.4 (.ods and .xlsx); v2.3 and v2.2 stay for older links (v2.2 until March 2027) |
 | `research/` | Every library fact and its source, as CSV (`node tools/export-research.js`) |
