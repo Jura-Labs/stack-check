@@ -141,7 +141,7 @@ function why(t){
   if(control(t)==="Amber"){
     if(platform(t)&&(t.where===DK||!t.where)){w.control.push("The platform does not publish where it keeps data.");w.from["The platform does not publish where it keeps data."]="where";}
     if(personal(t)&&t.terms!=="Yes"&&!dev(t)&&!app(t)&&!platform(t)){w.control.push("No data protection terms recorded.");w.from["No data protection terms recorded."]="terms";}
-    var sx="Sensitive data "+(t.where===ELSE?"stored":"with a supplier based")+" outside the UK, EU or EEA. Understand and document it.",px="Personal data stored outside the UK, EU or EEA. Understand and document it.";
+    var sx=t.where===ELSE?"Sensitive information is kept outside the UK, EU or EEA. Write down where it is kept and who agreed to it.":"The supplier is based outside the UK, EU or EEA. Write down where your information is kept and who agreed to it.",px="Personal information is kept outside the UK, EU or EEA. Write down where it is kept and who agreed to it.";
     if(t.data==="Sensitive"&&(t.where===ELSE||t.based===ELSE)){w.control.push(sx);w.from[sx]=t.where===ELSE?"where":"based";}
     else if(t.data==="Personal"&&t.where===ELSE){w.control.push(px);w.from[px]="where";}
     // Register v2.3: account recovery.
@@ -150,7 +150,7 @@ function why(t){
   var e=exitL(t);
   if(e&&e!=="Green"){
     if(!dev(t)&&!app(t)&&t.exp!=="Yes"){var ex=t.exp==="Partial"?"You can only export some of the data.":"You may not be able to get the data out.";w.exit.push(ex);w.from[ex]="exp";}
-    if(t.copy!=="Yes")w.exit.push("No tested copy of your own"+(t.depend==="Critical"?", and you depend on it.":"."));
+    if(t.copy!=="Yes")w.exit.push(t.depend==="Critical"?"You have no backup you have tested, and you rely on this tool.":"You have no backup you have tested.");
   }
   var m=mission(t);
   if(m==="Red"){
@@ -421,7 +421,7 @@ function renderStart(){
   var h='<section class="panel stack" aria-labelledby="startH"><h2 id="startH">'+(own?"Welcome back":"Start here")+'</h2>'+
     (own?'<p><b>'+a+' of '+n+' tool'+(n===1?"":"s")+' answered</b> in this browser.</p><div class="row"><button type="button" class="btn primary" id="carryOn">Carry on where you left off</button></div>':'')+
     '<p>List every tool your organisation uses, see where your data goes, and get a recommendation on what to do. The essentials take about 3 minutes a tool, '+(own?(n-a?"so the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):"and every tool on your list has them answered"):"so 10 tools take about 30 minutes")+'. You can stop and carry on later.</p>'+
-    '<ol class="startsteps"><li><b>What matters to '+(SOLE()?"me":"us")+':</b> choose your priorities.</li><li><b>Look at '+(SOLE()?"my":"our")+' technology:</b> tick what you use, then answer the questions one tool at a time.</li><li><b>What to do next:</b> five lights, what to do and where your data lives, ready to '+(SOLE()?"keep with your records":"take to your "+BOARD())+'.</li></ol>'+
+    '<ol class="startsteps"><li><b>What matters to '+(SOLE()?"me":"us")+':</b> choose your priorities.</li><li><b>Look at '+(SOLE()?"my":"our")+' technology:</b> tick what you use, then answer the questions one tool at a time.</li><li><b>What to do next:</b> what to fix, what '+(SOLE()?"you need to":"your "+BOARD()+" must")+' decide, and what to look at this year.</li></ol>'+
     '<div class="row">'+(own?'<button type="button" class="btn" id="startNew" data-umami-event="start-own" data-umami-event-place="start-new-list">Start a new list</button>':'<button type="button" class="btn primary" id="startNew" data-umami-event="start-own" data-umami-event-place="start">Start your own</button>')+
     '<button type="button" class="btn" id="seeExample">See the example</button><input type="file" id="openFile0" class="vh" accept=".json,application/json"><label class="btn" for="openFile0">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div>'+
     '<p class="small muted">Prefer to work offline, or in a spreadsheet? The same check as a register template: '+DOWNLOADS+'.</p></section>';
@@ -514,7 +514,6 @@ function renderMatters(){
   var euOpts=PLACE_OPTS.filter(function(c){return c!=="GB"&&c!=="US"&&c!=="OTHER";});
   var h='<section class="panel stack" aria-labelledby="orgH"><h2 id="orgH">Who is this for?</h2>'+
     '<fieldset class="q"><legend class="vh">Who is this for?</legend>'+radios("org",ORGS.map(function(o){return o[0];}),state.org,ORGS.map(function(o){return o[1];}))+'</fieldset>'+
-    '<p class="small muted">This changes the words, such as "trustees" or "board". The scoring is the same'+(SOLE()?', except that being the only admin is treated as normal and handled as one item':'')+'.</p>'+
     '<fieldset class="q"><legend>Where are you based?</legend>'+radios("loc",LOCS.map(function(o){return o[0];}),state.loc||"UK",LOCS.map(function(o){return o[1];}))+'</fieldset>'+
     (state.loc==="EU"?'<div class="s3 field"><label for="home">Which country? (for the map)</label><select id="home">'+euOpts.map(function(c){return '<option value="'+c+'"'+((state.home||"EU")===c?" selected":"")+'>'+esc(PLACE[c])+'</option>';}).join("")+'</select></div>':"")+
     OUTSIDE_NOTE();
@@ -640,7 +639,7 @@ function renderAsk(){
   }
   h+='</div></details>';
   if(!d&&(loc||plat||(t.lib&&NO_EMAIL[t.lib])))h+='<p class="small muted">'+(loc?"There is no supplier holding your data, so there is nothing to ask. The note above says what to check.":"This organisation does not usually answer individual data questions. The note above says what you can check yourself.")+'</p>';
-  else if(!d)h+='<div class="s13 row small"><button type="button" class="btn" id="askSupplier">Copy an email to ask the supplier</button><span class="muted">Only the questions you are not sure about, plus notice period and sub-processors.</span><span id="copied" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea>';
+  else if(!d)h+='<div class="s13 row small"><button type="button" class="btn" id="askSupplier">Copy an email to ask the supplier</button><span class="muted">It asks about anything you answered Not sure, and how much notice they give of changes.</span><span id="copied" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea>';
   // Value
   h+='<div class="sect"><h3>Value (you judge)</h3>'+q("value",t,"Is it worth the money and staff time?","",["Used, and worth it","Overlaps, or the cost keeps rising","Unused, or unaffordable"])+'</div>';
   // People and suppliers (3.0, register v2.4 columns AM to AQ): optional and unscored.
@@ -709,7 +708,7 @@ function renderResults(){
    '<div class="tile"><span class="eyebrow">Tools</span><span class="num">'+ts.length+'</span><span class="small muted">'+(cost>0?money(cost)+' a year listed':'No costs entered')+'</span></div>'+
    '<div class="tile"><span class="eyebrow">Personal data</span><span class="num">'+pers+'</span><span class="small muted">tools hold this data</span></div>'+
    '<div class="tile'+(fix.length?" alert":"")+'"><span class="eyebrow">'+esc(ACT(FIX))+'</span><span class="num">'+fix.length+'</span></div>'+
-   '<div class="tile'+(dec.length||later.length?" warn":"")+'"><span class="eyebrow">'+esc(ACT(DECIDE))+'</span><span class="num">'+dec.length+'</span><span class="small muted">'+ML()+' concerns'+(later.length?', and '+later.length+' more after a fix':'')+'</span></div>'+
+   '<div class="tile'+(dec.length||later.length?" warn":"")+'"><span class="eyebrow">'+esc(ACT(DECIDE))+'</span><span class="num">'+(dec.length+later.length)+'</span><span class="small muted">'+(later.length?"including "+later.length+" once "+later.map(function(t){return t.name;}).join(", ")+(later.length>1?" are":" is")+" fixed":ML()+" concerns")+'</span></div>'+
    '<div class="tile'+(year.length?" warn":"")+'"><span class="eyebrow">'+YEAR+'</span><span class="num">'+year.length+'</span><span class="small muted">tools that hold personal data, critical tools, or tools with several problems</span></div></div>';
   var solo=soloTools(),grouped=solo.length>=(SOLE()?1:2);
   function adminOnly(t){return action(t)===FIX&&safety(t)!=="Red"&&own(t)&&!(t.account==="Personal"&&personal(t))&&oneAdmin(t)&&!app(t);}
@@ -723,7 +722,7 @@ function renderResults(){
   var signCard=sGrouped?'<li><span class="when now">'+esc(ACT(FIX))+'</span><div class="s15 stack"><h3>'+signs.length+' tools need two-step sign-in</h3><p class="small muted">'+esc(signs.map(function(t){return t.name;}).join(", "))+'.</p><p class="small">They hold personal data, and without two-step sign-in one stolen password is enough to get in. <b>'+esc(signinAdvice(signs))+(SOLE()?"":" Ask each tool's owner to do this.")+'</b></p>'+
     signMission.map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+
     prioLine(["safe","people"])+metaHtml({who:SOLE()?"You":"Whoever looks after your tools day to day, with each tool's owner",when:"Start this week",look:"In four weeks: is it done?"},helpFor(null,"passwords and two-step sign-in"))+'</div></li>':"";
-  var groupCard=grouped?'<li><span class="when '+(SOLE()?"year":"now")+'">'+(SOLE()?"Plan for it":FIX)+'</span><div class="s15 stack"><h3>'+(SOLE()?"You are the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s"):solo.length+" tools have only one admin")+'</h3><p class="small muted">'+esc(solo.map(function(t){return t.name;}).join(", "))+'.</p><p class="small"><b>'+(SOLE()?"For each one, write down the recovery codes and keep them somewhere a person you trust can reach if you cannot. Tell them where.":adminAdvice(solo)+" If that is not possible, write down the recovery codes and keep them with "+(BOARD()==="trustees"?"the chair":BOARD()==="team"?"someone else in your team":"the chair of the board")+".")+'</b></p>'+
+  var groupCard=grouped?'<li><span class="when '+(SOLE()?"year":"now")+'">'+(SOLE()?"Plan for it":FIX)+'</span><div class="s15 stack"><h3>'+(SOLE()?"You are the only person who can get into "+solo.length+" tool"+(solo.length===1?"":"s"):solo.length+" tools can only be managed by one person")+'</h3><p class="small muted">'+esc(solo.map(function(t){return t.name;}).join(", "))+'.</p><p class="small"><b>'+(SOLE()?"For each one, write down the recovery codes and keep them somewhere a person you trust can reach if you cannot. Tell them where.":adminAdvice(solo)+" If that is not possible, write down the recovery codes and keep them with "+(BOARD()==="trustees"?"the chair":BOARD()==="team"?"someone else in your team":"the chair of the board")+".")+'</b></p>'+
     cardMission.filter(function(t){return !signOnly(t);}).map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+
     prioLine(["independence","safe"])+metaHtml(SOLE()?{who:"You",when:"This month",look:"In six months"}:{who:"Whoever looks after your tools day to day, with a second trusted person",when:"Start this week",look:"In four weeks: is it done?"})+'</div></li>':"";
   var anyNote=false;
@@ -743,7 +742,7 @@ function renderResults(){
   h+='<section class="stack" aria-labelledby="basicsH"><div class="two"><div class="panel stack"><h2 id="basicsH" class="h3">Does '+(SOLE()?"my":"our")+' technology cover the basics?</h2><p class="small">'+esc(basicsLine(done))+'</p></div>'+
     '<div class="panel stack"><h2 class="h3" id="supportH">Does it support what matters to '+(SOLE()?"me":"us")+'?</h2><ul class="small">'+supportLines(entries).map(function(x){return "<li>"+esc(x)+"</li>";}).join("")+'</ul>'+
     (paceText()?'<p class="small muted">'+(SOLE()?"My":"Our")+' approach to new technology: '+esc(paceText().charAt(0).toLowerCase()+paceText().slice(1))+'.</p>':"")+
-    '<p class="small muted">'+(SOLE()?"Your":"Your")+' priorities change the order of actions of the same kind. They do not change what we found or hide a serious problem, even one you gave a lower priority.</p></div></div></section>';
+    '<p class="small muted">Your priorities set the order. Serious problems always show.</p></div></div></section>';
   h+='<section class="stack" aria-labelledby="prioH"><div class="s4 stack"><h2 id="prioH">What to do</h2>'+(slow&&entries.length?'<p class="small">You said skills or time hold you back, so start each action with its first step, and do one at a time.</p>':"")+'<p class="muted">'+(entries.length?"Everything not listed here can stay as it is. Please review again in 12 months.":"Nothing needs attention. Please review again in 12 months, or when someone starts using a new tool.")+'</p>'+
     (anyNote?'<p class="small muted" id="srcIntro">Some answers were filled in for you from the suppliers\' own pages, or are still blank. Where a step below rests on one, it says so, with a link to check it.</p>':"")+'</div>';
   if(entries.length)h+='<ol class="prio">'+entries.map(function(e){return e.html;}).join("")+'</ol>';

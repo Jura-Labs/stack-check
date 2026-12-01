@@ -123,7 +123,7 @@ function mattersHtml(){
     '<p class="small" id="pcount">'+hi+' of 3 high priorities chosen. '+lo+' of 1 lower priority chosen.'+(hi>=3?" To choose another high priority, set one back to important.":"")+'</p><p id="pstatus" class="vh" role="status" aria-live="polite"></p>'+
     (sole?"":'<p class="small muted">Someone else in your organisation may see this differently, and that is useful: talk it through with a colleague or '+(BOARD()==="trustees"?"trustee":"board member")+'.</p>')+
     '<fieldset class="q"><legend>How '+(sole?"do I":"do we")+' approach new technology? Choose one.</legend>'+radios("pace",paceList().map(function(p){return p[0];}),state.pace||"",paceList().map(function(p){return p[1];}))+'</fieldset></section>';
-  h+='<section class="panel stack" aria-labelledby="howH"><div class="s4 stack"><h2 id="howH">'+(sole?"How I work":"How we work")+'</h2><p class="muted">Four questions about '+(sole?"your work":"your organisation")+', asked once. They add steps to what to do next; they do not change the lights.</p></div><div class="qgrid">'+
+  h+='<section class="panel stack" aria-labelledby="howH"><div class="s4 stack"><h2 id="howH">'+(sole?"How I work":"How we work")+'</h2><p class="muted">Four questions about how '+(sole?"you work":"your organisation works")+'.</p></div><div class="qgrid">'+
     HOW.map(function(x){return '<fieldset class="q"><legend>'+esc(sole?x[2]:x[1])+'</legend>'+radios("how-"+x[0],x[3],howAns(x[0]))+'</fieldset>';}).join("")+'</div></section>';
   return h;
 }

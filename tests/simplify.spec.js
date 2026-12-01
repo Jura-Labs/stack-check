@@ -95,7 +95,7 @@ test("1: Decide marks reasons from our research and from More detail answers not
   await own(page, "nonprofit", "UK", [{ lib: "mailchimp", a: Object.assign({}, ANSWERED, { exp: "" }) }]);
   await step(page, 3);
   const item = page.locator("ol.prio > li", { hasText: "Mailchimp" });
-  await expect(item.locator("p.small.muted").first()).toContainText("Personal data stored outside the UK, EU or EEA.");
+  await expect(item.locator("p.small.muted").first()).toContainText("Personal information is kept outside the UK, EU or EEA.");
   const note = item.locator("p.srcnote");
   // Fix round 1: one short line per item, the explanation once above the list, and a way to the answer.
   await expect(note).toHaveText("Filled in from the supplier's pages: where the data is kept. Not answered yet: data protection terms and full export. Check it in step 2 for Mailchimp");

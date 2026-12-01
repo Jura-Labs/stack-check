@@ -42,7 +42,7 @@ const ORDER = ["Fix it ourselves, now", "Fix now", "A decision for the trustees"
 const SHOW = (sc, a) => (sc.org === "sole" && a === "Fix it ourselves, now" ? "Fix now" : a === "Keep" ? "Working well" : a);
 const CONTROL_REASONS = ["Nobody owns it.", "It is on someone's personal account.", "Only one person can manage it.", "You are not sure who can manage it.", "You are not sure where the data is stored.", "The platform does not publish where it keeps data.", "No data protection terms recorded.", "Sensitive data with a supplier or storage outside", "Personal data stored outside"];
 const SAFETY_REASONS = ["sign-in is not", "The devices are not encrypted", "Sign-in is not protected"];
-const EXIT_REASONS = ["You can only export some of the data.", "You may not be able to get the data out.", "No tested copy of your own"];
+const EXIT_REASONS = ["You can only export some of the data.", "You may not be able to get the data out.", "You have no backup you have tested"];
 const MISSION_REASONS = ["It does not fit your mission.", "A serious human rights concern.", "A serious environmental concern.", "The supplier trains AI on personal data you hold."];
 
 // ---------- Loading a scenario into the page ----------
@@ -187,7 +187,7 @@ async function run(page, sc) {
   soft(s3.banner, "not-answered banner").toBe(unanswered ? `${unanswered} of ${T.length} tools are not answered yet, so they are not scored.` : null);
 
   // 3. "What to do".
-  const groupItem = s3.items.find((x) => /have only one admin|You are the only person/.test(x.title));
+  const groupItem = s3.items.find((x) => /can only be managed by one person|You are the only person/.test(x.title));
   // Two or more tools needing two-step sign-in share one card (complexity review, 30 Nov 2026).
   const signItem = s3.items.find((x) => /tools need two-step sign-in$/.test(x.title));
   const single = s3.items.filter((x) => x !== groupItem && x !== signItem);
@@ -308,7 +308,8 @@ async function run(page, sc) {
   for (const l of sc.board.noLines || []) soft(b, "board must not have").not.toContain(l);
   soft(b, "board section 3 heading").toContain(sc.org === "sole" ? "3. What I need to decide" : "3. What we need you to decide");
   soft(sc.board.fix, "board fix = tile").toBe(tile(2).num);
-  soft(sc.board.dec, "board decisions = tile").toBe(tile(3).num);
+  // Text check, 1 Dec 2026: the decision tile counts decisions waiting on a fix too, as the summary's "Also to decide".
+  soft(sc.board.dec + Number((b.match(/Also to decide, once the fix is done \((\d+)\)/) || [0, 0])[1]), "board decisions = tile").toBe(tile(3).num);
   soft(sc.board.year + (sc.board.ren || 0), "board this year = tile").toBe(tile(4).num);
   if (unanswered) soft(b, "board: unanswered").toContain(`${unanswered} tool${unanswered === 1 ? " is" : "s are"} not answered yet`);
   const pers = (b.match(/and (\d+) hold personal or sensitive data/) || [])[1];
@@ -371,14 +372,14 @@ S.ukFixNow = {
   org: "nonprofit", loc: "UK", home: "GB", ccy: "GBP", ml: "Mission", decLabel: "A decision for the trustees", tr: "trustees",
   tools: [
     { lib: "mailchimp", name: "Mailchimp", a: g({ data: "Personal", signin: "No", where: ELSE, based: ELSE }), L: "RAGGN", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: "Office manager",
-      step: ["Switch on two-step sign-in (MFA) for everyone."], reasons: ["It holds personal data, and sign-in is not protected.", "Personal data stored outside the UK, EU or EEA. Understand and document it."] },
+      step: ["Switch on two-step sign-in (MFA) for everyone."], reasons: ["It holds personal data, and sign-in is not protected.", "Personal information is kept outside the UK, EU or EEA. Write down where it is kept and who agreed to it."] },
     { lib: "trello", name: "Trello", a: g({ owner: "", where: ELSE, based: ELSE }), L: "GRGGN", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: NOBODY, step: ["Name an owner."], reasons: ["Nobody owns it."] },
     { lib: "dropbox", name: "Dropbox", a: g({ account: "Personal", data: "Personal", where: ELSE, based: ELSE }), L: "GRGGN", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: "Office manager",
       step: ["Move the work to an organisation account."], reasons: ["It is on someone's personal account."] },
     { lib: "canva", name: "Canva", a: g({ admins: "One person", data: "None", where: ELSE, based: ELSE }), L: "GRGGN", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: "Office manager",
       step: ["Add a second admin."], reasons: ["Only one person can manage it."] },
     { lib: "win10", kind: "device", name: "Laptops on Windows 10", a: d({ depend: "Critical", data: "Personal", upd: "No", signin: "No", copy: "No", value: "Amber" }), L: "RGRAN", act: "Fix it ourselves, now", zone: "dev", map: "Your office and devices", owner: "Office manager",
-      step: ["Upgrade, encrypt or replace these devices."], reasons: ["The devices are not encrypted, or no longer get security updates.", "No tested copy of your own, and you depend on it."] },
+      step: ["Upgrade, encrypt or replace these devices."], reasons: ["The devices are not encrypted, or no longer get security updates.", "You have no backup you have tested, and you rely on this tool."] },
   ],
   // 3.0 (WEIGHTS): Mailchimp safe+people 5, Trello independence 2, Dropbox safe+independence 5, Canva independence+safe 5, Windows 10 safe+people 5.
   order: ["Mailchimp", "Dropbox", "Canva", "Laptops on Windows 10", "Trello"],
@@ -401,7 +402,7 @@ S.ukGrouped = {
   ],
   // 3.0 (WEIGHTS): Slack safe+people+independence 7 comes before the admin card (independence+safe 5); KeePassXC 5 after it.
   groupAt: 1,
-  group: { title: "3 tools have only one admin", names: "Xero, HubSpot, Slack.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the recovery codes and keep them with the chair." },
+  group: { title: "3 tools can only be managed by one person", names: "Xero, HubSpot, Slack.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the recovery codes and keep them with the chair." },
   tiles: { tools: 5, pers: 4, fix: 4, dec: 0, year: 0 }, zones: [2, 2, 0, 1],
   board: { fix: 4, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Slack: Switch on two-step sign-in (MFA) for everyone.\n", "- KeePassXC: Make sure someone else can open the files, and knows where the master password is kept.", "- Add a second admin to 3 tools: Xero, HubSpot, Slack."], noLines: ["- Xero:", "- HubSpot:"] },
 };
@@ -411,7 +412,7 @@ S.soleCodes = {
   org: "sole", loc: "UK", home: "GB", ccy: "GBP", ml: "Values", decLabel: "A decision for you", tr: "records",
   tools: [
     { lib: "xero", name: "Xero", a: g({ owner: "", admins: "One person", data: "Personal", where: ELSE, based: ELSE }), L: "GAGGN", act: "Keep", zone: "out", map: "United States", owner: null,
-      why2: ["Personal data stored outside the UK, EU or EEA. Understand and document it."], noWhy2: ["Only one person can manage it.", "Nobody owns it."] },
+      why2: ["Personal information is kept outside the UK, EU or EEA. Write down where it is kept and who agreed to it."], noWhy2: ["Only one person can manage it.", "Nobody owns it."] },
     { lib: "canva", name: "Canva", a: g({ owner: "", admins: "One person", data: "None", where: ELSE, based: ELSE }), L: "GAGGN", act: "Keep", zone: "out", map: "United States", owner: null },
     { lib: "freeagent", name: "FreeAgent", a: g({ owner: "Me", data: "Personal" }), L: "GGGGN", act: "Keep", zone: "in", map: "Ireland", owner: null },
   ],
@@ -432,7 +433,7 @@ S.soleValues = {
     { lib: "dropbox", name: "Dropbox", a: g({ owner: "Me", account: "Personal", data: "Personal", where: ELSE, based: ELSE }), L: "GRGGN", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: "Me",
       step: ["Move it to a business account."], reasons: ["It is on a personal account."], noReasons: ["someone's"] },
   ],
-  tiles: { tools: 3, pers: 3, fix: 2, dec: 1, year: 0 }, zones: [0, 3, 0, 0], decSub: "Values concerns, and 1 more after a fix",
+  tiles: { tools: 3, pers: 3, fix: 2, dec: 2, year: 0 }, zones: [0, 3, 0, 0], decSub: "including 1 once Canva is fixed",
   board: { fix: 2, dec: 1, year: 0, ren: 0, also: 1, lines: ["- Canva: Switch on two-step sign-in (MFA).\n", "- Dropbox: Move it to a business account.", "My decisions (1):\n- ChatGPT: The supplier trains AI on personal data I hold.", "Also to decide, once the fix is done (1):\n- Canva: It does not fit my values."], noLines: ["- Nothing", "What we", "Your decisions", "your values"] },
 };
 
@@ -457,7 +458,7 @@ S.ukApproved = {
     { lib: "beacon-crm", name: "Beacon CRM", a: g({ data: "Personal" }), L: "GGGGN", act: "Keep", zone: "in", map: "United Kingdom", owner: null },
     { lib: "microsoft-365", name: "Microsoft 365", a: g({ data: "Personal", depend: "Critical", based: ELSE, exp: "Partial", copy: "No", ai: "Yes", approved: "Board, May 2026" }), L: "GGRGR", act: "This year", zone: "in",
       map: "London and Cardiff", row: "London and Cardiff, United Kingdom", owner: "Office manager", law: "Microsoft 365: United States",
-      step: ["Keep your own copy of the data, and test that you can restore it."], noStep: ["Then take"], reasons: ["You can only export some of the data.", "No tested copy of your own, and you depend on it."] },
+      step: ["Keep your own copy of the data, and test that you can restore it."], noStep: ["Then take"], reasons: ["You can only export some of the data.", "You have no backup you have tested, and you rely on this tool."] },
   ],
   tiles: { tools: 3, pers: 2, fix: 0, dec: 0, year: 1 }, zones: [2, 1, 0, 0],
   board: { fix: 0, dec: 0, year: 1, ren: 0, also: 0, lines: ["Decisions for the trustees (0):\n- None", "- Microsoft 365: Keep your own copy of the data, and test that you can restore it."] },
@@ -470,11 +471,11 @@ S.ukThisYear = {
     { lib: "justgiving", name: "JustGiving", a: g({ data: "Personal", where: DK }), L: "GRGGN", act: "This year", zone: "unk", map: "Not sure where", owner: "Office manager",
       step: ["Find out where the data is kept. Send the supplier the data questions."], reasons: ["You are not sure where the data is stored."] },
     { lib: "sage-accounting", name: "Sage Accounting", a: g({ data: "Personal", exp: "No", copy: "No" }), L: "GGRGN", act: "This year", zone: "in", map: "Dublin", row: "Dublin, Ireland", owner: "Office manager",
-      step: ["Keep your own copy of the data, and test that you can restore it."], reasons: ["You may not be able to get the data out.", "No tested copy of your own."] },
+      step: ["Keep your own copy of the data, and test that you can restore it."], reasons: ["You may not be able to get the data out.", "You have no backup you have tested."] },
     { lib: "trello", name: "Trello", a: g({ depend: "Critical", where: ELSE, based: ELSE, exp: "Partial", copy: "No" }), L: "GGRGN", act: "This year", zone: "out", map: "United States", owner: "Office manager",
-      reasons: ["You can only export some of the data.", "No tested copy of your own, and you depend on it."] },
+      reasons: ["You can only export some of the data.", "You have no backup you have tested, and you rely on this tool."] },
     { lib: "keepassxc", kind: "app", name: "KeePassXC", a: { owner: "Office manager", admins: "Two or more", depend: "Important", data: "Personal", signin: "Not offered", copy: "No", value: "Green" }, L: "GGRGN", act: "This year", zone: "dev", map: "Your office and devices", owner: "Office manager",
-      step: ["Copy the files somewhere else, and check you can open the copy."], reasons: ["No tested copy of your own."] },
+      step: ["Copy the files somewhere else, and check you can open the copy."], reasons: ["You have no backup you have tested."] },
   ],
   // 3.0 (WEIGHTS): JustGiving safe 3; Sage, Trello and KeePassXC independence+money 4.
   order: ["Sage Accounting", "Trello", "KeePassXC", "JustGiving"],
@@ -505,7 +506,7 @@ S.ukPlatforms = {
   // listing two accounts would name them, so the lights are read for the same tools as before.
   tools: [
     { lib: "facebook-page", kind: "platform", name: "Facebook Page", a: { name: "Facebook Page", owner: "Comms lead", account: "Organisation", admins: "Two or more", depend: "Important", data: "Personal", signin: "Yes", where: DK, based: ELSE, copy: "No", value: "Green" }, L: "GAAGN", act: "Keep", zone: "unk", map: "Not sure where", owner: null,
-      why2: ["The platform does not publish where it keeps data.", "You can only export some of the data.", "No tested copy of your own."], noWhy2: ["You are not sure where the data is stored.", "No data protection terms recorded."] },
+      why2: ["The platform does not publish where it keeps data.", "You can only export some of the data.", "You have no backup you have tested."], noWhy2: ["You are not sure where the data is stored.", "No data protection terms recorded."] },
     { lib: "x-twitter", kind: "platform", name: "X (formerly Twitter)", a: { owner: "", account: "Organisation", admins: "Two or more", depend: "Important", data: "Internal", signin: "No", where: DK, based: ELSE, copy: "No", value: "Amber" }, L: "ARAAN", act: "Fix it ourselves, now", zone: "unk", map: "Not sure where", owner: NOBODY,
       step: ["Name an owner."], reasons: ["Nobody owns it."], noReasons: ["You are not sure where the data is stored."] },
     { lib: "bluesky", kind: "platform", name: "Bluesky", a: { owner: "Comms lead", account: "Personal", admins: "Two or more", depend: "Important", data: "Personal", signin: "Yes", where: DK, based: ELSE, copy: "Yes", value: "Green" }, L: "GRAGN", act: "Fix it ourselves, now", zone: "unk", map: "Not sure where", owner: "Comms lead",
@@ -513,7 +514,7 @@ S.ukPlatforms = {
     { lib: "salesforce-nonprofit-cloud", name: "Salesforce Nonprofit", a: g({ data: "Personal", where: DK, based: ELSE }), L: "GRGGN", act: "This year", zone: "unk", map: "Not sure where", owner: "Office manager",
       step: ["Find out where the data is kept. Send the supplier the data questions."], reasons: ["You are not sure where the data is stored."] },
     { lib: "linkedin-company-page", kind: "platform", name: "LinkedIn Company Page", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", depend: "Critical", data: "Personal", signin: "Yes", where: DK, based: ELSE, exp: "No", copy: "No", value: "Green" }, L: "GARGN", act: "This year", zone: "unk", map: "Not sure where", owner: "Comms lead",
-      step: ["Keep your own copy of the data, and test that you can restore it."], reasons: ["The platform does not publish where it keeps data.", "You may not be able to get the data out.", "No tested copy of your own, and you depend on it."] },
+      step: ["Keep your own copy of the data, and test that you can restore it."], reasons: ["The platform does not publish where it keeps data.", "You may not be able to get the data out.", "You have no backup you have tested, and you rely on this tool."] },
     // "Where" left blank on a platform counts like Don't know: Control capped at amber (change 2).
     { lib: "instagram-professional", kind: "platform", name: "Instagram (professional account)", a: { name: "Instagram (professional account)", owner: "Comms lead", account: "Organisation", admins: "Two or more", depend: "Minor", data: "Internal", signin: "Yes", based: ELSE, copy: "Yes", value: "Green" }, L: "GAAGN", act: "Keep", zone: "unk", map: "Not sure where", owner: null,
       why2: ["The platform does not publish where it keeps data."], noWhy2: ["You are not sure where the data is stored."] },
@@ -563,9 +564,9 @@ S.eea = {
     { custom: { name: "Norway member system", job: "Members", k: "Software" }, name: "Norway member system", a: g({ data: "Personal", loc: "NO", hq: "NO" }), L: "GGGGN", act: "Keep", zone: "in", map: "Norway", owner: null },
     { custom: { name: "Iceland backup service", job: "Backups", k: "Software" }, name: "Iceland backup service", a: g({ data: "Sensitive", loc: "IS" }), L: "GGGGN", act: "Keep", zone: "in", map: "Iceland", owner: null },
     { lib: "proton", name: "Proton", a: g({ data: "Sensitive", where: ELSE }), L: "GAGGN", act: "Keep", zone: "out", map: "Switzerland", owner: null,
-      why2: ["Sensitive data stored outside the UK, EU or EEA. Understand and document it."] },
+      why2: ["Sensitive information is kept outside the UK, EU or EEA. Write down where it is kept and who agreed to it."] },
     { custom: { name: "US survey tool", job: "Surveys", k: "Software" }, name: "US survey tool", a: g({ data: "Personal", where: ELSE, based: ELSE, loc: "US", hq: "US" }), L: "GAGGN", act: "Keep", zone: "out", map: "United States", owner: null,
-      why2: ["Personal data stored outside the UK, EU or EEA. Understand and document it."] },
+      why2: ["Personal information is kept outside the UK, EU or EEA. Write down where it is kept and who agreed to it."] },
   ],
   tiles: { tools: 4, pers: 4, fix: 0, dec: 0, year: 0 }, zones: [2, 2, 0, 0], nothing: true, noOwners: true, costLine: "No costs entered",
   board: { fix: 0, dec: 0, year: 0, ren: 0, also: 0 },
@@ -586,9 +587,9 @@ S.canada = {
   ],
   // 3.0 (WEIGHTS): ChatGPT safe+people+purpose+newthings 9 comes before the admin card (5).
   groupAt: 1,
-  group: { title: "2 tools have only one admin", names: "Google Workspace, Zoom.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the recovery codes and keep them with the chair of the board.",
+  group: { title: "2 tools can only be managed by one person", names: "Google Workspace, Zoom.", when: "Fix it ourselves, now", bold: "Add a second admin to each. If that is not possible, write down the recovery codes and keep them with the chair of the board.",
     lines: ["Zoom also has a Mission concern. It does not fit your mission. After the fix, take it to your board."] },
-  tiles: { tools: 4, pers: 4, fix: 3, dec: 0, year: 0 }, zones: [0, 4, 0, 0], costLine: "No costs entered", decSub: "Mission concerns, and 2 more after a fix",
+  tiles: { tools: 4, pers: 4, fix: 3, dec: 2, year: 0 }, zones: [0, 4, 0, 0], costLine: "No costs entered", decSub: "including 2 once Zoom, ChatGPT are fixed",
   board: { fix: 3, dec: 0, year: 0, ren: 0, also: 2, lines: ["- ChatGPT: Check whether two-step sign-in (MFA) is on for everyone, and switch it on where it is not.", "- Add a second admin to 2 tools: Google Workspace, Zoom.", "Decisions for the board (0):", "Also to decide, once the fix is done (2):\n- Zoom: It does not fit your mission.\n- ChatGPT: The supplier trains AI on personal data you hold."], noLines: ["- Zoom: Add", "- Google Workspace:"] },
 };
 
@@ -597,7 +598,7 @@ S.payments = {
   org: "nonprofit", loc: "UK", home: "GB", ccy: "GBP", ml: "Mission", decLabel: "A decision for the trustees", tr: "trustees",
   tools: [
     { lib: "stripe", name: "Stripe", a: g({ data: "Personal", where: ELSE, depend: "Critical", copy: "No", cost: 120 }), L: "GARGN", act: "This year", zone: "out", map: "United States", owner: "Office manager",
-      step: ["Keep your own copy of the data, and test that you can restore it."], reasons: ["Personal data stored outside the UK, EU or EEA. Understand and document it.", "No tested copy of your own, and you depend on it."], noReasons: ["export"] },
+      step: ["Keep your own copy of the data, and test that you can restore it."], reasons: ["Personal information is kept outside the UK, EU or EEA. Write down where it is kept and who agreed to it.", "You have no backup you have tested, and you rely on this tool."], noReasons: ["export"] },
     { lib: "paypal", name: "PayPal", a: g({ data: "Personal", where: ELSE, exp: "Partial", value: "Amber", cost: 120 }), L: "GAAAN", act: "Keep", zone: "out", map: "United States", owner: null },
   ],
   tiles: { tools: 2, pers: 2, fix: 0, dec: 0, year: 1 }, zones: [0, 2, 0, 0], costLine: "£240 a year listed",
@@ -623,11 +624,11 @@ S.personalSensitive = {
   org: "nonprofit", loc: "UK", home: "GB", ccy: "GBP", ml: "Mission", decLabel: "A decision for the trustees", tr: "trustees",
   tools: [
     { custom: { name: "Casework system", job: "Casework", k: "Software" }, name: "Casework system", a: g({ data: "Sensitive", based: ELSE, loc: "DE", hq: "US" }), L: "GAGGN", act: "Keep", zone: "in", map: "Germany", owner: null, law: "Casework system: United States",
-      why2: ["Sensitive data with a supplier based outside the UK, EU or EEA. Understand and document it."] },
+      why2: ["The supplier is based outside the UK, EU or EEA. Write down where your information is kept and who agreed to it."] },
     { custom: { name: "Mailing list tool", job: "Mailing list", k: "Software" }, name: "Mailing list tool", a: g({ data: "Personal", based: ELSE, loc: "DE", hq: "US" }), L: "GGGGN", act: "Keep", zone: "in", map: "Germany", owner: null, law: "Mailing list tool: United States",
       noWhy2: ["Personal data stored outside"] },
     { custom: { name: "Volunteer app", job: "Volunteer rota", k: "Software" }, name: "Volunteer app", a: g({ data: "Personal", where: ELSE, loc: "US", terms: "No" }), L: "GAGGN", act: "Keep", zone: "out", map: "United States", owner: null,
-      why2: ["No data protection terms recorded.", "Personal data stored outside the UK, EU or EEA. Understand and document it."] },
+      why2: ["No data protection terms recorded.", "Personal information is kept outside the UK, EU or EEA. Write down where it is kept and who agreed to it."] },
     { custom: { name: "Safeguarding log", job: "Safeguarding records", k: "Software" }, name: "Safeguarding log", a: g({ owner: "Safeguarding lead", data: "Sensitive", signin: "No", loc: "GB" }), L: "RGGGN", act: "Fix it ourselves, now", zone: "in", map: "United Kingdom", owner: "Safeguarding lead",
       step: ["Switch on two-step sign-in (MFA) for everyone."], reasons: ["It holds sensitive data, and sign-in is not protected."] },
   ],
@@ -640,7 +641,7 @@ S.devices = {
   org: "nonprofit", loc: "UK", home: "GB", ccy: "GBP", ml: "Mission", decLabel: "A decision for the trustees", tr: "trustees",
   tools: [
     { lib: "win10", kind: "device", name: "Laptops on Windows 10", a: d({ depend: "Critical", data: "Sensitive", upd: "No", signin: "No", copy: "No", value: "Red" }), L: "RGRRN", act: "Fix it ourselves, now", zone: "dev", map: "Your office and devices", owner: "Office manager",
-      step: ["Upgrade, encrypt or replace these devices."], reasons: ["The devices are not encrypted, or no longer get security updates.", "No tested copy of your own, and you depend on it."] },
+      step: ["Upgrade, encrypt or replace these devices."], reasons: ["The devices are not encrypted, or no longer get security updates.", "You have no backup you have tested, and you rely on this tool."] },
     { lib: "mac", kind: "device", name: "Macs", a: d({ data: "Personal" }), L: "GGGGN", act: "Keep", zone: "dev", map: "Your office and devices", owner: null },
     { lib: "byod", kind: "device", name: "Staff's own laptops or phones", a: d({ owner: "", account: "Personal", data: "Personal", enc: DK, upd: "Yes", signin: DK, copy: DK, value: "Amber" }), L: "RRRAN", act: "Fix it ourselves, now", zone: "dev", map: "Your office and devices", owner: NOBODY,
       step: ["Check encryption (BitLocker or FileVault) and updates on each device. Name an owner. Agree rules for using personal devices for work, or provide work devices."],
@@ -664,7 +665,7 @@ S.cciValues = {
     { lib: "eventbrite", name: "Eventbrite", a: g({ data: "Personal", where: ELSE, based: ELSE }), L: "GAGGN", act: "Keep", zone: "out", map: "United States", owner: null },
     { lib: "ticket-tailor", name: "Ticket Tailor", a: g({ data: "Personal" }), L: "GGGGN", act: "Keep", zone: "in", map: "Dublin", row: "Dublin, Ireland", owner: null },
   ],
-  tiles: { tools: 4, pers: 3, fix: 1, dec: 1, year: 0 }, zones: [1, 1, 2, 0], decSub: "Values concerns, and 1 more after a fix",
+  tiles: { tools: 4, pers: 3, fix: 1, dec: 2, year: 0 }, zones: [1, 1, 2, 0], decSub: "including 1 once Meta Business Suite (Business Portfolio) is fixed",
   board: { fix: 1, dec: 1, year: 0, ren: 0, also: 1, lines: ["Decisions for the board (1):\n- Instagram (professional account): It does not fit your values.", "Also to decide, once the fix is done (1):\n- Meta Business Suite (Business Portfolio): A serious environmental concern."] },
 };
 
@@ -691,7 +692,7 @@ S.example = {
   // (safe, people, independence, purpose, newthings), Dropbox 9 (safe, people, independence), Mailchimp 6, Windows 10 6.
   order: ["ChatGPT (staff personal accounts)", "Dropbox", "Mailchimp", "Laptops on Windows 10 (5)", "Microsoft 365 Business Basic"],
   signGroup: { title: "2 tools need two-step sign-in", names: "Dropbox, ChatGPT (staff personal accounts).", bold: "Check whether two-step sign-in (MFA) is on for everyone in each, and switch it on where it is not." },
-  tiles: { tools: 9, pers: 6, fix: 4, dec: 0, year: 1 }, zones: [3, 5, 0, 1], decSub: "Mission concerns, and 1 more after a fix",
+  tiles: { tools: 9, pers: 6, fix: 4, dec: 1, year: 1 }, zones: [3, 5, 0, 1], decSub: "including 1 once ChatGPT (staff personal accounts) is fixed",
   board: { fix: 4, dec: 0, year: 1, ren: 0, also: 1, lines: ["- Mailchimp: Add a second admin.", "Decisions for the trustees (0):\n- None", "Also to decide, once the fix is done (1):\n- ChatGPT (staff personal accounts): The supplier trains AI on personal data you hold.", "Listed licence costs: £2,106 a year."] },
 };
 
@@ -818,11 +819,11 @@ test("an app on our computers with a left-over 'Personal' account shows no perso
   await expect.poll(() => page.evaluate(() => state.tools[0].kind)).toBe("App on our computers");
   const s2 = await readStep2(page, 0);
   soft(s2.lights[1], "Control").toBe("Control Green");
-  soft(s2.why, "reasons").toEqual(["No tested copy of your own."]);
+  soft(s2.why, "reasons").toEqual(["You have no backup you have tested."]);
   await step(page, 3);
   const it = (await readStep3(page)).items.find((x) => x.title === "Photo archive");
   soft(it && it.when).toBe("This year");
-  soft(it && it.muted, "What to do reasons").toBe("No tested copy of your own.");
+  soft(it && it.muted, "What to do reasons").toBe("You have no backup you have tested.");
   soft(it && it.bold).toBe("Copy the files somewhere else, and check you can open the copy.");
 });
 
