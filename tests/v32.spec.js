@@ -321,9 +321,9 @@ test("health table: Why shows each tool's reasons and next step, and hides them 
   }
   // The 3.2 plain reasons and steps.
   await btns.first().click();
-  await expect(page.locator("tr.hwhy").first()).toHaveText("It holds people's details, and a password alone gets in. Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough.");
+  await expect(page.locator("tr.hwhy").first()).toHaveText(/^Reasons for [^:]+: It holds people's details, and a password alone gets in\. Turn on two-step sign-in \(MFA\) for everyone, so a password alone is not enough\.$/);
   await btns.nth(1).click();
-  await expect(page.locator("tr.hwhy").nth(1)).toHaveText(/^Nobody is responsible for it\..* Name someone responsible\.$/);
+  await expect(page.locator("tr.hwhy").nth(1)).toHaveText(/^Reasons for [^:]+: Nobody is responsible for it\..* Name someone responsible\.$/);
   await expect(btns.first()).toHaveAccessibleName("Why for Zoom");
 });
 
