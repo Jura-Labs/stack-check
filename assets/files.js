@@ -123,6 +123,12 @@ function cleanMatters(s) {
 }
 // The 3.0 per-tool answers must be one of their options, or blank (privacy check, 30 Nov 2026).
 var V3_FIELDS = ["access", "whyhave", "supc", "notice", "others"];
+// Ticked actions (3.3): short keys only, at most 200.
+function cleanDone(d) {
+  var out = {}, src = plainObject(d), n = 0;
+  Object.keys(src).forEach(function (k) { if (n < 200 && /^a[0-9a-z]{1,13}$/.test(k) && src[k] === true) { out[k] = true; n++; } });
+  return out;
+}
 function cleanToolAnswers(tools) {
   (tools || []).forEach(function (t) { V3_FIELDS.forEach(function (f) { if (t[f] !== undefined && !(typeof t[f] === "string" && OPT[f].indexOf(t[f]) >= 0)) t[f] = ""; }); });
 }
@@ -154,6 +160,8 @@ function stateFromFile(text) {
     prio: m.prio,
     pace: m.pace,
     how: m.how,
+    done: cleanDone(s.done),
+    stackTab: s.stackTab === "holders" ? "holders" : "layers",
     showLaw: s.showLaw !== false,
     org: oneOf(s.org, ORGS_ALL.map(function (o) { return o[0]; }), "nonprofit"),
     loc: oneOf(s.loc, LOCS.map(function (l) { return l[0]; }), "UK"),

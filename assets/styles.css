@@ -457,3 +457,42 @@ table.health tbody th{text-transform:none;letter-spacing:0;font-size:.9rem;font-
 table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-width:9rem}
 .job .group h3{font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .seg2{margin-top:.3rem}
+
+/* 3.3: the tickable plan (concept A). */
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.8rem;align-items:start}
+.pcol{background:var(--surface);border:1px solid var(--line);border-top-width:5px;border-radius:12px;padding:.7rem}
+.pcol.k0{border-top-color:var(--bad)}.pcol.k1{border-top-color:var(--warn)}.pcol.k2{border-top-color:var(--good)}
+.pcol ul{list-style:none;padding:0}
+.pcard{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.55rem .65rem;display:grid;gap:.25rem}
+.pcard label{display:flex;gap:.55rem;align-items:flex-start;cursor:pointer}
+.pcard input{width:20px;height:20px;margin-top:.15rem;flex:none;accent-color:var(--accent)}
+.pcard.done label span{text-decoration:line-through;color:var(--muted)}
+.pcard>.small{padding-left:1.8rem}
+/* 3.3: your technology at a glance. */
+.tabs3{display:flex;flex-wrap:wrap;gap:.4rem;border-bottom:1px solid var(--line);padding-bottom:.4rem}
+.tabs3 [role=tab]{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.4rem .9rem;min-height:40px;cursor:pointer}
+.tabs3 [role=tab][aria-selected=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.layers{display:grid;gap:.6rem}
+.layer{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:.8rem;border:1px solid var(--line);border-radius:12px;padding:.7rem;background:var(--surface)}
+@media (max-width:640px){.layer{grid-template-columns:1fr}}
+.lhead h4{font-size:.95rem;margin:0}.lnum{display:inline-grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:.75rem;margin-right:.35rem}
+.stiles{display:flex;flex-wrap:wrap;gap:.6rem}
+.stile{flex:1 1 13rem;min-width:0;border:2px solid var(--line);border-radius:10px;padding:.55rem .65rem;display:grid;gap:.3rem;background:var(--bg)}
+.stile.d-Critical{flex-basis:18rem;border-width:4px}.stile.d-Minor{flex:0 1 11rem;border-width:1px}
+.stile.now{border-color:var(--bad);background:var(--bad-bg)}.stile.dec,.stile.year{border-color:var(--warn);background:var(--warn-bg)}.stile.ok{border-color:var(--good);background:var(--good-bg)}
+.stile.personal{border-style:dashed;border-color:var(--bad);background:transparent}
+.stop{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:space-between;align-items:baseline}
+.stile .when,.schip .when{display:inline-block;font:600 .68rem/1.3 var(--f-body);letter-spacing:.04em;text-transform:uppercase;padding:.15rem .4rem;border-radius:6px}
+.when.none{border:1px dashed var(--line);color:var(--muted)}
+.nobody{font-style:italic;text-decoration:underline wavy;text-underline-offset:3px}
+.pmark{font-weight:600}.pmark::before{content:"● ";color:var(--accent)}.pmark.s::before{content:"●● "}
+.marks{display:flex;gap:.3rem}.mk i{display:inline-block;width:10px;height:10px}
+.mk.ok i{border-radius:50%;background:var(--good)}.mk.warn i{background:var(--warn);clip-path:polygon(50% 0,100% 100%,0 100%)}.mk.bad i{background:var(--bad)}.mk.none i{border:1px dashed var(--muted)}
+.zones3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.7rem}
+.zone3{border:2px solid var(--line);border-radius:12px;padding:.7rem;display:grid;gap:.45rem;align-content:start;background:var(--surface)}
+.zone3.z-ukeu{border-color:var(--good)}.zone3.z-else{border-color:var(--warn)}.zone3.z-unknown{border-style:dashed;border-color:var(--bad)}.zone3.z-own{border-color:var(--accent)}
+.zone3 h4{font-size:.95rem;margin:0}
+.coy{border:1px solid var(--line);border-radius:10px;padding:.45rem .55rem;display:grid;gap:.35rem;background:var(--bg)}
+.schip{border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;display:flex;flex-wrap:wrap;gap:.3rem .5rem;align-items:baseline;background:var(--surface)}
+.schip.pers{border-width:2px;border-color:var(--accent)}.schip.sens{border-width:3px;border-color:var(--accent)}
+.schip .kept{flex-basis:100%}
