@@ -71,11 +71,15 @@ for (const width of [360, 960]) {
 test("focused fields are kept clear of the sticky step bar", async ({ page }) => {
   // 3.5 r3: the bar is sticky above phone width only (it scrolls with the page at 560px and narrower), so this is
   // checked at the narrowest sticky width.
-  await page.setViewportSize({ width: 600, height: 700 });
-  await fresh(page);
-  const pad = await page.evaluate(() => parseFloat(document.documentElement.style.scrollPaddingTop));
-  const nav = await page.evaluate(() => document.querySelector("nav.steps").offsetHeight);
-  expect(pad).toBeGreaterThanOrEqual(nav);
+  // CI (wider fonts): at 600px the bar can wrap past a fifth of the screen and is then not sticky, by design. So:
+  // wherever it is sticky the padding clears it, and at 1280px it must be sticky.
+  for (const width of [600, 1280]) {
+    await page.setViewportSize({ width, height: 700 });
+    await fresh(page);
+    const r = await page.evaluate(() => { const n = document.querySelector("nav.steps"); return { sticky: getComputedStyle(n).position === "sticky", pad: parseFloat(document.documentElement.style.scrollPaddingTop), nav: n.offsetHeight }; });
+    if (width === 1280) expect(r.sticky).toBe(true);
+    if (r.sticky) expect(r.pad, `${width}px`).toBeGreaterThanOrEqual(r.nav);
+  }
 });
 
 test("open-file buttons show keyboard focus", async ({ page }) => {
