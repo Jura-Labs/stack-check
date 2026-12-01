@@ -28,19 +28,20 @@ known limits.
 Three steps:
 
 1. **Your tools.** Say who it is for (a charity, a cultural organisation or a sole
-   trader, and where), then tick your tools from a list of 89 common tools (more
-   if you search), or add your own.
-2. **The questions.** About ten quick questions for each tool: who owns it, who
-   can manage it, how much you depend on it, what it holds, two-step sign-in, a
-   backup, whether it is worth it and whether it fits your values. Facts about
-   each supplier are filled in from the supplier's own pages. Everything else is
-   optional, under "More about this tool".
-3. **What to do.** One screen: what to fix yourselves now, what your trustees (or
-   board) must decide, and what to look at this year, one line each with who
-   does it, and a summary to copy for your trustees. You can then put these in
-   order by what matters to you. The detail (the five lights for each tool:
-   Safety, Control, Exit, Value, and Mission or Values; the register and your
-   decisions; owners; the map; downloads) is one click away.
+   trader, and where), then find your tools one everyday job at a time ("How do
+   you send newsletters?"), or search a list of 89 common tools (more if you
+   search), or add your own.
+2. **The questions.** About ten for each tool, one page per tool with answers that
+   say what each choice means, or all tools at once in one grid. Facts about each
+   supplier are filled in from the supplier's own pages. Everything else is
+   optional, under "More questions".
+3. **What to do.** Each tool at a glance against five plain checks (Safe to use,
+   Someone in charge, Free to leave, Worth the cost, Fits our values), then what
+   to fix yourselves now, what your trustees (or board) must decide and what to
+   look at this year, one line each with who does it, and a summary to copy for
+   your trustees. A map shows where each tool keeps your information. You can put
+   the actions in order by what matters to you, and open the detail (your list of
+   tools and decisions, who does what, downloads).
 
 The scoring is the same as the register spreadsheet, rule for rule. The
 spreadsheet is the reference, and `tests/scoring.test.js` checks the tool
