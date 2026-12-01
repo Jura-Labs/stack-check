@@ -69,7 +69,9 @@ for (const width of [360, 960]) {
 }
 
 test("focused fields are kept clear of the sticky step bar", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 700 });
+  // 3.5 r3: the bar is sticky above phone width only (it scrolls with the page at 560px and narrower), so this is
+  // checked at the narrowest sticky width.
+  await page.setViewportSize({ width: 600, height: 700 });
   await fresh(page);
   const pad = await page.evaluate(() => parseFloat(document.documentElement.style.scrollPaddingTop));
   const nav = await page.evaluate(() => document.querySelector("nav.steps").offsetHeight);

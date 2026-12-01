@@ -499,9 +499,11 @@ var NAVOF={1:3,2:1,3:2,4:3};
 var HOWV=false;
 function renderHow(){view.innerHTML=howWorksHtml();document.getElementById("hwBack").addEventListener("click",function(){HOWV=false;render();window.scrollTo({top:0});focusHeading();});}
 function showHow(){HOWV=true;render();window.scrollTo({top:0});focusHeading("#hwH");}
+// 3.5 r3: what is chosen on the start screen, kept for a new list (also when only the currency changes, which does not redraw).
+function keepStart(){if(state.step===0)START_CHOICE={org:state.org,loc:state.loc,home:state.home,ccy:state.ccy,ccyMine:!!state.ccyMine};}
 function render(){
   // Who it is for, as chosen on the start screen, carries into a new list even after a look at the example.
-  if(state.step===0)START_CHOICE={org:state.org,loc:state.loc,home:state.home,ccy:state.ccy,ccyMine:!!state.ccyMine};
+  keepStart();
   document.getElementById("exampleBanner").hidden=state.mode!=="example"||state.step===0;
   var own=state.mode==="example"&&ownSaved(),sb=document.getElementById("startOwn");if(sb)sb.textContent=own?"Back to your list":"Start your own";
   // 3. The privacy box is one line after step 1 (Paul, 29 Sep): the claims row 28 sentence only.
@@ -615,7 +617,7 @@ function orgFields(){
 function orgSummary(){var o=ORGS.find(function(x){return x[0]===state.org;}),l=LOCS.find(function(x){return x[0]===state.loc;});return (o?o[1]:"")+", "+(l?l[1]:"");}
 function bindOrg(){
   // A currency the person chose stays when they change the location (28 Oct 2026).
-  document.getElementById("ccy").addEventListener("change",function(e){state.ccy=e.target.value;state.ccyMine=true;save();var cs=document.getElementById("ccySum");if(cs)cs.textContent="More detail (optional: the currency for costs, now "+ccyLabel()+")";var pc=document.getElementById("orgStatus")||document.getElementById("pickCount");if(pc)pc.textContent="Currency for costs: "+ccyLabel()+".";});
+  document.getElementById("ccy").addEventListener("change",function(e){state.ccy=e.target.value;state.ccyMine=true;keepStart();save();var cs=document.getElementById("ccySum");if(cs)cs.textContent="More detail (optional: the currency for costs, now "+ccyLabel()+")";var pc=document.getElementById("orgStatus")||document.getElementById("pickCount");if(pc)pc.textContent="Currency for costs: "+ccyLabel()+".";});
   // The country is redrawn too: it can change the currency, and the map's office (28 Oct 2026).
   var hm=document.getElementById("home");if(hm)hm.addEventListener("change",function(e){var v=e.target.value;relocate(function(){state.home=v;},"home");});
   view.querySelectorAll('input[name="org"]').forEach(function(r){r.addEventListener("change",function(){state.org=r.value;save();render();var e=document.getElementById(r.id);if(e)e.focus();var os=document.getElementById("orgStatus");if(os)setTimeout(function(){os.textContent="Who it is for: "+(ORGS.find(function(o){return o[0]===state.org;})||["",""])[1]+".";},50);});});
@@ -826,7 +828,7 @@ function renderResults(){
   // A fold's "toggle" event comes after the click, so a redraw straight after it could miss it: read the folds first.
   view.querySelectorAll("details[data-fold]").forEach(function(d){if(d.dataset.fold==="cards")state.foldCards=d.open;else if(d.dataset.fold==="detail")state.foldDetail=d.open;else state.foldCmp=d.open;});
   var ts=state.tools,done=ts.filter(scored);
-  if(!ts.length){view.innerHTML='<section class="panel stack" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p>Add your tools first, and answer the questions for each. Then this page shows what to do.</p><div class="row"><button type="button" class="btn primary" id="toTools0">Find your tools</button></div></section>';document.getElementById("toTools0").addEventListener("click",function(){go(2);});return;}
+  if(!ts.length){view.innerHTML='<section class="panel stack" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p>Add your tools first, and answer the questions for each. Then this page shows what to do.</p><div class="row"><button type="button" class="btn primary" id="toTools0">Find your tools</button>'+(state.mode==="example"?"":'<button type="button" class="btn ghost" id="clearAll">Delete all my answers</button>')+'<span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div></section>';document.getElementById("toTools0").addEventListener("click",function(){go(2);});var cz=document.getElementById("clearAll");if(cz)cz.addEventListener("click",openClear);return;}
   function by(a){return done.filter(function(t){return action(t)===a;});}
   var fix=by(FIX),dec=by(DECIDE),year=by(YEAR),later=fix.filter(pendingMission);
   var pers=done.filter(personal).length,crit=done.filter(function(t){return t.depend==="Critical";}).length;
@@ -1090,7 +1092,7 @@ function board(){
   var cost=state.tools.reduce(function(s,t){return s+(Number(t.cost)||0);},0);
   var today=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
   // A sole trader's summary is written as "I" throughout; everyone else's as "we" (28 Oct 2026).
-  var me=SOLE(),my=function(s){return me?s.replace(/\byour\b/g,"my").replace(/\byou (hold|still|can|accept|need|keep)\b/g,"I $1").replace(/\bcheck you can\b/g,"check I can"):s;};
+  var me=SOLE(),my=function(s){return me?s.replace(/\byour\b/g,"my").replace(/\byou (hold|still|can|accept|need|keep)\b/g,"I $1").replace(/\bcheck you can\b/g,"check I can").replace(/\byou trust\b/g,"I trust"):s;};
   var L=[(me?"Technology check: summary":"Technology check: summary for our "+TR())+", "+today,""];
   // What matters to us (3.0): said first, so the reader knows what was weighed. It changes no count below.
   var hi=highThemes(),lo=THEMES.filter(function(x){return prioOf(x[0])==="Lower";});
@@ -1137,7 +1139,7 @@ function board(){
   // 3.5 (Paul, 1 Dec 2026): the same list as the plan on screen, in the same kinds and counts, with done ones marked.
   var plan=planLines(d),me2=me;
   function sec(k,head,none){var ls=plan.filter(function(l){return l.k===k;});L.push(head+" ("+ls.length+")");
-    ls.forEach(function(l){L.push("- "+my(oneLine(l.text))+(l.who?" ("+oneLine(l.who)+")":"")+(lineDone(l)?" Done.":""));
+    ls.forEach(function(l){var who=me&&l.who==="You"?"":l.who;L.push("- "+my(oneLine(l.text))+(who?" ("+oneLine(who)+")":"")+(lineDone(l)?" Done.":""));
       if(k===1&&l.t&&l.t.kind==="AI tool")aiOptions().forEach(function(x,i){L.push("  Option "+(i+1)+": "+x[0]+". "+x[1]);});});
     if(!ls.length)L.push("- "+none);L.push("");}
   var nDone=plan.filter(lineDone).length;
