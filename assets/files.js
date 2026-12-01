@@ -197,7 +197,7 @@ function bindOpenFile(input, status) {
         var h = document.querySelector("#view h2");
         // 3.5: say it where it can be seen (the report's own status line is inside the folded detail).
         var msg = document.getElementById("copiedTop") || document.getElementById("fileStatus");
-        if (msg) msg.textContent = "Opened " + f.name + ": " + state.tools.length + " tools.";
+        if (msg) msg.textContent = "Opened " + f.name + ": " + state.tools.length + (state.tools.length === 1 ? " tool." : " tools."); // 3.5 r3 (F8)
         if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
       });
     };

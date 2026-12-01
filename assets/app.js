@@ -471,7 +471,8 @@ function factsPanel(t){
   return '<p class="note">'+esc(l.note)+'</p><details class="facts"><summary>What we found about '+esc(l.name)+' ('+(old?"not checked since ":"checked ")+longDate(checkedOn(l.id))+')</summary>'+
     (old?'<p class="small">These facts may be out of date. Check them on the supplier\'s own pages before you rely on them.</p>':"")+'<dl class="factlist">'+
     row("Company",(l.co||"")+(PLACE[l.hq]&&l.hq!=="OTHER"?", "+PLACE[l.hq]:"")+(l.par?". Owned by "+l.par+(PLACE[l.parc]?" ("+PLACE[l.parc]+")":""):""))+
-    row("Where data is kept",l.store)+row("UK or EU storage",(RES[l.res]||l.res)+(l.plans&&l.res!=="unclear"?": "+l.plans:""))+
+    // 3.5 r3 (text review no. 15): a plain first line on where it is kept; the supplier's own wording follows.
+    row("Where it is kept",plainWhere(l))+row("In the supplier's words",l.store)+row("UK or EU storage",(RES[l.res]||l.res)+(l.plans&&l.res!=="unclear"?": "+l.plans:""))+
     row("Export",known(l.x))+row("Two-step sign-in (MFA)",known(l.mfa))+row("Trains AI on your data",(AI[l.ai]||l.ai)+(l.aid?". "+l.aid:""))+
     // AI fields (Paul, 30 Nov 2026, item 1): only where researched, so other tools show nothing new.
     row("How long AI chats and content are kept",l.aik)+row("Where AI requests are processed",l.aiw)+row("Export: chats or transcripts",l.aie)+row("Export: memory",l.aiem)+row("Export: projects and custom assistants",l.aiep)+row("Model licence",l.aim)+
@@ -480,6 +481,8 @@ function factsPanel(t){
 }
 // Where the supplier is based, then the two countries for the map, side by side (3.5 r3, F15).
 function supplierPlace(t){return q("based",t,"Where is the supplier based?","",["UK or Europe","Elsewhere"])+placeSelect("loc",t,"Which country is the information kept in?","Optional. Used for the map.")+placeSelect("hq",t,"Which country is the supplier in?","Optional. Used for the map.");}
+function plainWhere(l){var c=l.loc&&l.loc!=="UNKNOWN"?l.loc:"",w=c==="US"?"In the US.":c==="OTHER"?"Outside Europe.":c&&PLACE[c]?"In "+PLACE[c]+".":l.w===EU?"In the UK, EU or EEA.":l.w===ELSE?"Outside the UK, EU and EEA.":"";
+  if(!w)return "";return w+(l.res==="no"?" You cannot choose the UK or EU.":l.res==="yes-some-plans"?" The UK or EU only on some plans.":l.res==="yes-on-request"?" The UK or EU on request.":"");}
 function placeSelect(field,t,label,hint){
   return '<div class="field"><label for="'+field+'-'+esc(t.key)+'">'+label+'</label><select id="'+field+'-'+esc(t.key)+'"><option value="">Not sure</option>'+
     PLACE_OPTS.map(function(c){return '<option value="'+c+'"'+(t[field]===c?" selected":"")+'>'+esc(PLACE[c])+'</option>';}).join("")+'</select>'+(hint?'<span class="small muted">'+hint+'</span>':"")+'</div>';

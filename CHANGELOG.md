@@ -4,6 +4,61 @@ Technology Check (formerly Stack Check) has its own version. Each release
 names the register version it implements: Technology Check 3.0.x implements
 register v2.4.
 
+## 3.5.0 (1 December 2026)
+
+What to do comes first, and says where to start (Paul, 1 December 2026,
+after the flow and senior reviews). No light or suggested action changes:
+`scoring.js` is unchanged, and the register stays v2.5.
+
+- **Plan first.** The report opens on What to do: one line, a first step
+  ("Start with this: ... Who: ..."), the plan with a box to tick for each
+  action, Worth a look and Copy summary. Then How each tool is doing (on a
+  phone, folded as "The five checks for each tool", with the colour key
+  first), then the glance and the map together in one fold, "See how it
+  fits together", then the detail.
+- **One list of actions** for the plan, the tiles and the copied summary,
+  counted the same way in all three. The summary is written to its reader
+  ("Please decide whether we accept that"), keeps the first step of the
+  How we work card, and includes Worth a look.
+- **Only fully answered tools are checked.** A tool with questions still
+  to answer gets no light, action or map count anywhere (the register
+  table, the copied register, the CSV, the map's strip and the tiles), and
+  is named once: "Not answered yet: ... Answer them".
+- **Every Check and Problem has a reason,** all of them in the health
+  table and in Worth a look. Where Fits our values is a Check only because
+  the values questions are not answered, it names them (AI training, human
+  rights, the environment) and a button opens them.
+- **Ticks follow the fix.** A ticked action stays with its tool, its kind
+  of action and its fix; if the answers change the fix, the new line starts
+  unticked, and a tool joining a grouped line unticks it. Ticks saved by
+  3.3 and 3.4 are carried over once.
+- **How we work** moves from What matters to the end of the questions:
+  asked once, after the last tool, and it can be skipped. Priorities and
+  the approach to new technology stay on What matters; plan lines say
+  which are linked to a priority, and coming back says so.
+- **Undo.** Removing a tool from your list offers Undo, with its answers,
+  until you move on.
+- **Sole traders** read "Not just me", "Fits my values", and questions and
+  a summary in their own words ("I", "my"). The register keeps its words.
+- **The example stays the example:** who it is for cannot be changed
+  inside it, its costs are always in pounds, priorities, How we work and
+  ticks can be tried without saving, and Keep exploring returns to where
+  you were.
+- **Where you are:** tools from another country are offered only when you
+  search for them; for a tool you type in, where the supplier is and the
+  two countries for the map are asked on its page.
+- **Plain words throughout:** information (not data), backup sign-in
+  codes, OK, Check and Problem, one count helper ("1 tool"), "Your tool
+  needs attention", the list looked at again once a year, a three-line key
+  for the glance, and a plain first line on where each supplier keeps
+  information.
+- **Smaller fixes:** the currency chosen on the start screen is kept; Clear
+  and start lands on step 1; Change answers opens a tool's page; an empty
+  What to do still offers Delete all my answers; a file with no tools says
+  it opened; step 2 with no tools says why; the questions' header updates
+  as you answer; copy offers Select all, and Share on a phone; the step bar
+  scrolls with the page on phones, so it never covers a button.
+
 ## 3.4.0 (1 December 2026)
 
 - **Register v2.5** (`downloads/stay-in-command-register-v2.5.*`) uses the
