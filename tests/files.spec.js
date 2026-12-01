@@ -320,3 +320,13 @@ test("the export says No action needed, Rely on it less and Stop using, as regis
     const rows = registerRows(); return [rows[0][31], rows[1][31], rows[2][31], rows.slice(1).some((x) => x[1] === "Keep"), rows.slice(1).filter((x) => x[1] === "No action needed").length, state.tools[0].decision]; });
   expect(r).toEqual(["What we decided", "Rely on it less", "Stop using", false, 4, "Reduce dependency"]);
 });
+
+// Flow review, 1 Dec 2026: in the example, "Delete all my answers" deleted the person's own saved list. The example
+// has nothing of theirs to delete, so the button is not shown there, and their list survives a look at the example.
+test("looking at the example cannot delete the person's own list", async ({ page }) => {
+  await fresh(page);
+  await page.evaluate(() => { const e = example(); e.mode = "own"; state = e; go(4); });
+  await page.evaluate(() => { state = example(); go(4); });
+  await expect(page.locator("#clearAll")).toHaveCount(0);
+  expect(await page.evaluate(() => (ownSaved() || { tools: [] }).tools.length)).toBe(9);
+});

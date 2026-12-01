@@ -940,7 +940,7 @@ function renderResults(){
     (fine0.length&&needs?'<p class="small"><b>No action needed:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
     '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea></section>';
   h=banner+top+stackSection(done)+whereSection()+'<details class="fold detail" data-fold="detail"'+(state.foldDetail?" open":"")+'><summary>See the detail: results for each tool, who does what, and downloads</summary><div class="stack detailbody">'+h+'</div></details>';
-  h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><button type="button" class="btn ghost" id="toHow2">How this works</button><span class="row"><button type="button" class="btn ghost" id="clearAll">Delete all my answers</button><button type="button" class="btn" id="printDecide">Print or save as PDF</button></span></div>';
+  h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><button type="button" class="btn ghost" id="toHow2">How this works</button><span class="row">'+(state.mode==="example"?"":'<button type="button" class="btn ghost" id="clearAll">Delete all my answers</button>')+'<button type="button" class="btn" id="printDecide">Print or save as PDF</button></span></div>';
   view.innerHTML=h;
 
   bindLaw();
@@ -975,7 +975,7 @@ function renderResults(){
   // "Check it in step 2": that tool's questions, with More detail open and focused.
   view.querySelectorAll("[data-detail]").forEach(function(b){b.addEventListener("click",function(){var key=b.dataset.detail,i=ts.findIndex(function(x){return x.key===key;});if(i<0)return;
     MORE_OPEN[key]=true;state.cur=i;go(3);var s=view.querySelector("details.moredetail>summary");if(s){s.focus({preventScroll:true});s.scrollIntoView({block:"center"});}});});
-  document.getElementById("clearAll").addEventListener("click",openClear);
+  var ca0=document.getElementById("clearAll");if(ca0)ca0.addEventListener("click",openClear);
   document.getElementById("copyRows").addEventListener("click",function(){copy(tsv());});
   document.getElementById("copyBoard").addEventListener("click",function(){copy(board());});
 }

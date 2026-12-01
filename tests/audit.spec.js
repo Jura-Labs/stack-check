@@ -33,6 +33,8 @@ test("S3 and M2: focus lands on a heading or the right control after actions tha
   await page.locator("[data-jump]").nth(3).click();
   expect(await focused()).toBe("askH");
 
+  // 3.4: Delete all my answers is not offered in the example (flow review), so this runs on the person's own list.
+  await page.evaluate(() => { state.mode = "own"; });
   await step(page, 3);
   await page.click("#clearAll");
   expect(await focused()).toBe("clearNo");
