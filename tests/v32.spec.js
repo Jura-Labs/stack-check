@@ -495,3 +495,18 @@ for (const scheme of ["light", "dark"]) {
     }
   }
 }
+
+// Privacy check, 1 Dec 2026: a tool whose lib is "constructor" or "__proto__" in an opened file is kept, and the
+// grid with a devices row raises no Content Security Policy violation (an inline style once did).
+test("an opened file keeps tools whose lib name is a JavaScript built-in", async ({ page }) => {
+  await fresh(page);
+  const names = await page.evaluate(() => stateFromFile(JSON.stringify({ app: FILE_APP, state: { v: 7, tools: [{ name: "A", lib: "constructor" }, { name: "B", lib: "constructor" }, { name: "C", lib: "__proto__" }, { name: "D" }] } })).tools.map((t) => t.name));
+  expect(names).toEqual(["A", "B", "C", "D"]);
+});
+test("the grid with a devices row raises no security policy violation and has no inline style", async ({ page }) => {
+  await fresh(page);
+  await page.evaluate(() => { window.__csp = []; document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(e.violatedDirective)); });
+  await page.evaluate(() => { state = blank(); state.mode = "own"; state.tools = [fromLib(BYID["win11"]), fromLib(BYID["mailchimp"])]; state.grid = true; go(3); });
+  expect(await page.locator("#view [style]").count()).toBe(0);
+  expect(await page.evaluate(() => window.__csp)).toEqual([]);
+});
