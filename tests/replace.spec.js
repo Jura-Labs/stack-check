@@ -2,7 +2,7 @@
 // (Paul, 30 Oct 2026, option 1). With no list of your own, the file opens straight away.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { watchErrors, fresh, step, openDetail } = require("./helpers");
+const { watchErrors, fresh, step, openDetail, pick } = require("./helpers");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -20,7 +20,7 @@ async function withWork(page) {
   await page.reload();
   await page.click("#startNew"); // 3.1: Start your own opens the list of tools
   await step(page, 1);
-  await page.click('[data-lib="xero"]');
+  await pick(page, "xero"); // 3.2: Xero is in the accounts job, so its job is shown first
   await expect.poll(() => page.evaluate(() => state.tools.length)).toBe(1);
 }
 

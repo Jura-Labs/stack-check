@@ -412,3 +412,48 @@ ol.steps{margin:0;padding-left:1.2rem}
 .detail>summary{font-weight:600}
 .detailbody{padding-top:.8rem}
 summary{min-height:24px}
+
+/* 3.2: one page per tool, big answers (concept A). */
+.bigqs{display:grid;gap:1.4rem}
+.q.big legend{font:650 1.08rem/1.3 var(--f-display);margin-bottom:.5rem;max-width:40ch}
+.bigopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem}
+.bopt{position:relative;display:block}
+.bopt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.bopt span{display:grid;gap:.15rem;height:100%;border:2px solid var(--line);border-radius:12px;padding:.65rem .8rem;background:var(--surface);min-height:48px}
+.bopt small{font-size:.84rem;color:var(--muted)}
+.bopt input:checked + span{border-color:var(--accent);background:var(--tint)}
+.bopt input:checked + span b::before{content:"✓ ";color:var(--accent)}
+.bopt input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
+.q.big .why{display:block;margin-top:.45rem}
+/* 3.2: the grid (concept B). */
+table.grid{border-collapse:collapse;min-width:1560px;font-size:.84rem}
+table.grid th,table.grid td{padding:.45rem .5rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.grid thead th{font-size:.76rem;background:var(--tint)}
+table.grid .gowner{min-width:9rem;padding:.35rem .5rem}
+.seg{display:inline-flex;flex-wrap:nowrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.segopt{position:relative}
+.segopt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.segopt>span{display:block;min-width:24px;text-align:center;padding:.3rem .5rem;background:var(--surface);min-height:30px;white-space:nowrap}
+.segopt+.segopt>span{border-left:1px solid var(--line)}
+.segopt input:checked+span{background:var(--accent);color:var(--accent-ink)}
+.segopt input:focus-visible+span{outline:3px solid var(--focus);outline-offset:-3px}
+.when.ok{background:var(--good-bg);color:var(--good)}
+.job{display:grid;gap:.6rem}.job h3{font-size:1.15rem}.jobnav{justify-content:flex-end}
+/* 3.2: the report, concept B. */
+table.health{border-collapse:collapse;width:100%;min-width:760px;font-size:.88rem}
+table.health th,table.health td{padding:.5rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.health thead th{font-size:.76rem;background:var(--tint)}
+tr.hwhy td{background:var(--tint);font-size:.86rem}
+.pill{display:inline-flex;align-items:center;gap:.3rem;font-size:.76rem;font-weight:600;padding:.15rem .5rem;border-radius:999px;white-space:nowrap}
+.pill i{width:9px;height:9px;display:inline-block}
+.pill.ok{background:var(--good-bg);color:var(--good)}.pill.ok i{border-radius:50%;background:var(--good)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.warn i{background:var(--warn);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}.pill.bad i{background:var(--bad)}
+.pill.none{border:1px dashed var(--line);color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:.8rem;color:var(--muted)}
+.health-s .when{display:inline-block;font:600 .72rem/1.3 var(--f-body);letter-spacing:.05em;text-transform:uppercase;padding:.2rem .45rem;border-radius:6px}
+.filters .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+table.health tbody th{text-transform:none;letter-spacing:0;font-size:.9rem;font-weight:600}
+table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-width:9rem}
+.job .group h3{font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.seg2{margin-top:.3rem}

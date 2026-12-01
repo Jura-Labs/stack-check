@@ -24,7 +24,7 @@ test("item 2: the summary says how many critical tools have a full export and a 
     { lib: "canva", a: Object.assign({}, BASE, { depend: "Minor", exp: "Yes", copy: "Yes" }) },
   ]);
   const b = await page.evaluate(() => board());
-  expect(b).toContain("2 of our 3 critical tools have a full export and a tested copy.");
+  expect(b).toContain("2 of our 3 critical tools let us download everything and have a spare copy we have tried."); // 3.2: plain English
   expect(b).not.toMatch(/open source/i);
 });
 
@@ -34,8 +34,15 @@ test("item 2: one critical tool, one green, and devices counted on their own, in
     { lib: "win10", a: crit({ owner: "Me", copy: "No" }) },
   ]);
   const b = await page.evaluate(() => board());
-  expect(b).toContain("My critical tool has a full export and a tested copy.");
-  expect(b).toContain("My critical device or desktop app does not yet have a tested backup.");
+  // 3.2: plain English. The counts are unchanged; the sentences must stay in the I voice (no "us" or "we").
+  const l1 = b.split("\n").find((l) => l.startsWith("My critical tool "));
+  const l2 = b.split("\n").find((l) => l.startsWith("My critical device or desktop app "));
+  expect(l1).toMatch(/^My critical tool (lets|has)\b/);
+  expect(l2).toMatch(/^My critical device or desktop app does not yet have a spare copy/);
+  // SUSPECTED APP BUG (3.2): board() passes "lets us download everything and has a spare copy we have tried" to a
+  // sole trader too, so "My critical tool lets us ... we have tried" mixes voices. Red until the app is fixed.
+  expect(l1, "I voice").not.toMatch(/\b(us|we)\b/);
+  expect(l2, "I voice").not.toMatch(/\b(us|we)\b/);
 });
 
 test("item 2: no line when nothing is critical, and the suggested action is unchanged", async ({ page }) => {
@@ -62,7 +69,7 @@ test("item 4: the open-source hint says it does not mean safer or cheaper", asyn
   await own(page, "nonprofit", [{ lib: "xero", a: BASE }]);
   await step(page, 2);
   const html = await page.evaluate(() => document.body.innerHTML);
-  expect(html).toContain("Open source?");
+  expect(html).toContain("Could another supplier run the same software for you? (open source)"); // 3.2: plain question
   expect(html).toContain("Open source does not mean safer or cheaper. It means another provider could run the same software for you.");
   expect(html).not.toContain("do not treat it as proof that a tool is safer");
 });

@@ -67,7 +67,7 @@ test("B2: a sole trader's summary is in one voice, and has no 'Nothing' above th
   expect(b).toContain("2. What I am fixing now (0)\n- Nothing\nPlan for it (1):\n- Recovery codes: I am the only person who can get into 2 tools (Xero, Canva).");
   expect(b).not.toContain("(0)\n- Recovery");
   expect(b).toContain("3. What I need to decide\nMy decisions (0):\n- None");
-  expect(b).toContain("I review the register once a year, and whenever I start using a new tool.");
+  expect(b).toContain("I look at this list again once a year, and whenever I start using a new tool."); // 3.2: plain wording
   for (const we of ["What we", "We use", "We review", "Your decision", "what we need you"]) expect(b, we).not.toContain(we);
   // A charity with nothing to fix still says "Nothing", in its own voice.
   await own(page, "nonprofit", "UK", [{ lib: "xero", a: Object.assign({}, ANSWERED, { data: "Internal", copy: "Yes", exp: "Yes" }) }]);
@@ -90,7 +90,7 @@ test("B3: step 1 no longer mentions online banking, and the example tool is not 
   await expect(page.locator("#view")).not.toContainText("banking");
   await step(page, 1); // 3.1: Start your own already opens the list of tools
   await expect(page.locator("#view")).not.toContainText("banking");
-  await expect(page.locator("#view")).toContainText("The essentials take about 3 minutes a tool.");
+  await expect(page.locator("#view")).toContainText("About 3 minutes a tool when you answer the questions"); // 3.2: the job-by-job intro
   const ph = await page.locator("#newName").getAttribute("placeholder");
   const name = ph.replace(/^For example: /, "");
   expect(await page.evaluate((n) => Object.keys(BYID).some((id) => BYID[id].name.toLowerCase() === n.toLowerCase()), name)).toBe(false);
@@ -133,7 +133,7 @@ test("1: a blank answer is not called 'not answered' when the supplier does not 
   await own(page, "nonprofit", "UK", [{ lib: "facebook-page", a: Object.assign({}, ANSWERED, { where: "" }) }]);
   const r = await page.evaluate(() => { const t = state.tools[0]; const w = why(t); return { lib: BYID["facebook-page"].w || "", control: w.control, note: detailNote(t, w.control) }; });
   expect(["", "Don't know"]).toContain(r.lib);
-  expect(r.control).toContain("The platform does not publish where it keeps data.");
+  expect(r.control).toContain("The platform does not say where it keeps information."); // 3.2: plain wording
   expect(r.note).not.toContain("where the data is kept");
   // A tool added by hand with the same blank answer is told it is not answered.
   await page.evaluate(() => { state.tools[0].lib = null; });
@@ -210,17 +210,19 @@ test("4: plain question titles; the kind is folded for a tool from the list; Mor
   await own(page, "nonprofit", "UK", [{ lib: "xero" }, { lib: "win11" }, { custom: { name: "Rota sheet", job: "Volunteer rota", k: "" } }]);
   await step(page, 2);
   const k = await page.evaluate(() => state.tools[0].key);
-  for (const name of ["Whose account is it?", "Who can manage it?"]) await expect(page.getByRole("group", { name })).toBeVisible();
+  // 3.2: the plain questions on each tool's page.
+  for (const name of ["Whose name is the account in?", "How many people can change its settings and add or remove people?"]) await expect(page.getByRole("group", { name })).toBeVisible();
   for (const name of ["Kind", "Account", "Admins"]) await expect(page.getByRole("group", { name, exact: true })).toHaveCount(0);
   await expect(page.locator(`#kindFold-${k} > summary`)).toHaveText("What kind of tool it is: Software (change)");
   await expect(page.getByRole("group", { name: "What kind of tool is it?" })).toBeHidden();
-  await expect(page.locator(`label[for="owner-${k}"]`)).toHaveText("Who owns it?");
+  await expect(page.locator(`label[for="owner-${k}"]`)).toHaveText("Who is responsible for it?"); // 3.2
   const hint = await page.locator(`label[for="owner-${k}"] ~ span`).textContent();
   expect(hint).toContain("Treasurer");
   expect(hint).not.toContain("If nobody owns it, leave it blank.");
   // Devices: their own words.
   await page.click("#nextT");
-  for (const name of ["Whose devices are they?", "Who can get into them if the user leaves?"]) await expect(page.getByRole("group", { name })).toBeVisible();
+  // 3.2: devices' own plain questions.
+  for (const name of ["Who owns the devices?", "If someone leaves, can another person get into their laptop or phone?"]) await expect(page.getByRole("group", { name })).toBeVisible();
   // A tool added by hand: the kind is asked, and More detail is not opened for it.
   await page.click("#nextT");
   await expect(page.getByRole("group", { name: "What kind of tool is it?" })).toBeVisible();
@@ -237,7 +239,7 @@ test("5: Gift Aid and Cyber Essentials are mentioned to UK organisations only", 
   await own(page, "nonprofit", "EU", [{ lib: "xero" }]);
   await step(page, 2);
   await expect(page.locator("#view")).not.toContainText("Gift Aid");
-  await expect(page.locator("#view")).toContainText("(such as statements or payslips)");
+  await expect(page.locator("#view")).toContainText("For example statements or payslips downloaded"); // 3.2: the copy question's line
   expect(await page.evaluate(() => reduceText(CARDS.windows10))).not.toContain("Cyber Essentials");
   expect(await page.evaluate(() => reduceText(CARDS.windows10))).toContain("then double each year.");
 });
@@ -247,8 +249,9 @@ test("6: sole traders get their own data hint and example approver", async ({ pa
   await own(page, "sole", "UK", [{ lib: "xero" }]);
   await step(page, 2);
   const k = await page.evaluate(() => state.tools[0].key);
-  await expect(page.locator(`#hint-data-${k}`)).toContainText("Personal: clients");
-  await expect(page.locator(`#hint-data-${k}`)).not.toContainText("customers, staff");
+  // 3.2: the data question has big answers; "People's details" says whose, in a sole trader's words.
+  await expect(page.locator(`label[for="data-${k}-2"]`)).toContainText("Names, emails or addresses of clients");
+  await expect(page.getByRole("group", { name: "What do you keep in it?" })).not.toContainText("staff");
   await expect(page.locator(`#approved-${k}`)).toHaveAttribute("placeholder", "For example: Me, June 2026");
   await own(page, "nonprofit", "UK", [{ lib: "xero" }]);
   await step(page, 2);
@@ -293,10 +296,11 @@ test("6: print leaves out the copy and save buttons and 'Thinking of changing', 
 test("6: when two-step sign-in is 'Not sure', the step is to check it first; scoring is unchanged", async ({ page }) => {
   await own(page, "nonprofit", "UK", [{ lib: "dropbox", a: Object.assign({}, ANSWERED, { signin: "Don't know" }) }, { lib: "slack", a: Object.assign({}, ANSWERED, { signin: "No" }) }]);
   const r = await page.evaluate(() => state.tools.map((t) => [action(t), safety(t), nextStep(t)]));
-  expect(r[0]).toEqual(["Fix it ourselves, now", "Red", "Check whether two-step sign-in (MFA) is on for everyone, and switch it on where it is not."]);
-  expect(r[1]).toEqual(["Fix it ourselves, now", "Red", "Switch on two-step sign-in (MFA) for everyone."]);
+  // 3.2: plain wording for the sign-in steps; the actions and lights are unchanged.
+  expect(r[0]).toEqual(["Fix it ourselves, now", "Red", "Check everyone uses two-step sign-in (MFA), and turn it on where they do not."]);
+  expect(r[1]).toEqual(["Fix it ourselves, now", "Red", "Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough."]);
   await page.evaluate(() => { state.org = "sole"; state.tools[0].owner = "Me"; });
-  expect(await page.evaluate(() => nextStep(state.tools[0]))).toBe("Check whether two-step sign-in (MFA) is on, and switch it on if not.");
+  expect(await page.evaluate(() => nextStep(state.tools[0]))).toBe("Check you use two-step sign-in (MFA), and turn it on if not.");
 });
 
 // ---------- Accessibility of the new folds ----------

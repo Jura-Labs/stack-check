@@ -16,7 +16,8 @@ const OK = { owner: "Office manager", account: "Organisation", admins: "Two or m
 test("the recovery question is asked only when two-step sign-in is on (Paul, 30 Nov 2026)", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "mailchimp", a: Object.assign({}, OK, { signin: "No", recovery: "No" }) }]);
   await step(page, 2);
-  await expect(page.getByRole("group", { name: "If the person who signs in leaves or loses their phone, could someone else still get into the account?" })).toHaveCount(0);
+  // 3.2: the plain question (a big-answer fieldset).
+  await expect(page.getByRole("group", { name: "If that person left or lost their phone, could someone else still get in?" })).toHaveCount(0);
   expect(await page.evaluate(() => control(state.tools[0]))).toBe("Green");
 });
 
@@ -28,7 +29,8 @@ test("a sole trader reads Fix now, and Your decision appears only as the column"
 test("the recovery question is asked for software, not for devices or apps on our computers", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "mailchimp", a: OK }, { lib: "win11", a: OK }, { lib: "keepassxc", a: OK }]);
   await step(page, 2);
-  const q = "If the person who signs in leaves or loses their phone, could someone else still get into the account?";
+  // 3.2: the plain question.
+  const q = "If that person left or lost their phone, could someone else still get in?";
   await expect(page.getByRole("group", { name: q })).toBeVisible();
   for (const i of [1, 2]) {
     await page.evaluate((i) => { state.cur = i; render(); }, i);
@@ -39,7 +41,7 @@ test("the recovery question is asked for software, not for devices or apps on ou
 test("a sole trader is asked about their own phone and code", async ({ page }) => {
   await own(page, "sole", [{ lib: "mailchimp", a: Object.assign({}, OK, { owner: "Me", admins: "Only me" }) }]);
   await step(page, 2);
-  await expect(page.getByRole("group", { name: "If you lose your phone or your sign-in code, could you or someone you trust still get in?" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "If you lost your phone, could you or someone you trust still get in?" /* 3.2 */ })).toBeVisible();
 });
 
 test("No or Not sure on recovery makes Control amber with a reason; the action is unchanged", async ({ page }) => {
@@ -56,7 +58,7 @@ test("No or Not sure on recovery makes Control amber with a reason; the action i
 test("'Not offered' with personal data is amber with a reason, and is not a fix", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "mailchimp", a: Object.assign({}, OK, { signin: "Not offered" }) }]);
   const r = await page.evaluate(() => { const t = state.tools[0]; return [safety(t), action(t), why(t).safety.join(" ")]; });
-  expect(r).toEqual(["Amber", "Keep", "It holds personal data, and it offers no two-step sign-in. Use a password you use nowhere else, keep less personal information in it, and ask the supplier whether two-step sign-in is coming."]);
+  expect(r).toEqual(["Amber", "Keep", /* 3.2 */ "It holds people's details, and it has no two-step sign-in. Use a password you use nowhere else, keep less about people in it, and ask the supplier whether two-step sign-in is coming."]);
 });
 
 test("recovery is saved and opened, and an older file without it keeps its light", async ({ page }) => {

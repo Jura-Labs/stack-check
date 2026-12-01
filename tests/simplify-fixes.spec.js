@@ -156,14 +156,14 @@ test("fix 7: the owner hint names a role and says what a blank means", async ({ 
   await own(page, "nonprofit", "UK", [{ lib: "xero" }]);
   await step(page, 2);
   const k = await page.evaluate(() => state.tools[0].key);
-  await expect(page.locator(`label[for="owner-${k}"] ~ span`)).toHaveText("Name a role, not a team, such as Treasurer or Office manager. Leave it blank if nobody owns it: naming someone is the first fix.");
+  await expect(page.locator(`label[for="owner-${k}"] ~ span`)).toHaveText("A role, such as Treasurer. Leave it blank if nobody is: naming someone is the first fix."); // 3.2: plain wording
 });
 
 test("fix 8: a sole trader's review lines are in the I voice too", async ({ page }) => {
   await own(page, "sole", "UK", [{ lib: "xero", a: Object.assign({}, ANSWERED, { owner: "Me", exp: "No", copy: "No" }) }]);
   expect(await page.evaluate(() => action(state.tools[0]))).toBe("This year");
   const b = await page.evaluate(() => board());
-  expect(b).toContain("4. What I will look at this year (1)\n- Xero: Keep my own copy of the data, and test that I can restore it.");
+  expect(b).toContain("4. What I will look at this year (1)\n- Xero: Keep my own copy of everything in it, and check I can open it."); // 3.2: plain wording
   expect(b).not.toMatch(/\byour\b|\byou\b/);
 });
 

@@ -88,7 +88,8 @@ function oneOf(v, list, fallback) {
 // opened files and for answers loaded from this browser (live privacy check, 30 Sep 2026).
 var KEY_OK = /^[a-z0-9][a-z0-9-]{0,63}$/;
 function cleanKeys(tools, journeys) {
-  var seen = {}, merged = {};
+  // Plain lookups without a prototype, so a lib such as "constructor" in a crafted file is not mistaken for a merged tool (privacy check, 1 Dec 2026).
+  var seen = Object.create(null), merged = Object.create(null);
   (tools || []).forEach(function (t, i) {
     if (typeof t.key !== "string" || !KEY_OK.test(t.key) || seen[t.key]) t.key = "tool-" + i + "-" + Math.random().toString(36).slice(2, 7);
     seen[t.key] = 1;
@@ -99,7 +100,7 @@ function cleanKeys(tools, journeys) {
   // They are now one tool: the first one listed is kept with its own answers, and nothing is added to
   // it from the others. Journey stops that named a dropped tool name the kept one.
   if (tools && tools.length) {
-    var first = {}, moved = {}, kept = tools.filter(function (t) {
+    var first = Object.create(null), moved = Object.create(null), kept = tools.filter(function (t) {
       if (!t.lib || !merged[t.lib]) return true;
       if (!first[t.lib]) { first[t.lib] = t.key; return true; }
       moved[t.key] = first[t.lib]; return false;

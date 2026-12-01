@@ -4,6 +4,34 @@ Technology Check (formerly Stack Check) has its own version. Each release
 names the register version it implements: Technology Check 3.0.x implements
 register v2.4.
 
+## 3.2.0 (1 December 2026)
+
+Plainer words and the chosen designs (Paul, after the UI audit of
+1 December 2026). The rules, the five checks and the suggested actions
+are unchanged; the register spreadsheet keeps its own names until
+register v2.5.
+
+- **Plain English throughout**, from an audit of every screen: "people's
+  details" and "information" for data, "full access" for admin, "someone
+  responsible" for owner, "a spare copy you have tried" for a tested
+  backup, "download a copy of everything" for export, "a written agreement
+  about people's information" for data protection terms. Two-step sign-in
+  keeps (MFA) in brackets once.
+- **The five checks have plain names on screen:** Safe to use, Someone in
+  charge, Free to leave, Worth the cost, Fits our values. "Working well" is
+  now "No action needed".
+- **Find your tools one job at a time:** ten everyday questions, such as
+  "How do you send newsletters?", with the search kept for people who know
+  what they use.
+- **One page per tool, with big answers** that say what each choice means,
+  and a line on why each question is asked. Or **answer all tools in one
+  grid**, one row per tool, with the same answers.
+- **The report starts with each tool at a glance:** the five checks as
+  words and shapes as well as colours, what to do, and the reasons one
+  click away. Then the list of what to do, then the map, then the detail.
+- The copied summary counts match the lines under them, and a decision
+  that waits on a fix is no longer shown under "(0): None".
+
 ## 3.1.0 (1 December 2026)
 
 A simpler version (Paul, after the journey review of 1 December 2026). The

@@ -114,7 +114,8 @@ test("questions on screen: a tool from the list, a tool added by hand, devices a
   expect(q.screen).toEqual(["account", "admins", "copy", "data", "depend", "fits", "owner", "signin", "value"]);
   expect(q.more).toEqual(expect.arrayContaining(["based", "exp", "job", "kind", "terms", "where", "cost", "users", "hours", "renewal", "ai", "rights", "env", "approved", "whyhave", "access", "open"]));
   expect(q.moreOpen).toBe(false);
-  await expect(page.locator("details.moredetail > summary")).toHaveText("More about this tool (optional)");
+  // 3.2: the fold is "More questions (optional)".
+  await expect(page.locator("details.moredetail > summary")).toHaveText("More questions (optional)");
   // A tool added by hand: the kind, export and where are on screen, once each, and not again in the fold.
   await page.click("#nextT");
   q = await onScreen(page);
@@ -163,8 +164,9 @@ test("the pause box: personal information on a tool, not on devices or an app", 
   await step(page, 2);
   const pause = page.locator(".pause");
   await expect(pause).toHaveCount(1);
-  await expect(pause.locator("b")).toHaveText("It holds personal information.");
-  await expect(pause).toContainText("You need a written contract with the supplier");
+  // 3.2: plain English.
+  await expect(pause.locator("b")).toHaveText("It holds people's details.");
+  await expect(pause).toContainText("You need a written agreement with the supplier about people's information");
   for (let i = 1; i < 4; i++) {
     await page.click("#nextT");
     await expect(pause, `tool ${i + 1}`).toHaveCount(0);
@@ -184,13 +186,14 @@ test("What to do: one line per card's action, under its kind, with who; the deta
   const acts = await page.evaluate(() => state.tools.map(action));
   expect(acts).toEqual(["Fix it ourselves, now", "Fix it ourselves, now", "A decision for the trustees", "This year", "Keep"]);
   await expect(page.locator("#todoH")).toHaveText("What to do");
-  await expect(page.locator("section.todo p.lead")).toHaveText("4 of your 5 tools need something doing.");
+  // 3.2: "need attention", with how many are fine; plain-English steps; "No action needed:" for the tools that are fine.
+  await expect(page.locator("section.todo p.lead")).toHaveText("4 of your 5 tools need attention. 1 is fine.");
   expect(await todo(page)).toEqual([
-    ["Fix it ourselves, now", ["Zoom: Switch on two-step sign-in (MFA) for everyone. (Office manager)", "Trello: Name an owner. (Nobody yet: name an owner)"]],
-    ["A decision for the trustees", ["ChatGPT: The supplier trains AI on personal data you hold. Take it to your trustees. (The trustees, with whoever runs the charity day to day)"]],
-    ["This year", ["Sage Accounting: Keep your own copy of the data, and test that you can restore it. (Office manager)"]],
+    ["Fix it ourselves, now", ["Zoom: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough. (Office manager)", "Trello: Name someone responsible. (Nobody yet)"]],
+    ["A decision for the trustees", ["ChatGPT: The supplier uses information about people that you keep in it to train its AI. Take it to your trustees. (The trustees, with whoever runs the charity day to day)"]],
+    ["This year", ["Sage Accounting: Keep your own copy of everything in it, and check you can open it. (Office manager)"]],
   ]);
-  await expect(page.locator("section.todo")).toContainText("Working well: Canva.");
+  await expect(page.locator("section.todo")).toContainText("No action needed: Canva.");
   // Each line is the same step as its card in the detail.
   await openDetail(page);
   const cards = await page.$$eval("ol.prio > li:not([data-card])", (ls) => ls.map((l) => [l.querySelector("h3").textContent, (l.querySelector("p.small b") || {}).textContent]));
@@ -205,7 +208,7 @@ test("What to do: a tool whose only step is in a grouped card has no card of its
   // Three tools with one admin each: one grouped card and one grouped line, and no tool card with nothing to do.
   await own(page, "nonprofit", ["xero", "canva", "trello"].map((lib) => ({ lib, a: ok({ admins: "One person" }) })));
   await step(page, 3);
-  expect(await todo(page)).toEqual([["Fix it ourselves, now", ["Make sure a second person can manage Xero, Canva, Trello. (Each tool's owner)"]]]);
+  expect(await todo(page)).toEqual([["Fix it ourselves, now", ["Give a second person full access to Xero, Canva, Trello. (Each tool's person responsible)"]]]);
   await openDetail(page);
   await expect(page.locator("ol.prio > li")).toHaveCount(1);
   await expect(page.locator("ol.prio > li h3")).toHaveText("3 tools can only be managed by one person");
@@ -219,8 +222,9 @@ test("What to do: a tool whose steps are all in grouped cards has no empty card 
   await step(page, 3);
   expect(await page.evaluate(() => state.tools.map(action))).toEqual(["Fix it ourselves, now", "Fix it ourselves, now", "Fix it ourselves, now"]);
   expect(await todo(page)).toEqual([["Fix it ourselves, now", [
-    "Switch on two-step sign-in (MFA) for everyone in Zoom, Slack. (Each tool's owner)",
-    "Make sure a second person can manage Zoom, Canva. (Each tool's owner)",
+    // 3.2: plain English.
+    "Turn on two-step sign-in (MFA) for everyone in Zoom, Slack, so a password alone is not enough. (Each tool's person responsible)",
+    "Give a second person full access to Zoom, Canva. (Each tool's person responsible)",
   ]]]);
   await openDetail(page);
   const card = (name) => page.locator("ol.prio > li:not([data-card])", { has: page.locator("h3", { hasText: new RegExp("^" + name + "$") }) });
@@ -230,8 +234,8 @@ test("What to do: a tool whose steps are all in grouped cards has no empty card 
 
 test("What to do: a card kept only for the person's own next step has its line too", async ({ page }) => {
   // As above, with a next step of Zoom's own: the card is kept to show it, so the one-screen list should name it.
-  // QUESTION for Paul (1 Dec 2026), not a regression: the card has no suggested action, only the person's own note,
-  // and the app gives it no line (renderResults skips a line when nextStep is empty). Red until decided.
+  // 3.2: the line is now given (renderResults falls back to the person's own next step), so this passes; it was red
+  // in 3.1 while the question for Paul (1 Dec 2026) was open.
   await own(page, "nonprofit", [{ lib: "zoom", a: ok({ signin: "No", admins: "One person", next: "Ask the office manager to set it up" }) }, { lib: "slack", a: ok({ signin: "No" }) }, { lib: "canva", a: ok({ admins: "One person" }) }]);
   await step(page, 3);
   await openDetail(page);
@@ -247,7 +251,7 @@ test("What to do: nothing to do, and no tool answered", async ({ page }) => {
   await step(page, 3);
   await expect(page.locator("section.todo p.lead")).toHaveText("All 2 of your tools are working well. Look again in 12 months.");
   expect(await todo(page)).toEqual([]);
-  await expect(page.locator("section.todo")).not.toContainText("Working well:");
+  await expect(page.locator("section.todo")).not.toContainText("No action needed:"); // 3.2: was "Working well:"
   await own(page, "nonprofit", [{ lib: "canva" }]);
   await step(page, 3);
   await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
@@ -258,8 +262,9 @@ test("What to do: a sole trader's lines are in their words", async ({ page }) =>
   await own(page, "sole", [{ lib: "zoom", a: ok({ owner: "Me", signin: "No" }) }, { lib: "chatgpt", a: ok({ owner: "Me", ai: "Yes", data: "Personal" }) }]);
   await step(page, 3);
   expect(await todo(page)).toEqual([
-    ["Fix now", ["Zoom: Switch on two-step sign-in (MFA). (Me)"]],
-    ["A decision for you", ["ChatGPT: The supplier trains AI on personal data you hold. Decide whether you accept it. (You)"]],
+    // 3.2: plain English.
+    ["Fix now", ["Zoom: Turn on two-step sign-in (MFA). (Me)"]],
+    ["A decision for you", ["ChatGPT: The supplier uses information about people that you keep in it to train its AI. Decide whether you accept it. (You)"]],
   ]);
   await expect(page.locator("#copyBoardTop")).toHaveText("Copy a summary");
 });
@@ -268,8 +273,9 @@ test("What to do: a Mission concern on a tool that needs a fix is a decision lin
   await own(page, "nonprofit", [{ lib: "chatgpt", a: ok({ ai: "Yes", data: "Personal", owner: "" }) }]);
   await step(page, 3);
   expect(await todo(page)).toEqual([
-    ["Fix it ourselves, now", ["ChatGPT: Name an owner. (Nobody yet: name an owner)"]],
-    ["A decision for the trustees", ["ChatGPT, once it is fixed: The supplier trains AI on personal data you hold. Take it to your trustees. (The trustees, with whoever runs the charity day to day)"]],
+    // 3.2: plain English.
+    ["Fix it ourselves, now", ["ChatGPT: Name someone responsible. (Nobody yet)"]],
+    ["A decision for the trustees", ["ChatGPT, after the fix above: The supplier uses information about people that you keep in it to train its AI. Your trustees decide whether to accept that. (The trustees, with whoever runs the charity day to day)"]],
   ]);
 });
 
@@ -314,14 +320,16 @@ test("the detail fold: closed at first, holds everything else, and stays open ac
   await expect(d).toHaveCount(1);
   await expect(d).toHaveAttribute("data-fold", "detail");
   await expect(d).not.toHaveAttribute("open", "");
-  await expect(d.locator("> summary")).toHaveText("See the detail: the lights, your register and decisions, owners, the map and downloads");
-  // Everything that was on the results page before is inside it.
-  for (const sel of [".tiles", "ol.prio", "#regH", "#whereH", "#dlCsv", "#saveFile", "#copyOwners", "#toData", "svg.map", 'details[data-fold="cmp"]']) {
+  // 3.2: new summary text; the map has moved out of the fold.
+  await expect(d.locator("> summary")).toHaveText("See the detail: results for each tool, who does what, and downloads");
+  // Everything else that was on the results page before is inside it.
+  for (const sel of [".tiles", "ol.prio", "#regH", "#dlCsv", "#saveFile", "#copyOwners", "#toData", 'details[data-fold="cmp"]']) {
     await expect(page.locator(sel).first(), sel).toBeHidden();
     expect(await page.locator("details.detail " + sel).count(), sel).toBeGreaterThan(0);
   }
-  // Outside it: what to do, the way back and print.
-  for (const sel of ["section.todo", "#back2", "#printDecide", "#clearAll"]) await expect(page.locator(sel), sel).toBeVisible();
+  // Outside it: the health table, what to do, the map (3.2), the way back and print.
+  for (const sel of ["section.health-s", "section.todo", "#whereH", "#view svg.map", "#back2", "#printDecide", "#clearAll"]) await expect(page.locator(sel).first(), sel).toBeVisible();
+  for (const sel of ["#whereH", "svg.map", "section.health-s", "section.todo"]) expect(await page.locator("details.detail " + sel).count(), sel).toBe(0);
   await d.locator("> summary").click();
   await expect(page.locator(".tiles")).toBeVisible();
   await expect.poll(() => page.evaluate(() => state.foldDetail)).toBe(true);
@@ -339,11 +347,12 @@ test("the detail fold: closed at first, holds everything else, and stays open ac
 test("device advice follows the answers, the same on the card, the line and the summary", async ({ page }) => {
   const D = { owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", copy: "Yes", value: "Green" };
   const cases = [
-    [{ enc: "No", upd: "Yes" }, "Switch on encryption (BitLocker or FileVault) on every device."],
-    [{ enc: "Some of them", upd: "Yes" }, "Switch on encryption (BitLocker or FileVault) on every device."],
-    [{ enc: "Yes", upd: "No" }, "Upgrade or replace the ones that no longer get security updates."],
-    [{ enc: "No", upd: "No" }, "Switch on encryption (BitLocker or FileVault) on every device. Upgrade or replace the ones that no longer get security updates."],
-    [{ enc: "Don't know", upd: "Yes" }, "Check encryption (BitLocker or FileVault) and updates on each device."],
+    // 3.2: plain English.
+    [{ enc: "No", upd: "Yes" }, "Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read."],
+    [{ enc: "Some of them", upd: "Yes" }, "Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read."],
+    [{ enc: "Yes", upd: "No" }, "Some no longer get security updates: move them to a system that does, or replace them."],
+    [{ enc: "No", upd: "No" }, "Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read. Some no longer get security updates: move them to a system that does, or replace them."],
+    [{ enc: "Don't know", upd: "Yes" }, "Check each device is locked if lost (BitLocker or FileVault) and still gets updates."],
   ];
   for (const [a, want] of cases) {
     await own(page, "nonprofit", [{ lib: "win11", a: Object.assign({}, D, a) }]);

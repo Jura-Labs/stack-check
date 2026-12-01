@@ -1,7 +1,7 @@
 // Fixes from the persona walk-through of 29 September 2026 (audience-tester):
 // finding tools, knowing where you are, saving on any step, the board summary.
 const { test, expect } = require("@playwright/test");
-const { fresh, step, openDetail } = require("./helpers");
+const { fresh, step, openDetail, pick, toJob } = require("./helpers");
 
 async function startOwn(page) {
   await fresh(page);
@@ -31,6 +31,10 @@ test("no match says so and offers the name for 'Something not on the list?'", as
   await page.fill("#findTool", "Infoflo");
   await expect(page.locator("#findNone")).toContainText('Nothing called "Infoflo"');
   await expect(page.locator("#newName")).toHaveValue("Infoflo");
+  // 3.2: the message should name the heading that is on the page, now "Something else for this job?". Suspected app
+  // bug (1 Dec 2026): assets/app.js still says 'Add it under "Something not on the list?" below.' Red until fixed.
+  await expect(page.locator(".s7 h3")).toHaveText("Something else for this job?");
+  await expect(page.locator("#findNone")).toContainText('Add it under "Something else for this job?" below.');
 });
 
 test("the step bar shows how many tools are chosen and answered", async ({ page }) => {
@@ -42,8 +46,8 @@ test("the step bar shows how many tools are chosen and answered", async ({ page 
   await page.click("#startNew");
   await expect(page.locator("#nav1 .sub")).toHaveText("Tick what you use");
   await expect(page.locator("#nav2 .sub")).toHaveText("For each tool");
-  await page.click('[data-lib="xero"]');
-  await page.click('[data-lib="canva"]');
+  await pick(page, "xero"); // 3.2: chips show one job at a time
+  await pick(page, "canva"); // 3.2: chips show one job at a time
   await expect(page.locator("#nav1 .sub")).toHaveText("Tools: 2 chosen");
   await expect(page.locator("#nav2 .sub")).toHaveText("0 of 2 answered");
   // The example, once opened, is counted: nine tools, all answered.
@@ -54,10 +58,11 @@ test("the step bar shows how many tools are chosen and answered", async ({ page 
 
 test("step 2 says how many are left, and results are one click away", async ({ page }) => {
   await startOwn(page);
-  await page.click('[data-lib="xero"]');
-  await page.click('[data-lib="canva"]');
+  await pick(page, "xero"); // 3.2: chips show one job at a time
+  await pick(page, "canva"); // 3.2: chips show one job at a time
   await step(page, 2);
-  await expect(page.locator("#view")).toContainText("Tool 1 of 2. 0 answered, 2 to go.");
+  // 3.2: with nothing answered yet the count reads "Not answered yet."
+  await expect(page.locator("#view")).toContainText("Tool 1 of 2. Not answered yet.");
   await page.click("#toResults");
   await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: the results are step 4
   await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "step");
@@ -65,7 +70,7 @@ test("step 2 says how many are left, and results are one click away", async ({ p
 
 test("on Decide, focus starts on the 'not answered yet' warning when there is one", async ({ page }) => {
   await startOwn(page);
-  await page.click('[data-lib="xero"]');
+  await pick(page, "xero"); // 3.2: chips show one job at a time
   await step(page, 3);
   await expect(page.locator("#view > .banner")).toBeFocused();
 });
@@ -92,7 +97,7 @@ test("the board summary: one line for second admins, no £0 costs, a date, and u
     return board();
   });
   expect(text).toMatch(/summary for our trustees, \d{1,2} \w+ \d{4}/);
-  expect(text).toContain("- Add a second admin to 3 tools: Xero, Canva, Trello.");
+  expect(text).toContain("- Give a second person full access to 3 tools: Xero, Canva, Trello."); // 3.2: plain wording
   expect(text).not.toContain("Listed licence costs");
   expect(text).toContain("1 tool is not answered yet and not included below.");
 });
@@ -103,7 +108,7 @@ test("devices: two plain questions instead of one, and no 'Not offered'", async 
   await fresh(page);
   await page.click("#startNew");
   await step(page, 1);
-  await page.click('[data-lib="win11"]');
+  await pick(page, "win11"); // 3.2: chips show one job at a time
   await step(page, 2);
   await expect(page.getByRole("group", { name: "If one is lost or stolen, is the information on it locked?" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Do they still get security updates?" })).toBeVisible();
@@ -135,7 +140,7 @@ test("devices: answering both questions in the page sets the Safety light", asyn
   await fresh(page);
   await page.click("#startNew");
   await step(page, 1);
-  await page.click('[data-lib="mac"]');
+  await pick(page, "mac"); // 3.2: chips show one job at a time
   await step(page, 2);
   const key = await page.evaluate(() => state.tools[0].key);
   await page.locator(`input[name="enc-${key}"][value="Yes"]`).check({ force: true });
@@ -157,15 +162,17 @@ test("plain question wording: what data or content, and backup (Paul, 29 Sep)", 
   await fresh(page);
   await page.click("#startNew");
   await step(page, 1);
-  await page.click('[data-lib="xero"]');
+  await pick(page, "xero"); // 3.2: chips show one job at a time
   await step(page, 2);
-  await expect(page.getByRole("group", { name: "What data or content do you store in this tool?" })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Do you have a backup of this data?" })).toBeVisible();
+  // 3.2: the plain questions are "What do you keep in it?" and "Do you keep your own copy, and have you tried getting it back?".
+  await expect(page.getByRole("group", { name: "What do you keep in it?" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Do you keep your own copy, and have you tried getting it back?" })).toBeVisible();
 });
 
 // Paul, 30 Sep: fewer Money tools on show; the freelancer ones are found by searching.
 test("Money shows the charity tools; FreeAgent, Dinero and Billy appear when searched for", async ({ page }) => {
   await startOwn(page);
+  await toJob(page, "xero"); // 3.2: Money is in the accounts job
   await expect(page.locator('[data-lib="xero"]')).toBeVisible();
   for (const id of ["freeagent", "dinero", "billy"]) await expect(page.locator(`[data-lib="${id}"]`)).toBeHidden();
   await expect(page.locator(".group", { has: page.locator("h3", { hasText: "Money" }) }).locator(".groupmore")).toContainText("FreeAgent");
@@ -219,7 +226,9 @@ test("a Mission concern on a tool that needs a fix still reaches the trustees", 
     return { action: action(t), board: board() };
   });
   expect(text.action).toBe("Fix it ourselves, now");
-  expect(text.board).toContain("Also to decide, once the fix is done (1):");
+  // 3.2: with no other decision, the heading is "To decide after the fix (n):" and there is no "(0): - None" line above it.
+  expect(text.board).toContain("To decide after the fix (1):");
+  expect(text.board).not.toContain("Decisions for the trustees (0):");
   expect(text.board).toContain("Stripe");
 });
 
@@ -244,8 +253,13 @@ test("v2.2: an account on a platform asks who owns the page, and an unknown loca
   });
   expect(r.kind).toBe("Account on a platform");
   expect(r.control).toBe("Amber");
-  expect(r.why).toContain("The platform does not publish where it keeps data.");
+  expect(r.why).toContain("The platform does not say where it keeps information."); // 3.2: plain wording
   await step(page, 2);
-  await expect(page.locator("#view")).toContainText("owned by the organisation (for example in a Business Portfolio)");
+  // 3.2: the account question is "Whose name is the account in?" for every online tool, with "The organisation's" and
+  // "One person's"; the platform-specific hint about a Business Portfolio is no longer shown.
+  const k = await page.evaluate(() => state.tools[0].key);
+  await expect(page.getByRole("group", { name: "Whose name is the account in?" })).toBeVisible();
+  await expect(page.locator(`label[for="account-${k}-0"]`)).toHaveText("The organisation's");
+  await expect(page.locator(`label[for="account-${k}-1"]`)).toContainText("One person's");
   await expect(page.locator("#askSupplier")).toHaveCount(0);
 });

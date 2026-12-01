@@ -62,4 +62,23 @@ async function matters(page) {
   await page.waitForFunction(() => state.step === 1);
 }
 
-module.exports = { watchErrors, fresh, step, matters, openDetail, stubAnalytics };
+// 3.2: the list of tools is guided by job (JOBS), and only state.job's section.job shows while Find a tool is empty.
+// toJob shows the job whose section holds the chip for this library id, the way #jobNext and #jobPrev do (it does
+// not type in Find a tool, which would change which chips show and what is announced). pick also clicks the chip.
+async function toJob(page, id) {
+  const n = await page.evaluate((id) => {
+    const c = document.querySelector(`#view [data-lib="${id}"]`);
+    const s = c && c.closest("section.job");
+    if (!s) return -1;
+    if (state.job !== +s.dataset.job) { state.job = +s.dataset.job; render(); }
+    return state.job;
+  }, id);
+  if (n < 0) throw new Error(`no chip for ${id} on this screen`);
+  return n;
+}
+async function pick(page, id) {
+  await toJob(page, id);
+  await page.click(`[data-lib="${id}"]`);
+}
+
+module.exports = { watchErrors, fresh, step, matters, openDetail, stubAnalytics, toJob, pick };

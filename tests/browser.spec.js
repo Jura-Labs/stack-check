@@ -1,7 +1,7 @@
 // Each of the four steps loads without errors, for every organisation type and
 // location (Drive doc 24 v0.3, "Checks on every change", item 2).
 const { test, expect } = require("@playwright/test");
-const { watchErrors, fresh, step } = require("./helpers");
+const { toJob, watchErrors, fresh, step } = require("./helpers");
 
 test("the footer's checked dates match the library, and each tool shows its own", async ({ page }) => {
   await fresh(page);
@@ -223,9 +223,11 @@ test("business tools are not in the main list, but a search finds them", async (
     await expect(page.locator(`button.chip[data-lib="${id}"]`)).toBeHidden();
   }
   // The payroll group keeps its heading and says how to add one (fix round 1).
+  // 3.2: on its job's screen (accounts, payroll and staff records), and in shorter words.
+  await toJob(page, "brightpay");
   const payroll = page.locator(".group", { has: page.locator("h3", { hasText: "Staff, payroll and HR" }) });
   await expect(payroll).toBeVisible();
-  await expect(payroll.locator(".groupmore")).toHaveText(/^Staff, payroll and HR tools, such as BrightPay, .*: type a name in Find a tool to add one\.$/);
+  await expect(payroll.locator(".groupmore")).toHaveText(/^Such as BrightPay, .*: type a name in Find a tool\.$/);
   await page.fill("#findTool", "zzz");
   await page.fill("#findTool", "");
   await expect(payroll).toBeVisible();

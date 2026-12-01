@@ -4,7 +4,7 @@
 // request, or if any request goes anywhere but this page's own files and the
 // analytics host. See skills/stack-check-privacy in the Jura Labs brain.
 const { test, expect } = require("@playwright/test");
-const { fresh, step, matters } = require("./helpers");
+const { fresh, step, matters, pick } = require("./helpers");
 
 const MARKER = "SC-MARKER-7f3a";
 const ANALYTICS = "analytics.juralabs.org";
@@ -32,6 +32,8 @@ async function walkOrg(page, where) {
 }
 
 test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
+  // 3.2: the walk now ticks a tool in each of the ten jobs and fills the grid too, so it takes longer.
+  test.setTimeout(180000);
   const requests = [];
   page.on("request", (r) => requests.push({ url: r.url(), headers: JSON.stringify(r.headers()), body: r.postData() || "" }));
   page.on("websocket", (ws) => requests.push({ url: ws.url(), headers: "", body: "websocket" }));
@@ -78,10 +80,28 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   await page.fill("#newName", MARKER + " tool");
   await page.fill("#newJob", MARKER + " job");
   await page.click("#addTool");
-  const chips = page.locator("button.chip[data-lib]");
-  for (let i = 0; i < 4; i++) await chips.nth(i).click();
-  // An AI tool too, so the AI questions (PR #47, 30 Nov 2026) are walked.
-  await page.click('button.chip[data-lib="chatgpt"]');
+  // 3.2: the list is guided by job. Four tools in the first job, as before, then one in each of the other nine,
+  // moving with Next job, Skip and Previous job, so every job screen and its buttons are walked.
+  const visible = () => page.locator("section.job:not([hidden]) button.chip[data-lib]:not([hidden])");
+  const jobs = new Set();
+  for (let i = 0; i < 4; i++) await visible().nth(i).click();
+  jobs.add(await page.evaluate(() => state.job));
+  await page.click("#jobSkip");                       // to job 2 without ticking
+  await page.click("#jobPrev");                       // back to job 1
+  expect(await page.evaluate(() => state.job)).toBe(0);
+  let navs = 2;
+  for (let j = 1; j < 10; j++) {
+    await page.click("#jobNext"); navs++;
+    expect(await page.evaluate(() => state.job)).toBe(j);
+    await expect(page.locator("#jobProgress")).toHaveText(`Job ${j + 1} of 10.`);
+    // An AI tool in the AI job, so the AI questions (PR #47, 30 Nov 2026) are walked.
+    const ai = page.locator('section.job:not([hidden]) button.chip[data-lib="chatgpt"]');
+    if (await ai.count()) await ai.click(); else await visible().first().click();
+    jobs.add(await page.evaluate(() => state.job));
+  }
+  expect(jobs.size, "jobs walked").toBe(10);
+  expect(navs, "job buttons used").toBeGreaterThan(0);
+  expect(await page.evaluate(() => state.tools.some((t) => t.lib === "chatgpt")), "an AI tool").toBe(true);
   await page.fill("#findTool", MARKER).catch(() => {});
 
   // Step 2: every text field on every tool, and one option in every group.
@@ -104,17 +124,44 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
     const crit = page.locator('#view input[type="radio"][name^="depend-"][value="Critical"]');
     if (await crit.count()) await crit.evaluate((e) => e.click());
     const done = new Set();
+    // 3.2: the essentials are big answer cards (label.bopt); those are chosen by clicking the card itself.
+    expect(await page.locator("#view label.bopt").count(), `tool ${i}: big answers`).toBeGreaterThan(0);
+    let cards = 0;
     for (let pass = 0; pass < 3; pass++) {
       await page.$$eval("details", (ds) => ds.forEach((d) => (d.open = true)));
       const groups = await page.$$eval('#view input[type="radio"]', (els) => [...new Set(els.map((e) => e.name))]);
       for (const g of groups.filter((g) => !done.has(g) && !g.startsWith("depend-") && !(ai && g.startsWith("kind-")))) {
         done.add(g);
         const r = page.locator(`#view input[type="radio"][name="${g}"]`).first();
-        if (await r.count()) await r.evaluate((e) => e.click());
+        if (await r.count()) cards += await r.evaluate((e) => { const l = e.closest("label.bopt"); (l || e).click(); return l ? 1 : 0; });
       }
     }
+    expect(cards, `tool ${i}: big answer cards clicked`).toBeGreaterThan(0);
     await page.click("#nextT");
   }
+
+  // 3.2: the grid, from the questions: the marker in every "Who is responsible" field, and a choice in every row's
+  // answers (the second option, so each answer changes).
+  await step(page, 2);
+  await page.click("#toGrid");
+  await expect(page.locator("table.grid")).toBeVisible();
+  const owners = page.locator("#view [data-owner]");
+  expect(await owners.count(), "grid owner fields").toBe(n);
+  for (const o of await owners.all()) await o.fill(MARKER + " grid");
+  const segs = await page.locator("#view .seg").count();
+  expect(segs, "grid answer groups").toBeGreaterThan(0);
+  for (let k = 0; k < segs; k++) await page.locator("#view .seg").nth(k).locator('input[type="radio"]').nth(1).evaluate((e) => e.click());
+  expect(await page.evaluate(() => JSON.stringify(localStorage)), "the grid's answers are kept").toContain(MARKER + " grid");
+  await page.click("#gridDone");
+  await page.waitForFunction(() => state.step === 4);
+  // 3.2: the health table: every Why, then every filter.
+  const whys = page.locator("#view [data-hwhy]");
+  expect(await whys.count(), "Why buttons").toBeGreaterThan(0);
+  for (const w of await whys.all()) await w.click();
+  const filters = page.locator("#view [data-hf]");
+  expect(await filters.count(), "health filters").toBe(3);
+  for (const f of await filters.all()) await f.click();
+  await page.evaluate(() => { state.grid = false; }); // back to one tool at a time for the rest of the walk
 
   // Steps 3 and 4: every text field there too.
   for (const s of [3, 4]) {
@@ -218,7 +265,7 @@ test("a saved file's contents are never sent anywhere, whether kept out or opene
   // A list in progress, so opening the file asks first.
   await page.click("#startNew");
   await step(page, 1); // 3.0: the list of tools follows What matters to us
-  await page.click('[data-lib="xero"]');
+  await pick(page, "xero"); // 3.2: the chip is in its job's section
   await page.setInputFiles("#openAny", file);
   await page.click("#replaceNo");
   await expect(page.locator("#confirmReplace")).toBeHidden();
