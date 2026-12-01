@@ -305,7 +305,8 @@ async function run(page, sc) {
   const td = s3.todo, answeredT = T.filter((t) => t.act), needT = answeredT.filter((t) => t.act !== "Keep");
   soft(td.inFold, "3.1: What to do is outside the detail fold").toBe(false);
   // 3.2 fix: "K are fine" counts the same tools that are named under "No action needed".
-  const fineN = answeredT.filter((t) => t.act === "Keep" && !s3.cards.some((c) => c.muted && inList(c.muted, t.name))).length;
+  // 3.4 (a11y pass): every tool with no action needed is counted and named, as the filter chip and the table do.
+  const fineN = answeredT.filter((t) => t.act === "Keep").length;
   soft(td.lead, "3.1: What to do lead").toBe(!answeredT.length ? "Answer the questions for at least one tool to see what to do." : needT.length
     // 3.2: "N of your M tools need attention. K are fine." (K left out when no tool is fine).
     ? `${needT.length} of your ${answeredT.length} tool${answeredT.length === 1 ? "" : "s"} need${needT.length === 1 ? "s" : ""} attention.${fineN ? ` ${fineN} ${fineN === 1 ? "is" : "are"} fine.` : ""}`
@@ -351,7 +352,7 @@ async function run(page, sc) {
   // 3.2: "No action needed:" (was "Working well:"), and a tool named in an organisation card (such as the costs card)
   // is not named again here.
   const inCard = (name) => s3.cards.some((c) => c.muted && inList(c.muted, name));
-  const keepNames = answeredT.filter((t) => t.act === "Keep" && !inCard(t.name)).map((t) => t.name);
+  const keepNames = answeredT.filter((t) => t.act === "Keep").map((t) => t.name);
   soft(td.fine, "3.1: Working well line").toBe(keepNames.length && needT.length ? `No action needed: ${keepNames.join(", ")}.` : null);
 
   // 5. Owners.
@@ -415,9 +416,10 @@ async function run(page, sc) {
   // 9. registerRows() and the downloaded CSV: the action column.
   soft(s3.rows[0][1], "registerRows header").toBe("Suggested action");
   soft(s3.rows.slice(1).map((r) => [r[0], r[1], r[2], r[3], r[4], r[5], r[6]]), "registerRows action and lights").toEqual(
-    T.map((t) => [t.name, t.act, ...t.L.split("").map((c, k) => (c === "-" ? (k === 3 ? "" : "") : c === "N" ? (k === 4 ? "Not checked" : "") : WORD[c]))]));
+    // 3.4: register v2.5 says "No action needed" for Keep.
+    T.map((t) => [t.name, t.act === "Keep" ? "No action needed" : t.act, ...t.L.split("").map((c, k) => (c === "-" ? (k === 3 ? "" : "") : c === "N" ? (k === 4 ? "Not checked" : "") : WORD[c]))]));
   const csv = await readCsv(page);
-  soft(csv.slice(1).map((r) => [r[0], r[1]]), "CSV action column").toEqual(T.map((t) => [t.name, t.act]));
+  soft(csv.slice(1).map((r) => [r[0], r[1]]), "CSV action column").toEqual(T.map((t) => [t.name, t.act === "Keep" ? "No action needed" : t.act]));
 
   // 7. Where your data lives: the step 3 summary against step 4.
   const [zi, zo, zu, zd] = sc.zones;

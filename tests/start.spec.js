@@ -197,22 +197,22 @@ test("card links go to the card's own page under the guide", async ({ page }) =>
   expect(href).toBe("https://juralabs.org/updates/stay-in-command-of-your-technology/files");
 });
 
-// 3.0: register v2.4.
+// 3.4: register v2.5.
 // Paul, 30 Sep: the offline register templates are offered on the page, not only without JavaScript.
 test("the register templates can be downloaded from the start screen and the footer", async ({ page, request }) => {
   await fresh(page);
   for (const where of ["#view", "footer"]) {
     for (const ext of ["xlsx", "ods"]) {
-      const link = page.locator(`${where} a[href="downloads/stay-in-command-register-v2.4.${ext}"]`);
+      const link = page.locator(`${where} a[href="downloads/stay-in-command-register-v2.5.${ext}"]`);
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute("download", "");
       // 3.0: the size shown is the file's own, in KB.
-      const kb = Math.round(fs.statSync(path.join(__dirname, "..", "downloads", `stay-in-command-register-v2.4.${ext}`)).size / 1024);
+      const kb = Math.round(fs.statSync(path.join(__dirname, "..", "downloads", `stay-in-command-register-v2.5.${ext}`)).size / 1024);
       await expect(link, `${where} ${ext} size`).toContainText(`${kb} KB`);
     }
   }
   for (const ext of ["xlsx", "ods"]) {
-    const res = await request.get(`/downloads/stay-in-command-register-v2.4.${ext}`);
+    const res = await request.get(`/downloads/stay-in-command-register-v2.5.${ext}`);
     expect(res.status()).toBe(200);
     expect((await res.body()).length).toBeGreaterThan(50000);
   }

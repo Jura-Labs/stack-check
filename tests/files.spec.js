@@ -10,7 +10,7 @@ async function download(page, selector) {
   return { name: d.suggestedFilename(), text: fs.readFileSync(await d.path(), "utf8") };
 }
 
-test("CSV: the register's 43 columns (A to AQ, v2.4), the example's nine tools, and its lights", async ({ page }) => {
+test("CSV: the register's 43 columns (A to AQ, v2.5), the example's nine tools, and its lights", async ({ page }) => {
   await fresh(page);
   await step(page, 3);
   const { name, text } = await download(page, "#dlCsv");
@@ -22,7 +22,9 @@ test("CSV: the register's 43 columns (A to AQ, v2.4), the example's nine tools, 
   expect(header).toHaveLength(43); // 3.0: register v2.4
   expect(header[0]).toBe('"Tool');
   // Register v2.3: account recovery after Admins (column M), and three AI columns at the end (AJ to AL).
-  expect(header.slice(11, 13)).toEqual(["Admins", "Someone else can get in if the code is lost"]);
+  // 3.4: register v2.5 names (the five checks and "People with full access").
+  expect(header.slice(2, 7)).toEqual(["SAFE TO USE", "SOMEONE IN CHARGE", "FREE TO LEAVE", "WORTH THE COST (you judge)", "FITS OUR VALUES"]);
+  expect(header.slice(11, 13)).toEqual(["People with full access", "Someone else can get in if the code is lost"]);
   expect(header.slice(35, 38)).toEqual(["Reads content from outside", "Acts without a person approving", "Own copy of what we put in"]);
   // 3.0, register v2.4: five unscored columns at the end (AM to AQ).
   expect(header.slice(38).map((h) => h.replace(/"$/, ""))).toEqual(["Can everyone who needs it use it", "Why we have it", "Critical tools: we know who to contact at the supplier", "Critical tools: they tell us before changes", "Critical tools: we know who else handles our information for them"]);
@@ -308,4 +310,23 @@ test("two tools with the same library id that were never merged are both kept", 
   await fresh(page);
   await openOld(page, [Object.assign({}, MERGE_BASE, { key: "z1", lib: "zoom", name: "Zoom (staff)" }), Object.assign({}, MERGE_BASE, { key: "z2", lib: "zoom", name: "Zoom (board)" })]);
   expect(await page.evaluate(() => state.tools.map((t) => t.name))).toEqual(["Zoom (staff)", "Zoom (board)"]);
+});
+
+// Register v2.5 (Paul, 1 Dec 2026, "Full rename"): the export uses v2.5's words for Keep and the decision words;
+// the tool keeps its stored values, so older files and the scoring are unchanged.
+test("the export says No action needed, Rely on it less and Stop using, as register v2.5 does", async ({ page }) => {
+  await fresh(page);
+  const r = await page.evaluate(() => { state = example(); state.mode = "own"; state.tools[0].decision = "Reduce dependency"; state.tools[1].decision = "Retire";
+    const rows = registerRows(); return [rows[0][31], rows[1][31], rows[2][31], rows.slice(1).some((x) => x[1] === "Keep"), rows.slice(1).filter((x) => x[1] === "No action needed").length, state.tools[0].decision]; });
+  expect(r).toEqual(["What we decided", "Rely on it less", "Stop using", false, 4, "Reduce dependency"]);
+});
+
+// Flow review, 1 Dec 2026: in the example, "Delete all my answers" deleted the person's own saved list. The example
+// has nothing of theirs to delete, so the button is not shown there, and their list survives a look at the example.
+test("looking at the example cannot delete the person's own list", async ({ page }) => {
+  await fresh(page);
+  await page.evaluate(() => { const e = example(); e.mode = "own"; state = e; go(4); });
+  await page.evaluate(() => { state = example(); go(4); });
+  await expect(page.locator("#clearAll")).toHaveCount(0);
+  expect(await page.evaluate(() => (ownSaved() || { tools: [] }).tools.length)).toBe(9);
 });

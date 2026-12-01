@@ -422,7 +422,7 @@ summary{min-height:24px}
 .bopt span{display:grid;gap:.15rem;height:100%;border:2px solid var(--line);border-radius:12px;padding:.65rem .8rem;background:var(--surface);min-height:48px}
 .bopt small{font-size:.84rem;color:var(--muted)}
 .bopt input:checked + span{border-color:var(--accent);background:var(--tint)}
-.bopt input:checked + span b::before{content:"✓ ";color:var(--accent)}
+.bopt input:checked + span b::before{content:"✓ " / "";color:var(--accent)}
 .bopt input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
 .q.big .why{display:block;margin-top:.45rem}
 /* 3.2: the grid (concept B). */
@@ -496,3 +496,12 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
 .schip{border:1px solid var(--line);border-radius:8px;padding:.35rem .5rem;display:flex;flex-wrap:wrap;gap:.3rem .5rem;align-items:baseline;background:var(--surface)}
 .schip.pers{border-width:2px;border-color:var(--accent)}.schip.sens{border-width:3px;border-color:var(--accent)}
 .schip .kept{flex-basis:100%}
+
+/* Forced colours (a11y pass, 1 Dec 2026): the check marks keep their shapes, and the selected glance tab shows. */
+@media (forced-colors:active){
+  .mk i{forced-color-adjust:none;border:1px solid CanvasText}
+  .mk.ok i,.mk.warn i,.mk.bad i{background:CanvasText}
+  .mk.none i{background:Canvas}
+  .tabs3 [role=tab][aria-selected=true]{border:3px solid Highlight}
+  .tabs3 [role=tab][aria-selected=true]::before{content:"✓ " / ""}
+}

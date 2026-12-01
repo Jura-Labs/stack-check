@@ -27,10 +27,10 @@ function timeFor(n){var m=n*MIN_PER_TOOL;if(m>30)m=Math.round(m/5)*5;if(m===60)r
 // The count and the estimate, announced once in #pickCount after a tool is added or removed.
 function announceCount(verb,name){var pc=document.getElementById("pickCount"),nt=state.tools.length;
   if(pc)pc.textContent=verb+" "+name+". "+nt+" tool"+(nt===1?"":"s")+" chosen"+(nt?": "+timeFor(nt)+".":".");}
-// The offline register templates (register v2.4), the same rules as this tool.
+// The offline register templates (register v2.5), the same rules as this tool.
 // Analytics (Paul, 30 Sep 2026, decision 2026-09-30-stack-check-analytics-events): Umami counts clicks on
 // a few buttons and links, with fixed names and values only. Nothing a person types or chooses is sent.
-var DOWNLOADS='<a href="downloads/stay-in-command-register-v2.4.xlsx" download data-umami-event="register-download" data-umami-event-format="xlsx" data-umami-event-place="start">Excel (.xlsx, 95 KB)</a> or <a href="downloads/stay-in-command-register-v2.4.ods" download data-umami-event="register-download" data-umami-event-format="ods" data-umami-event-place="start">LibreOffice (.ods, open format, 110 KB)</a>';
+var DOWNLOADS='<a href="downloads/stay-in-command-register-v2.5.xlsx" download data-umami-event="register-download" data-umami-event-format="xlsx" data-umami-event-place="start">Excel (.xlsx, 95 KB)</a> or <a href="downloads/stay-in-command-register-v2.5.ods" download data-umami-event="register-download" data-umami-event-format="ods" data-umami-event-place="start">LibreOffice (.ods, open format, 110 KB)</a>';
 var GUIDE="https://juralabs.org/updates/stay-in-command-of-your-technology";
 var CARDS={
  documents:{title:"Documents",anchor:"/documents",replaces:"Microsoft Word, Excel and PowerPoint, or Google Docs.",reduce:"Save finished documents as PDF or in open formats (ODF) as well as .docx, and keep templates somewhere you control.",
@@ -930,7 +930,7 @@ function renderResults(){
     '</tbody></table></div></section></details>';
 
   h+='</section>';
-  var needs=done.filter(function(t){return action(t)!=="Keep";}).length,fine0=done.filter(function(t){return action(t)==="Keep"&&!orgs.some(function(c){return c.list&&c.list.indexOf(t)>=0;});});
+  var needs=done.filter(function(t){return action(t)!=="Keep";}).length,fine0=done.filter(function(t){return action(t)==="Keep";});
   var top='<section class="stack health-s" aria-labelledby="healthH"><h2 id="healthH">How each tool is doing</h2>'+(done.length?healthTable(done):"")+'</section>'+
     '<section class="stack todo" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p class="lead">'+(!done.length?"Answer the questions for at least one tool to see what to do.":needs?needs+" of your "+done.length+" tool"+(done.length===1?"":"s")+" need"+(needs===1?"s":"")+" attention."+(fine0.length?" "+fine0.length+" "+(fine0.length===1?"is":"are")+" fine.":""):lines.length?"All "+done.length+" of your tools are working well. There is one thing to plan for.":"All "+done.length+" of your tools are working well. Look again in 12 months.")+'</p>'+
     (lines.length?'<p class="small" id="planProgress" role="status" aria-live="polite">'+planProgress(lines)+'</p><div class="plan">':"")+
@@ -940,7 +940,7 @@ function renderResults(){
     (fine0.length&&needs?'<p class="small"><b>No action needed:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
     '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea></section>';
   h=banner+top+stackSection(done)+whereSection()+'<details class="fold detail" data-fold="detail"'+(state.foldDetail?" open":"")+'><summary>See the detail: results for each tool, who does what, and downloads</summary><div class="stack detailbody">'+h+'</div></details>';
-  h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><button type="button" class="btn ghost" id="toHow2">How this works</button><span class="row"><button type="button" class="btn ghost" id="clearAll">Delete all my answers</button><button type="button" class="btn" id="printDecide">Print or save as PDF</button></span></div>';
+  h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><button type="button" class="btn ghost" id="toHow2">How this works</button><span class="row">'+(state.mode==="example"?"":'<button type="button" class="btn ghost" id="clearAll">Delete all my answers</button>')+'<button type="button" class="btn" id="printDecide">Print or save as PDF</button></span></div>';
   view.innerHTML=h;
 
   bindLaw();
@@ -975,7 +975,7 @@ function renderResults(){
   // "Check it in step 2": that tool's questions, with More detail open and focused.
   view.querySelectorAll("[data-detail]").forEach(function(b){b.addEventListener("click",function(){var key=b.dataset.detail,i=ts.findIndex(function(x){return x.key===key;});if(i<0)return;
     MORE_OPEN[key]=true;state.cur=i;go(3);var s=view.querySelector("details.moredetail>summary");if(s){s.focus({preventScroll:true});s.scrollIntoView({block:"center"});}});});
-  document.getElementById("clearAll").addEventListener("click",openClear);
+  var ca0=document.getElementById("clearAll");if(ca0)ca0.addEventListener("click",openClear);
   document.getElementById("copyRows").addEventListener("click",function(){copy(tsv());});
   document.getElementById("copyBoard").addEventListener("click",function(){copy(board());});
 }
@@ -1043,9 +1043,10 @@ function companyOf(t){var l=t.lib&&BYID[t.lib];if(!l||l.k==="Devices"||l.k==="Ap
 // Columns in the same order as the register spreadsheet v2.4 (A to AQ)
 function critTool(t){return t.depend==="Critical"&&!dev(t)&&!app(t);}
 function registerRows(){
-  var H=["Tool","Suggested action","SAFETY","CONTROL","EXIT","VALUE (you judge)","MISSION","Job it does","Kind","Owner (a named role)","Account","Admins","Someone else can get in if the code is lost","Users","Cost per year ("+(state.ccy||"GBP")+")","Staff hours per month","How much we depend on it","Data held","Renewal or notice date","Sign-in protected","Where data is kept","Supplier based in","Open source","Data protection terms in place","Full export in standard format","Own copy, restore tested","Our data trains AI?","Human rights concerns","Environmental concerns","Fits our mission and values","Trade-off approved by","Your decision","Next step","Next renewal date","Next step by","Reads content from outside","Acts without a person approving","Own copy of what we put in","Can everyone who needs it use it","Why we have it","Critical tools: we know who to contact at the supplier","Critical tools: they tell us before changes","Critical tools: we know who else handles our information for them"];
+  // Register v2.5 column names (Paul, 1 Dec 2026, "Full rename"), in the spreadsheet's order (A to AQ).
+  var H=["Tool","Suggested action","SAFE TO USE","SOMEONE IN CHARGE","FREE TO LEAVE","WORTH THE COST (you judge)","FITS OUR VALUES","Job it does","Kind","Who is responsible (a role)","Whose name the account is in","People with full access","Someone else can get in if the code is lost","Users","Cost per year ("+(state.ccy||"GBP")+")","Staff hours per month","How much we rely on it","What we keep in it","Renewal or notice date","Two-step sign-in on (MFA)","Where the information is kept","Supplier based in","Open source","Written agreement about people's information","Can download everything","Own copy, tried getting it back","Uses our information to train AI?","Human rights concerns","Environmental concerns","Happy to say in public that we use it","Who agreed to keep using it, and when","What we decided","Next step","Next renewal date","Next step by","Reads content from outside","Acts without a person approving","Own copy of what we put in","Can everyone who needs it use it","Why we have it","Critical tools: we know who to contact at the supplier","Critical tools: they tell us before changes","Critical tools: we know who else handles our information for them"];
   var KEEPW={Tested:"Tested in another tool",Kept:"Copy kept",No:"No copy",Nothing:"Nothing put in","Don't know":"Don't know"};
-  var rows=state.tools.map(function(t){var a=action(t);return [t.name,a==="Keep"||a===FIX?a:ACT(a),safety(t),control(t),exitL(t),t.value,mission(t),t.job,t.kind,t.owner,t.account,t.admins,dev(t)||app(t)?"":t.recovery,t.users,t.cost,t.hours,t.depend,t.data,t.renewal,t.signin,t.where,t.based,dev(t)?"":t.open,t.terms,t.exp,t.copy,t.ai,t.rights,t.env,t.fits,t.approved,t.decision,t.next,t.renewalDate,t.due,t.kind==="AI tool"?t.reads:"",t.kind==="AI tool"?t.act:"",t.kind==="AI tool"?(KEEPW[t.keep]||""):"",dev(t)?"":t.access,t.whyhave,critTool(t)?t.supc:"",critTool(t)?t.notice:"",critTool(t)?t.others:""]
+  var rows=state.tools.map(function(t){var a=action(t);return [t.name,a==="Keep"?"No action needed":a===FIX?a:ACT(a),safety(t),control(t),exitL(t),t.value,mission(t),t.job,t.kind,t.owner,t.account,t.admins,dev(t)||app(t)?"":t.recovery,t.users,t.cost,t.hours,t.depend,t.data,t.renewal,t.signin,t.where,t.based,dev(t)?"":t.open,t.terms,t.exp,t.copy,t.ai,t.rights,t.env,t.fits,t.approved,({"Reduce dependency":"Rely on it less","Retire":"Stop using"}[t.decision]||t.decision),t.next,t.renewalDate,t.due,t.kind==="AI tool"?t.reads:"",t.kind==="AI tool"?t.act:"",t.kind==="AI tool"?(KEEPW[t.keep]||""):"",dev(t)?"":t.access,t.whyhave,critTool(t)?t.supc:"",critTool(t)?t.notice:"",critTool(t)?t.others:""]
     .map(function(v){return String(v==null?"":v).replace(/[\t\n\r]/g," ");});});
   return [H].concat(rows);
 }
@@ -1181,7 +1182,7 @@ var exPending=false;
 // M2: the clear-everything question starts on the safe answer; Escape keeps the answers.
 function closeClear(){document.getElementById("confirmClear").hidden=true;var c=document.getElementById("clearAll");if(c)c.focus();}
 document.getElementById("clearNo").addEventListener("click",closeClear);
-document.getElementById("confirmClear").addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();closeClear();}});
+document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;var cc=document.getElementById("confirmClear"),ee=document.getElementById("exampleEdit");if(cc&&!cc.hidden){e.preventDefault();closeClear();}else if(ee&&!ee.hidden){e.preventDefault();document.getElementById("exKeep").click();}});
 // Opening a saved file over work in progress asks first (Paul, 30 Oct 2026); "Keep my list" is the safe answer and gets focus.
 var replacePending=null;
 function hasOwnWork(){return !!((state.mode!=="example"&&state.tools.length)||ownSaved());}

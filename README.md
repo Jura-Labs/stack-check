@@ -76,10 +76,10 @@ npm run serve     # http://localhost:8080
 | `assets/matters.js` | What matters to us: priorities, How we work, organisation cards, How this works |
 | `assets/theme.js` | Light and dark theme |
 | `assets/app.js` | Screens and interaction |
-| `downloads/` | The register spreadsheet v2.4 (.ods and .xlsx); v2.3 and v2.2 stay for older links (v2.2 until March 2027) |
+| `downloads/` | The register spreadsheet v2.5 (.ods and .xlsx); v2.4, v2.3 and v2.2 stay for older links (v2.2 until March 2027) |
 | `research/` | Every library fact and its source, as CSV (`node tools/export-research.js`) |
 | `tests/` | Scoring parity, browser, no-egress and accessibility tests |
-| `tools/parity/` | The LibreOffice scripts that built register v2.3 and v2.4 and check them against `scoring.js` |
+| `tools/parity/` | The LibreOffice scripts that built register v2.3, v2.4 and v2.5 and check them against `scoring.js` |
 | `prototype/` | The original single-file prototype, kept as the reference |
 
 The scripts are classic scripts, not ES modules, so the page still works
