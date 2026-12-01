@@ -1303,7 +1303,9 @@ function copy(text,where){
   else fallback();
 }
 var STEP_NAMES=["Your tools","The questions","What to do"];
-function stepTitle(){document.title=HOWV?"How this works: Technology Check":state.step===1?(SOLE()?"What matters to me: Technology Check":"What matters to us: Technology Check"):state.step?"Step "+NAVOF[state.step]+" of 3, "+STEP_NAMES[NAVOF[state.step]-1]+": Technology Check":"Technology Check by Jura Labs: stay in command of your technology";}
+// The title is sent with every counted visit (Umami), so it must never depend on an answer or a choice (privacy
+// check, 1 Dec 2026): one fixed title per screen, whatever the organisation type.
+function stepTitle(){document.title=HOWV?"How this works: Technology Check":state.step===1?"What matters: Technology Check":state.step?"Step "+NAVOF[state.step]+" of 3, "+STEP_NAMES[NAVOF[state.step]-1]+": Technology Check":"Technology Check by Jura Labs: stay in command of your technology";}
 // On a step change, move focus to the new step's first heading, so keyboard and
 // screen-reader users start at the top of the new content (WCAG 2.4.3).
 function focusHeading(sel){var h=document.querySelector(sel||"#view > .banner, #view h2");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}}

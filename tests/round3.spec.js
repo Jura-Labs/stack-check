@@ -450,7 +450,8 @@ test("T29: a sole trader's questions, answers, summary and page title are in the
   await page.evaluate(() => go(1));
   seen.push(...(await qa()).map((x) => ["what matters", x]));
   seen.push(["title", await page.title()]);
-  expect(await page.title()).toBe("What matters to me: Technology Check");
+  // Privacy check, 1 Dec 2026: the title goes to the visit counter, so it is the same for every type (the heading says "to me").
+  expect(await page.title()).toBe("What matters: Technology Check");
   const b = await page.evaluate(() => board());
   seen.push(...b.split("\n").map((l) => ["summary", l]));
   // The sweep reached the questions, the answers, How I work, What matters and the summary.

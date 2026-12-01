@@ -10,6 +10,9 @@ const MARKER = "SC-MARKER-7f3a";
 const ANALYTICS = "analytics.juralabs.org";
 // The only analytics events, with every value they can carry (Paul, 30 Sep 2026).
 const EVENTS = ["start-own", "register-download", "guide-visit"];
+// Every page title Umami may see: fixed per screen, never following an answer or the organisation type.
+const TITLES = ["Technology Check by Jura Labs: stay in command of your technology", "How this works: Technology Check", "What matters: Technology Check",
+  "Step 1 of 3, Your tools: Technology Check", "Step 2 of 3, The questions: Technology Check", "Step 3 of 3, What to do: Technology Check"];
 const EVENT_DATA = { place: ["start", "start-new-list", "example-banner", "footer", "card"], format: ["xlsx", "ods"] };
 
 // 3.1: every option of "Who is this for?" and "Where are you based?", the EU country and the currency. Each
@@ -242,6 +245,7 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
     const sentUrl = new URL(payload.url, "https://check.juralabs.org");
     expect(sentUrl.search + sentUrl.hash, "no query or hash in the counted address").toBe("");
     expect(JSON.parse(sent.body).type).toBe("event");
+    if (payload.title !== undefined) expect(TITLES, "a fixed page title").toContain(payload.title);
     // Named events (decision 2026-09-30-stack-check-analytics-events) carry fixed names and values only.
     if (payload.name !== undefined) {
       expect(EVENTS, "a known event").toContain(payload.name);
@@ -330,4 +334,23 @@ test("template downloads and guide links are counted with fixed names and values
   await page.click('footer a[data-umami-event="guide-visit"]', { modifiers: ["ControlOrMeta"] }).catch(() => {});
   await expect.poll(() => events().length).toBeGreaterThan(before);
   expect(events().at(-1)).toMatchObject({ name: "guide-visit", data: { place: "footer" } });
+});
+
+// Privacy check, 1 Dec 2026: the page title travels with every counted visit, so it is the same for every
+// organisation type and location on every screen.
+test("the page title never follows the organisation type or location", async ({ page }) => {
+  await page.goto("/index.html");
+  const titles = await page.evaluate(() => {
+    const out = {};
+    for (const org of ["nonprofit", "cci", "sole"]) for (const loc of ["UK", "EU", "US"]) for (const st of [0, 1, 2, 3, 4]) {
+      state.org = org; state.loc = loc; state.mode = "own"; state.step = st; HOWV = false; stepTitle();
+      (out[st] = out[st] || new Set()).add(document.title);
+    }
+    HOWV = true; stepTitle(); out.how = new Set([document.title]);
+    return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v]]));
+  });
+  for (const [k, v] of Object.entries(titles)) {
+    expect(v.length, `screen ${k}`).toBe(1);
+    expect(TITLES).toContain(v[0]);
+  }
 });
