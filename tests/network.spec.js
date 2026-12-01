@@ -177,6 +177,18 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   await expect(page.locator("#hwH")).toBeVisible();
   await page.click("#hwBack");
   await step(page, 3);
+  // 3.3: tick a line of the plan in What to do, and switch both tabs of Your technology at a glance (by click and by
+  // arrow key), ending on Who holds our information.
+  const planBox = page.locator("section.todo input[data-done]").first();
+  expect(await page.locator("section.todo input[data-done]").count(), "plan boxes").toBeGreaterThan(0);
+  await planBox.check();
+  await expect(planBox).toBeChecked();
+  await page.click("#tab-holders");
+  await expect(page.locator("#panel-holders")).toBeVisible();
+  await page.locator("#tab-holders").press("ArrowLeft");
+  await expect(page.locator("#panel-layers")).toBeVisible();
+  await page.click("#tab-holders");
+  await expect(page.locator("#panel-holders")).toBeVisible();
 
   // The marker was really entered: it is in this browser's storage...
   const stored = await page.evaluate(() => JSON.stringify(localStorage));
@@ -197,6 +209,9 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   expect(plainStored, "ccy").toContain('"ccy":"SEK"');
   expect(plainStored, "ccyMine").toContain('"ccyMine":true');
   for (const f of ["job", "users", "hours", "renewal"]) expect(plainStored, f).toMatch(new RegExp(`"${f}":"?(${MARKER}|7)`));
+  // 3.3: the ticked line (state.done) and the chosen tab (state.stackTab) are kept too.
+  expect(plainStored, "done").toMatch(/"done":\{"a[0-9a-z]{1,13}":true\}/);
+  expect(plainStored, "stackTab").toContain('"stackTab":"holders"');
   // ...and never in the address bar, which analytics would record.
   expect(page.url()).not.toContain(MARKER);
 

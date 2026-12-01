@@ -28,6 +28,7 @@ test("priorities never change a light, an action, a tile, or which cards show (e
       const kinds = [...document.querySelectorAll("ol.prio > li .when")].map((w) => w.textContent);
       // 3.1: the one-screen list: the lead, and each kind's lines (as a set: priorities may reorder them).
       const lead = document.querySelector("section.todo p.lead").textContent;
+      // 3.3: the h3 now ends with "(n)" and each li holds a checkbox label; compared only with itself, so no change needed.
       const groups = [...document.querySelectorAll("section.todo .todogroup")].map((g) => g.querySelector("h3").textContent + ": " + [...g.querySelectorAll("li")].map((l) => l.textContent).sort().join(" | ")).join(" || ");
       return { lights, tiles, cards, kinds, lead, groups };
     }

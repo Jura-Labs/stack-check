@@ -56,10 +56,11 @@ test("#33: the decision and date fields on step 3 pass target size at 200% text"
   await openDetail(page); // 3.1: the register is inside the detail fold
   await textSize(page, "200%");
   // Every row of the register, each scrolled into view in turn.
-  const n = await page.locator("table.reg tbody tr").count();
+  // 3.3: the glance tables also have class "reg"; the register is the one in the detail fold.
+  const n = await page.locator("details.detail table.reg tbody tr").count();
   for (let i = 0; i < n; i++) {
-    await page.locator("table.reg tbody tr").nth(i).scrollIntoViewIfNeeded();
-    const r = await new AxeBuilder({ page }).include("table.reg tbody tr:nth-child(" + (i + 1) + ")").withRules(["target-size"]).analyze();
+    await page.locator("details.detail table.reg tbody tr").nth(i).scrollIntoViewIfNeeded();
+    const r = await new AxeBuilder({ page }).include("details.detail table.reg tbody tr:nth-child(" + (i + 1) + ")").withRules(["target-size"]).analyze();
     expect(r.violations.flatMap((v) => v.nodes.map((n) => n.target.join(" "))), `row ${i + 1}`).toEqual([]);
   }
 });
@@ -73,7 +74,7 @@ test("#33: at normal text the decision select is wide enough for its longest cho
   // at 1280px; it was 31px wide before 2.2.14. Open, the choices show in full.
   for (const size of [""]) {
     await textSize(page, size);
-    const r = await page.evaluate(() => [...document.querySelectorAll("table.reg select")].map((s) => {
+    const r = await page.evaluate(() => [...document.querySelectorAll("details.detail table.reg select")].map((s) => {
       const c = document.createElement("canvas").getContext("2d"); const cs = getComputedStyle(s); c.font = cs.font;
       const text = Math.max(...[...s.options].map((o) => c.measureText(o.text).width));
       return { have: s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), need: text + 20 }; // 20px for the arrow

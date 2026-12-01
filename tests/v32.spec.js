@@ -384,12 +384,14 @@ test("the map is outside the detail fold: health, what to do, the map, then the 
   await expect(page.locator("#whereH")).toBeVisible();
   await expect(page.locator("#view svg.map").first()).toBeVisible();
   await expect(page.locator("details.detail #whereH, details.detail svg.map")).toHaveCount(0);
-  const order = await page.evaluate(() => [...document.querySelectorAll("#healthH, #todoH, #whereH, details.detail")].map((e) => e.id || "detail"));
-  expect(order).toEqual(["healthH", "todoH", "whereH", "detail"]);
+  // 3.3: Your technology at a glance sits between What to do and the map.
+  const order = await page.evaluate(() => [...document.querySelectorAll("#healthH, #todoH, #glanceH, #whereH, details.detail")].map((e) => e.id || "detail"));
+  expect(order).toEqual(["healthH", "todoH", "glanceH", "whereH", "detail"]);
   await openDetail(page);
   for (const [sel, text] of [["#regH", "Your list of tools"], ["#ownH", "Who does what"], ["#clearAll", "Delete all my answers"]]) await expect(page.locator(sel)).toHaveText(text);
   await expect(page.locator(".s4 h3", { hasText: "Save your check" })).toBeVisible();
-  expect(await page.$$eval("table.reg thead th", (t) => t.map((x) => x.textContent))).toEqual(["Tool", "The five checks", "What to do", "What we decided"]);
+  // 3.3: the glance tables also have class "reg"; the register is the one in the detail fold.
+  expect(await page.$$eval("details.detail table.reg thead th", (t) => t.map((x) => x.textContent))).toEqual(["Tool", "The five checks", "What to do", "What we decided"]);
   // The decision words are plain; the stored values are the register's.
   const k = await page.evaluate(() => state.tools[0].key);
   expect(await page.$$eval(`#dec-${k} option`, (os) => os.map((o) => [o.value, o.textContent]))).toEqual([["", "Choose"], ["Keep", "Keep"], ["Reduce dependency", "Rely on it less"], ["Replace", "Replace"], ["Retire", "Stop using"]]);
