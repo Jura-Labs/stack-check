@@ -755,3 +755,29 @@ test("F17: the questions with no tools say why", async ({ page }) => {
   await page.click("#toTools1");
   await page.waitForFunction(() => state.step === 2);
 });
+
+// Paul, 2 Dec 2026, and the 3.5 privacy check: Share hands over the summary text only, with the line beside it.
+test("Share: only the summary text goes to the share sheet, and the line beside it says so", async ({ browser }) => {
+  const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.addInitScript(() => { window.__shared = []; navigator.share = (d) => { window.__shared.push(d); return Promise.resolve(); }; });
+  await page.goto("/index.html");
+  await page.click("#seeExample");
+  await page.waitForFunction(() => state.step === 4);
+  await expect(page.locator("#shareTop")).toBeVisible();
+  await expect(page.locator("#shareNote")).toHaveText("Share passes the summary to the app you choose.");
+  await page.click("#shareTop");
+  const sent = await page.evaluate(() => [window.__shared, board()]);
+  expect(sent[0].length).toBe(1);
+  expect(Object.keys(sent[0][0])).toEqual(["text"]);
+  expect(sent[0][0].text).toBe(sent[1]);
+  await context.close();
+});
+
+test("Share: hidden with its line on a desktop", async ({ page }) => {
+  await page.goto("/index.html");
+  await page.click("#seeExample");
+  await page.waitForFunction(() => state.step === 4);
+  await expect(page.locator("#shareTop")).toBeHidden();
+  await expect(page.locator("#shareNote")).toBeHidden();
+});
