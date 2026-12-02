@@ -111,7 +111,7 @@ browser before launch, like the rows above.
 - [x] GIMP and Inkscape (medium): apps on your computers; export formats
   not confirmed from the projects' own pages; no supplier home recorded.
 - [x] X (medium): X Internet Unlimited Company (Ireland); trains Grok unless
-  switched off. **Re-check after the new terms start on 9 October 2026.** Re-read 2 December 2026: the terms are in force from 9 October 2026 and the entry is updated.
+  switched off. **Re-check after the new terms start on 9 October 2026.** Re-read by an agent on 2 December 2026: in force from 9 October 2026; entry updated.
 - [x] Bluesky (medium): AI training "No" from Bluesky's public statement,
   not its terms (Paul's decision). Export is public records only.
 - Held, not shipped: Adobe Express (low), in `held/`.
@@ -168,7 +168,7 @@ Still open, and why:
   note were not found on Adobe's pages and have been replaced.
 - Facebook Page: whether a Page download includes the inbox is not stated
   by Meta. Instagram lists messages among what can be downloaded.
-- X: its new terms start on 9 October 2026 (issue #9).
+- X: its new terms start on 9 October 2026 (issue #9). Re-read by an agent on 2 December 2026: the terms are in force and the entry is updated.
 - One of the three conventions above is still Paul's to confirm (supplier
   base for a US parent). "All plans" and "unclear, not no" are confirmed.
 - Also decided by Paul, 8 October 2026: Box is removed from the MobilePay
