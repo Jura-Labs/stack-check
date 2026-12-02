@@ -110,8 +110,8 @@ browser before launch, like the rows above.
   Export formats not confirmed.
 - [x] GIMP and Inkscape (medium): apps on your computers; export formats
   not confirmed from the projects' own pages; no supplier home recorded.
-- [ ] X (medium): X Internet Unlimited Company (Ireland); trains Grok unless
-  switched off. **Re-check after the new terms start on 9 October 2026.**
+- [x] X (medium): X Internet Unlimited Company (Ireland); trains Grok unless
+  switched off. **Re-check after the new terms start on 9 October 2026.** Re-read 2 December 2026: the terms are in force from 9 October 2026 and the entry is updated.
 - [x] Bluesky (medium): AI training "No" from Bluesky's public statement,
   not its terms (Paul's decision). Export is public records only.
 - Held, not shipped: Adobe Express (low), in `held/`.
