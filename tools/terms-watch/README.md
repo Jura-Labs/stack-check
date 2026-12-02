@@ -90,6 +90,11 @@ Themes and the library fields they map to (keywords in English and Danish, in
 | Sign-in and security | two-step, 2FA, MFA, authentication, SSO, security, breach, passkey | `mfa` |
 | Plans and non-profit offers | price, plan, non-profit, charity, discount, free | `npk`, `np`, `plans` |
 
+Known noise (baseline checks, 2 December 2026): the Facebook business help pages
+change a few sentences between reads, which are not on the watched themes. They
+come out as "changed, unaffected". The text of the other 59 sampled sites and the
+Eventbrite and Canva pages read in the browser was stable.
+
 ## The published file: `assets/terms-watch.js`
 
 ```js

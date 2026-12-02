@@ -1,0 +1,54 @@
+{
+ "run": "2026-12-02",
+ "agent": "tools/terms-watch/watch.js",
+ "user_agent": "TermsWatch/1.0 (+https://check.juralabs.org)",
+ "sample": false,
+ "counts": {
+  "urls": 1,
+  "ok": 0,
+  "changed": 0,
+  "moved": 0,
+  "gone": 1,
+  "blocked": 0,
+  "error": 0,
+  "first": 0
+ },
+ "tools": {
+  "zoom": {
+   "name": "Zoom",
+   "sources": [
+    {
+     "url": "https://support.techsoup.org/hc/en-us/articles/36503175618203-How-do-I-access-Zoom-for-Nonprofits-I-am-not-seeing-it-on-TechSoup",
+     "status": "could not read",
+     "verdict": "page gone"
+    }
+   ],
+   "verdict": "page gone"
+  }
+ },
+ "pages": [
+  {
+   "url": "https://support.techsoup.org/hc/en-us/articles/36503175618203-How-do-I-access-Zoom-for-Nonprofits-I-am-not-seeing-it-on-TechSoup",
+   "ids": [
+    "zoom"
+   ],
+   "names": [
+    "Zoom"
+   ],
+   "titles": [
+    "How do I access Zoom for Nonprofits? (TechSoup)"
+   ],
+   "method": "browser",
+   "http": 200,
+   "read": "gone",
+   "reason": "page says not found",
+   "final_url": "https://support.techsoup.org/hc/en-us/articles/36503175618203-No-Longer-Available-Zoom-for-Nonprofits",
+   "moved": true,
+   "changed": "",
+   "page_updated": "",
+   "title": "No Longer Available: Zoom for Nonprofits – TechSoup",
+   "diffs": [],
+   "verdict": "page gone"
+  }
+ ]
+}

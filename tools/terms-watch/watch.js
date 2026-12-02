@@ -350,13 +350,13 @@ async function readPlain(url) {
   return { method: "fetch", error: `could not connect (${last})` };
 }
 
-let browser;
+let browser; // one shared Chromium; a promise, so two pages at once cannot launch two
 async function readBrowser(url) {
   if (!browser) {
     const { chromium } = require(path.join(ROOT, "node_modules", "playwright-core"));
-    browser = await chromium.launch();
+    browser = chromium.launch();
   }
-  const ctx = await browser.newContext({ userAgent: UA, locale: "en-GB" });
+  const ctx = await (await browser).newContext({ userAgent: UA, locale: "en-GB" });
   const page = await ctx.newPage();
   try {
     const resp = await page.goto(url, { waitUntil: "domcontentloaded", timeout: TIMEOUT_MS });
@@ -367,6 +367,11 @@ async function readBrowser(url) {
     return { method: "browser", error: `could not load in browser (${String(e.message).split("\n")[0].slice(0, 80)})` };
   } finally { await ctx.close(); }
 }
+
+// A hard limit per page, so one page that never settles cannot hold up the run.
+const withLimit = (p, ms, method) => Promise.race([p, sleep(ms).then(() => ({ method, error: `no answer within ${ms / 1000}s` }))]);
+const readPlainL = (u) => withLimit(readPlain(u), 2 * TIMEOUT_MS + 10000, "fetch");
+const readBrowserL = (u) => withLimit(readBrowser(u), TIMEOUT_MS + 30000, "browser");
 
 async function readAll(list, opts) {
   const pending = list.slice(), results = new Map(), busy = new Set(), next = new Map();
@@ -381,10 +386,10 @@ async function readAll(list, opts) {
       busy.add(h);
       try {
         const useBrowser = opts.browser && s.prev && s.prev.method === "browser";
-        let r = useBrowser ? await readBrowser(s.url) : await readPlain(s.url);
+        let r = useBrowser ? await readBrowserL(s.url) : await readPlainL(s.url);
         r.cls = r.error ? { read: "error", reason: r.error } : classify(s.url, r);
         if (opts.browser && !useBrowser && (r.cls.read === "blocked" || r.cls.read === "error")) {
-          const b = await readBrowser(s.url);
+          const b = await readBrowserL(s.url);
           b.cls = b.error ? { read: "error", reason: b.error } : classify(s.url, b);
           if (b.cls.read === "ok" || b.cls.read === "gone") r = b;
         }
@@ -396,7 +401,7 @@ async function readAll(list, opts) {
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-  if (browser) { await browser.close(); browser = null; }
+  if (browser) { await withLimit(browser.then((b) => b.close()), 15000, "browser"); browser = null; }
   return results;
 }
 
@@ -429,6 +434,7 @@ function compare(src, r, prev, date, write) {
     else if (fs.existsSync(file)) {
       const d = themedDiff(snapText(fs.readFileSync(file, "utf8")), r.text);
       e.diffs = d.themed; e.removed = d.removed; e.added = d.added;
+      if (!d.removed && !d.added) { e.changed = "no"; delete e.removed; delete e.added; } // same sentences, new order
     }
   }
   // A change that cannot be compared sentence by sentence (PDF, no earlier snapshot) is never "unaffected".
