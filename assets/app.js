@@ -460,6 +460,31 @@ function mapLegend(){
     '<span><label class="s2 row"><input type="checkbox" id="lawToggle" data-law'+(state.showLaw?" checked":"")+'> Show whose law applies <span class="lg lg-law"></span></label></span></div>';
 }
 function bindLaw(){view.querySelectorAll("[data-law]").forEach(function(l){l.addEventListener("change",function(){state.showLaw=l.checked;render();var e=document.getElementById(l.id);if(e)e.focus();});});}
+// Supplier-terms watch (W48-19, Paul 2 Dec 2026): assets/terms-watch.js, built monthly by tools/terms-watch/watch.js.
+// TERMS_WATCH.tools[id].checked is a machine read of the tool's source pages, not the date the facts were checked
+// (checkedOn). Change notes are reviewed by hand before they ship. A missing file, a tool with no entry or a malformed
+// value shows nothing. Compared here in the browser; nothing is sent.
+var TW_THEME={ai:"AI training",location:"Where data is kept",ownership:"Getting your data out",supplier:"Who you contract with",security:"Sign-in security",price:"Price or plan"};
+function twDate(d){return typeof d==="string"&&/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d)?d:"";}
+function twData(){return typeof TERMS_WATCH==="object"&&TERMS_WATCH&&typeof TERMS_WATCH.tools==="object"&&TERMS_WATCH.tools?TERMS_WATCH:null;}
+function twRun(){var w=twData();return w?twDate(w.run):"";}
+function twEntry(id){var w=twData();return id&&w&&Object.prototype.hasOwnProperty.call(w.tools,id)&&w.tools[id]&&typeof w.tools[id]==="object"?w.tools[id]:null;}
+function twTheme(k){return Object.prototype.hasOwnProperty.call(TW_THEME,k)?TW_THEME[k]:"Other terms";}
+// Changes dated in the last three months (from today), newest first.
+function twRecent(id){var e=twEntry(id);if(!e||!Array.isArray(e.changed))return [];
+  var s=new Date();s.setMonth(s.getMonth()-3);s=s.toISOString().slice(0,10);
+  return e.changed.filter(function(c){return c&&twDate(c.date)&&c.date>=s&&typeof c.note==="string"&&c.note.trim();}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;});}
+// The person's checked tools that the watch covers, one per library tool, with their recent changes.
+function twTools(){var seen={};return state.tools.filter(scored).filter(function(t){if(!t.lib||seen[t.lib]||!twEntry(t.lib))return false;seen[t.lib]=1;return true;}).map(function(t){return {t:t,ch:twRecent(t.lib)};});}
+// The read date shows only when every source page was read at the last run: an earlier date means a page was gone or
+// could not be read, which is for the library review, not for users (Paul, 2 Dec 2026).
+function twFacts(id){var e=twEntry(id),run=twRun(),r=e?twDate(e.checked):"",ch=twRecent(id);if(!run||r<run)r="";
+  return '<div class="twfacts"><p class="small">Facts checked: '+esc(longDate(checkedOn(id)))+'.</p>'+(r?'<p class="small">Supplier\'s pages last read: '+esc(longDate(r))+'.</p>':"")+
+    (ch.length?'<p class="small"><b>Recent changes to its terms:</b></p><ul class="small twchg">'+ch.map(function(c){return '<li>'+esc(longDate(c.date))+', '+esc(twTheme(c.theme))+': '+esc(c.note)+'</li>';}).join("")+'</ul>':"")+'</div>';}
+function twSection(){var run=twRun();if(!run)return "";var ws=twTools();if(!ws.length)return "";var chs=ws.filter(function(x){return x.ch.length;});
+  return '<section class="stack twsec" aria-labelledby="twH"><h3 id="twH">Your suppliers\' terms</h3>'+(chs.length?
+    '<p class="small">Changes to the terms of your tools in the last three months:</p><ul class="small twchg">'+chs.map(function(x){return x.ch.map(function(c){return '<li><b>'+esc(x.t.name)+'</b>, '+esc(longDate(c.date))+', '+esc(twTheme(c.theme))+': '+esc(c.note)+'</li>';}).join("");}).join("")+'</ul><p class="small muted">We read suppliers\' pages every month. A change is a reason to look again, not a judgement of the supplier.</p>':
+    '<p class="small">No changes recorded to your tools\' terms since '+esc(longDate(run))+'. We read suppliers\' pages every month.</p>')+'</section>';}
 // A fact we could not establish is shown as "Unknown", without saying why (Paul, 1 Oct 2026).
 function known(v){return v==="Don't know"||v==="unclear"?"Unknown":v;}
 function factsPanel(t){
@@ -478,7 +503,7 @@ function factsPanel(t){
     // AI fields (Paul, 30 Nov 2026, item 1): only where researched, so other tools show nothing new.
     row("How long AI chats and content are kept",l.aik)+row("Where AI requests are processed",l.aiw)+row("Export: chats or transcripts",l.aie)+row("Export: memory",l.aiem)+row("Export: projects and custom assistants",l.aiep)+row("Model licence",l.aim)+
     row("More about it",l.more)+row("Free plan or non-profit offer",npText(l))+row("How sure we are",l.conf==="high"?"High: the supplier says so clearly":l.conf==="medium"?"Medium: partly stated, or depends on your plan":"Low: check this yourself")+
-    '</dl><p class="small"><b>Sources</b></p><ul class="srcs">'+l.src.map(function(x){return '<li><a href="'+esc(x[1])+'" target="_blank" rel="noopener noreferrer">'+esc(x[0])+'<span class="vh"> (opens in a new tab)</span></a></li>';}).join("")+'</ul></details>';
+    '</dl><p class="small"><b>Sources</b></p><ul class="srcs">'+l.src.map(function(x){return '<li><a href="'+esc(x[1])+'" target="_blank" rel="noopener noreferrer">'+esc(x[0])+'<span class="vh"> (opens in a new tab)</span></a></li>';}).join("")+'</ul>'+twFacts(l.id)+'</details>';
 }
 // Where the supplier is based, then the two countries for the map, side by side (3.5 r3, F15).
 function supplierPlace(t){return q("based",t,"Where is the supplier based?","",["UK or Europe","Elsewhere"])+placeSelect("loc",t,"Which country is the information kept in?","Optional. Used for the map.")+placeSelect("hq",t,"Which country is the supplier in?","Optional. Used for the map.");}
@@ -1101,7 +1126,7 @@ function renderResults(){
     // Worth a look: every reason, and the values questions' button where that is all that is missing (F16, decision 3).
     (wl.length?'<div class="worthlook"><h3>Worth a look</h3><p class="small muted">No action needed, but each has something unclear or that could be better.</p><ul class="small">'+wl.map(function(t){return '<li><b>'+esc(t.name)+':</b> '+esc(allReasons(t).join(" "))+valuesBtn(t)+'</li>';}).join("")+'</ul></div>':"")+
     (fine0.length&&needs?'<p class="small"><b>No action needed:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
-    '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="shareTop" hidden aria-describedby="shareNote">Share the summary</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><p class="small muted" id="shareNote" hidden>Share passes the summary to the app you choose.</p><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea><button type="button" class="btn ghost small" id="selAllTop" hidden>Select all</button></section>';
+    '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="shareTop" hidden aria-describedby="shareNote">Share the summary</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><p class="small muted" id="shareNote" hidden>Share passes the summary to the app you choose.</p><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea><button type="button" class="btn ghost small" id="selAllTop" hidden>Select all</button></section>'+twSection();
   FROM_MATTERS=false;
   // Decision 1 (Paul, 1 Dec 2026): plan first, then how each tool is doing (folded on a phone, key first), then the glance
   // and the map together in one fold, then the detail.
@@ -1291,6 +1316,9 @@ function board(){
   // 3.5 r3 (F7): Worth a look reaches the summary too: no action, but something unclear or that could be better.
   var wl=d.filter(function(t){return action(t)==="Keep"&&([safety(t),control(t),exitL(t),mission(t)].indexOf("Amber")>=0||t.value==="Amber");});
   if(wl.length){L.push("Worth a look (no action needed):");wl.forEach(function(t){var r=oneLine(allReasons(t).join(" "));L.push("- "+oneLine(t.name)+": "+(me?my(r).replace(/\bYou\b/g,"I").replace(/\byou\b/g,"I"):r.replace(/\bYou\b/g,"We").replace(/\byour\b/g,"our").replace(/\byou\b/g,"we")));});L.push("");}
+  // Supplier-terms watch (W48-19): one line, only when a checked tool's terms changed in the last three months.
+  var tw=twRun()?twTools().filter(function(x){return x.ch.length;}):[];
+  if(tw.length)L.push("Changes to the terms of "+our+" tools in the last three months: "+tw.map(function(x){return x.ch.map(function(c){return oneLine(x.t.name)+", "+longDate(c.date)+", "+twTheme(c.theme)+": "+oneLine(c.note).replace(/[.;\s]+$/,"");}).join("; ");}).join("; ")+".","");
   var cu=comingUp();if(cu.length){L.push("");L.push("Coming up in the next 90 days:");cu.forEach(function(i){L.push("- "+fmtDate(i.d)+": "+oneLine(i.tool)+", "+oneLine(i.what)+(i.who?" ("+oneLine(i.who)+")":""));});}
   L.push("");L.push(me?"Everything else stays as it is. I look at this list again once a year, and whenever I start using a new tool.":"Everything else stays as it is. We look at this list again once a year, and whenever someone starts using a new tool.");
   return L.join("\n");

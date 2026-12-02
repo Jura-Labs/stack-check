@@ -74,6 +74,7 @@ npm run serve     # http://localhost:8080
 | `assets/scoring.js` | The five lights and the suggested action |
 | `assets/files.js` | Save and open a file, and the CSV export |
 | `assets/matters.js` | What matters to us: priorities, How we work, organisation cards, How this works |
+| `assets/terms-watch.js` | When the suppliers' pages behind the library were last read, and reviewed changes to their terms (built by `tools/terms-watch/watch.js`) |
 | `assets/theme.js` | Light and dark theme |
 | `assets/app.js` | Screens and interaction |
 | `downloads/` | The register spreadsheet v2.5 (.ods and .xlsx); v2.4, v2.3 and v2.2 stay for older links (v2.2 until March 2027) |

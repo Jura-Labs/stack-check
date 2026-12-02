@@ -5,3 +5,5 @@ playwright-report/
 _site/
 .DS_Store
 __pycache__/
+# Supplier-terms watch: full page text of suppliers' pages, kept locally only (tools/terms-watch/README.md)
+watch/terms/snapshots/
