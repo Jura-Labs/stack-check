@@ -23,6 +23,9 @@ other than its own files and `analytics.juralabs.org`.
   It never records what you enter, and the tool never puts your answers in
   the page address. It also counts clicks on a few buttons and links (Start your own, the register template downloads, links to the guide) as named events with fixed values; nothing a person types or chooses is ever part of an event. The no-egress test
   runs the real Umami script and checks what it sends.
+- **Copy and Share.** Copy puts the summary on your clipboard. On a touch-screen phone, Share passes the
+  summary text (no link, nothing else) to the app you choose, through the phone's own share sheet. The tool
+  itself sends nothing; what that app does with the text is up to you and the app.
 - **Saved files and CSV downloads** are made in your browser and saved where
   you choose. They are not uploaded. An opened file is read as data only:
   it is never run, and only plain text and numbers are taken from it.

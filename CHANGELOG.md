@@ -4,6 +4,10 @@ Technology Check (formerly Stack Check) has its own version. Each release
 names the register version it implements: Technology Check 3.0.x implements
 register v2.4.
 
+## Unreleased
+
+- Beside Share the summary (touch-screen phones): "Share passes the summary to the app you choose." (Paul, 2 December 2026). SECURITY.md describes Copy and Share.
+
 ## 3.5.0 (1 December 2026)
 
 What to do comes first, and says where to start (Paul, 1 December 2026,
