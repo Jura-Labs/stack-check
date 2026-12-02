@@ -112,9 +112,10 @@ var TERMS_WATCH={run:"YYYY-MM-DD", tools:{<id>:{checked:"YYYY-MM-DD", changed:[{
   has passed the wording. They are kept from run to run. The format is
   `{"<tool id>": [{"date": "YYYY-MM-DD", "theme": "ai|location|ownership|supplier|security|price", "note": "..."}]}`.
 - It holds static supplier data and nothing about users. It is shipped with the
-  page and compared in the browser, and it sends nothing anywhere. It is not yet
-  loaded by `index.html`. Wiring it in is a separate step, which must also update
-  the CSP and network tests if they list script files.
+  page and compared in the browser, and it sends nothing anywhere. `index.html`
+  loads it (same origin, so the CSP is unchanged). Each tool's facts panel shows
+  "Supplier's pages last read" beside "Facts checked", and What to do lists
+  recent changes for the person's own tools (`tests/terms-watch.spec.js`).
 
 ## Rules
 

@@ -533,3 +533,8 @@ details.healthfold>summary,details.fits>summary{font-weight:600}
 .todogroup{grid-template-columns:minmax(0,1fr)}
 .todogroup h3,.todogroup li,.todogroup .when{overflow-wrap:anywhere}
 .todogroup .when{max-width:100%;white-space:normal}
+/* Supplier-terms watch (W48-19): the facts panel lines and the What to do section. Notes can be long. */
+.twfacts{margin-top:.6rem}.twfacts p{margin:.15rem 0}
+.twsec{border-top:1px solid var(--line);padding-top:.8rem;margin-top:.4rem}
+.twchg{margin:.2rem 0 0;padding-left:1.1rem;display:grid;gap:.2rem}
+.twchg li,.twsec p,.twfacts p{overflow-wrap:anywhere}
