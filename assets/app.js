@@ -476,7 +476,9 @@ function twRecent(id){var e=twEntry(id);if(!e||!Array.isArray(e.changed))return 
   return e.changed.filter(function(c){return c&&twDate(c.date)&&c.date>=s&&typeof c.note==="string"&&c.note.trim();}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0;});}
 // The person's checked tools that the watch covers, one per library tool, with their recent changes.
 function twTools(){var seen={};return state.tools.filter(scored).filter(function(t){if(!t.lib||seen[t.lib]||!twEntry(t.lib))return false;seen[t.lib]=1;return true;}).map(function(t){return {t:t,ch:twRecent(t.lib)};});}
-function twFacts(id){var e=twEntry(id),r=e?twDate(e.checked):"",ch=twRecent(id);
+// The read date shows only when every source page was read at the last run: an earlier date means a page was gone or
+// could not be read, which is for the library review, not for users (Paul, 2 Dec 2026).
+function twFacts(id){var e=twEntry(id),run=twRun(),r=e?twDate(e.checked):"",ch=twRecent(id);if(!run||r<run)r="";
   return '<div class="twfacts"><p class="small">Facts checked: '+esc(longDate(checkedOn(id)))+'.</p>'+(r?'<p class="small">Supplier\'s pages last read: '+esc(longDate(r))+'.</p>':"")+
     (ch.length?'<p class="small"><b>Recent changes to its terms:</b></p><ul class="small twchg">'+ch.map(function(c){return '<li>'+esc(longDate(c.date))+', '+esc(twTheme(c.theme))+': '+esc(c.note)+'</li>';}).join("")+'</ul>':"")+'</div>';}
 function twSection(){var run=twRun();if(!run)return "";var ws=twTools();if(!ws.length)return "";var chs=ws.filter(function(x){return x.ch.length;});
@@ -1124,7 +1126,7 @@ function renderResults(){
     // Worth a look: every reason, and the values questions' button where that is all that is missing (F16, decision 3).
     (wl.length?'<div class="worthlook"><h3>Worth a look</h3><p class="small muted">No action needed, but each has something unclear or that could be better.</p><ul class="small">'+wl.map(function(t){return '<li><b>'+esc(t.name)+':</b> '+esc(allReasons(t).join(" "))+valuesBtn(t)+'</li>';}).join("")+'</ul></div>':"")+
     (fine0.length&&needs?'<p class="small"><b>No action needed:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
-    '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="shareTop" hidden aria-describedby="shareNote">Share the summary</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><p class="small muted" id="shareNote" hidden>Share passes the summary to the app you choose.</p><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea><button type="button" class="btn ghost small" id="selAllTop" hidden>Select all</button>'+twSection()+'</section>';
+    '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="shareTop" hidden aria-describedby="shareNote">Share the summary</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><p class="small muted" id="shareNote" hidden>Share passes the summary to the app you choose.</p><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea><button type="button" class="btn ghost small" id="selAllTop" hidden>Select all</button></section>'+twSection();
   FROM_MATTERS=false;
   // Decision 1 (Paul, 1 Dec 2026): plan first, then how each tool is doing (folded on a phone, key first), then the glance
   // and the map together in one fold, then the detail.

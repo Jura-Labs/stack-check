@@ -2,7 +2,6 @@
 // of the suppliers' pages behind the library. The facts panel says when the pages were last read, beside the date
 // the facts were checked; What to do lists recent changes for the person's own checked tools; the copied summary
 // gets one line only when there are changes. A missing file or a tool with no entry shows nothing.
-const fs = require("node:fs");
 const path = require("node:path");
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
@@ -16,19 +15,28 @@ function daysAgo(n) { const d = new Date(); d.setDate(d.getDate() - n); return d
 function longDate(d) { const M = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]; const p = d.split("-"); return Number(p[2]) + " " + M[Number(p[1]) - 1] + " " + p[0]; }
 const RECENT = daysAgo(10), OLD = daysAgo(150);
 const HOSTILE = '<img src=x onerror="window.__pwned=1">"quoted" & <b>bold</b>';
-const LONG = "Pricing" + "x".repeat(120);
+const LONG = "Test" + "x".repeat(120);
+const RUN = "2026-12-02";
 
-// The real file, with changes added: one recent and one old for Mailchimp, a hostile recent note for Zoom, and
-// Canva left out (a tool with no entry).
-function stubbed() {
-  const src = fs.readFileSync(path.join(__dirname, "..", "assets", "terms-watch.js"), "utf8");
-  const w = JSON.parse(src.slice(src.indexOf("{", src.indexOf("var TERMS_WATCH")), src.lastIndexOf("}") + 1));
-  w.tools.mailchimp.changed = [{ date: OLD, theme: "price", note: "An old change that is no longer recent." },
-    { date: RECENT, theme: "ai", note: "The supplier's terms now say content may be used to improve its AI features. " + LONG }];
-  w.tools.zoom.changed = [{ date: RECENT, theme: "location", note: HOSTILE }];
-  delete w.tools.canva;
-  return "var TERMS_WATCH=" + JSON.stringify(w) + ";";
+// A made-up file for the example's tools. The notes are test notes, not real changes (no allegations: README rules).
+// Canva is left out (a tool with no entry); Dropbox was last read before the run (a page gone or not read).
+function stub(changed) {
+  const tools = {};
+  for (const id of ["microsoft-365", "mailchimp", "zoom", "dropbox", "plausible-analytics"]) tools[id] = { checked: RUN, changed: [] };
+  tools.dropbox.checked = "2026-11-03";
+  Object.assign(tools, changed || {});
+  return "var TERMS_WATCH=" + JSON.stringify({ run: RUN, tools }) + ";";
 }
+const stubbed = () => stub({
+  mailchimp: { checked: RUN, changed: [{ date: OLD, theme: "price", note: "Test note: an old change, no longer recent." },
+    { date: RECENT, theme: "ai", note: "Test note, not a real change. " + LONG }] },
+  zoom: { checked: RUN, changed: [{ date: RECENT, theme: "location", note: HOSTILE }] },
+});
+// For the screenshots: readable notes, plainly made up.
+const clean = () => stub({
+  mailchimp: { checked: RUN, changed: [{ date: RECENT, theme: "ai", note: "Example note for this screenshot: what changed, and which fact to look at again." }] },
+  zoom: { checked: RUN, changed: [{ date: RECENT, theme: "price", note: "Example note for this screenshot, not a real change." }] },
+});
 async function serve(page, body) {
   await page.route("**/assets/terms-watch.js*", (r) => body == null ? r.fulfill({ status: 404, body: "" }) : r.fulfill({ contentType: "application/javascript", body }));
 }
@@ -41,30 +49,53 @@ async function facts(page, lib) {
   return page.locator("details.moredetail details.facts").first();
 }
 
-test("the real file loads from this site, and with no changes the section says so", async ({ page, baseURL }) => {
+// The real file: it loads from this site, and nothing goes to a new host. Its contents change every month, so they
+// are not pinned here.
+test("the real file loads from this site, with no new request host", async ({ page, baseURL }) => {
   const hosts = new Set(), errors = [];
   page.on("request", (r) => hosts.add(new URL(r.url()).host));
   page.on("pageerror", (e) => errors.push(e.message));
   const loaded = page.waitForResponse((r) => /\/assets\/terms-watch\.js\?v=/.test(r.url()));
   await fresh(page);
-  expect((await loaded).status()).toBe(200);
-  const run = await page.evaluate(() => TERMS_WATCH.run);
-  expect(run).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  const res = await loaded;
+  expect(res.status()).toBe(200);
+  expect(new URL(res.url()).host).toBe(new URL(baseURL).host);
+  expect(await page.evaluate(() => TERMS_WATCH.run)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await step(page, 3);
   await expect(page.locator("#twH")).toHaveText("Your suppliers' terms");
-  await expect(page.locator(".twsec")).toContainText(`No changes recorded to your tools' terms since ${longDate(run)}. We read suppliers' pages every month.`);
-  // Inside What to do, after Copy summary, and not a new h2 (the order of the page's sections is unchanged).
-  expect(await page.locator("section.todo #twH").count()).toBe(1);
-  expect(await page.evaluate(() => !!(document.getElementById("copyBoardTop").compareDocumentPosition(document.getElementById("twH")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
-  expect(await page.evaluate(() => board())).not.toContain("Changes to the terms");
-  // The facts panel: both dates, worded apart.
-  const f = await facts(page, "microsoft-365");
-  await expect(f).toContainText(/Facts checked: \d+ \w+ \d{4}\./);
-  await expect(f).toContainText(`Supplier's pages last read: ${longDate(await page.evaluate(() => TERMS_WATCH.tools["microsoft-365"].checked))}.`);
-  await expect(f).not.toContainText("Recent changes to its terms");
-  // Privacy: no new host. Only this site and the (stubbed) analytics host.
+  await facts(page, "microsoft-365");
   expect([...hosts].filter((h) => h !== new URL(baseURL).host && h !== ANALYTICS)).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test("no changes: the section says so, and the facts panel shows both dates", async ({ page }) => {
+  await serve(page, stub());
+  await fresh(page);
+  await step(page, 3);
+  await expect(page.locator(".twsec p")).toHaveText(`No changes recorded to your tools' terms since ${longDate(RUN)}. We read suppliers' pages every month.`);
+  // Straight after What to do (after the plan and Copy summary), before How each tool is doing, and not a new h2, so
+  // the order of the page's sections is unchanged. Outside section.todo, so a long list of changes does not count
+  // against What to do's two and a half screens (tests/layout.spec.js).
+  expect(await page.evaluate(() => document.querySelector("section.todo").nextElementSibling.classList.contains("twsec"))).toBe(true);
+  expect(await page.locator("#view h2#twH").count()).toBe(0);
+  expect(await page.evaluate(() => !!(document.getElementById("copyBoardTop").compareDocumentPosition(document.getElementById("twH")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  expect(await page.evaluate(() => board())).not.toContain("Changes to the terms");
+  const f = await facts(page, "microsoft-365");
+  await expect(f).toContainText(/Facts checked: \d+ \w+ \d{4}\./);
+  await expect(f).toContainText(`Supplier's pages last read: ${longDate(RUN)}.`);
+  await expect(f).not.toContainText("Recent changes to its terms");
+  // A page not read at the last run: no read date shown (that is for the library review).
+  const d = await facts(page, "dropbox");
+  await expect(d).toContainText("Facts checked:");
+  await expect(d).not.toContainText("pages last read");
+});
+
+test("none of the person's tools is watched: no section", async ({ page }) => {
+  await serve(page, "var TERMS_WATCH=" + JSON.stringify({ run: RUN, tools: { "not-in-the-example": { checked: RUN, changed: [] } } }) + ";");
+  await fresh(page);
+  await step(page, 3);
+  await expect(page.locator("#todoH")).toBeVisible();
+  expect(await page.locator(".twsec").count()).toBe(0);
 });
 
 test("recent changes show in What to do, the facts panel and the summary, escaped", async ({ page }) => {
@@ -73,9 +104,9 @@ test("recent changes show in What to do, the facts panel and the summary, escape
   await step(page, 3);
   const sec = page.locator(".twsec");
   await expect(sec).toContainText("Changes to the terms of your tools in the last three months:");
-  await expect(sec).toContainText(`Mailchimp, ${longDate(RECENT)}, AI training: The supplier's terms now say content`);
+  await expect(sec).toContainText(`Mailchimp, ${longDate(RECENT)}, AI training: Test note, not a real change.`);
   await expect(sec).toContainText(`Zoom Pro, ${longDate(RECENT)}, Where data is kept: ${HOSTILE}`);
-  await expect(sec).not.toContainText("An old change");
+  await expect(sec).not.toContainText("an old change");
   await expect(sec).not.toContainText("No changes recorded");
   // The hostile note is text, not markup.
   expect(await sec.locator("img, li b b, li > b + b").count()).toBe(0);
@@ -86,7 +117,7 @@ test("recent changes show in What to do, the facts panel and the summary, escape
   expect(lines.length).toBe(1);
   expect(lines[0]).toMatch(/^Changes to the terms of our tools in the last three months: /);
   expect(lines[0]).toContain("Zoom Pro, " + longDate(RECENT) + ", Where data is kept: " + HOSTILE);
-  expect(lines[0]).not.toContain("An old change");
+  expect(lines[0]).not.toContain("an old change");
   // A sole trader's summary says "my".
   expect(await page.evaluate(() => { state.org = "sole"; return board(); })).toContain("Changes to the terms of my tools in the last three months: ");
   await page.evaluate(() => { state.org = "nonprofit"; });
@@ -135,6 +166,7 @@ for (const scheme of ["light", "dark"]) {
     await serve(page, stubbed());
     await fresh(page);
     await step(page, 3);
+    await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), scheme); // dark is the default (theme.js)
     const r = await new AxeBuilder({ page }).include(".twsec").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(r.violations.map((v) => `${v.impact} ${v.id}`)).toEqual([]);
     await facts(page, "zoom");
@@ -152,20 +184,23 @@ for (const width of [1280, 390]) {
     const sec = page.locator(".twsec");
     await sec.scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    if (SHOTS) await sec.screenshot({ path: path.join(SHOTS, `what-to-do-changes-${width}.png`) });
     const f = await facts(page, "zoom");
     await f.locator(".twfacts").scrollIntoViewIfNeeded();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    if (SHOTS) await f.locator(".twfacts").screenshot({ path: path.join(SHOTS, `facts-panel-${width}.png`) });
   });
 }
 
-test("screenshot of the section with the real file (no changes)", async ({ page }) => {
+test("screenshots of the new section and facts lines, default (dark) theme", async ({ page }) => {
   test.skip(!SHOTS, "only when TW_SHOTS is set");
-  for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    await fresh(page);
-    await step(page, 3);
-    await page.locator(".twsec").screenshot({ path: path.join(SHOTS, `what-to-do-real-${width}.png`) });
+  for (const [name, body] of [["changes", clean()], ["no-changes", stub()]]) {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await serve(page, body);
+      await fresh(page);
+      await step(page, 3);
+      await page.locator(".twsec").screenshot({ path: path.join(SHOTS, `section-${name}-${width}.png`) });
+      if (name === "changes") await (await facts(page, "zoom")).locator(".twfacts").screenshot({ path: path.join(SHOTS, `facts-${width}.png`) });
+      await page.unroute("**/assets/terms-watch.js*");
+    }
   }
 });
