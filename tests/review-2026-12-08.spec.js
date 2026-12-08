@@ -116,3 +116,22 @@ test("1a-3: devices not yet answered show as waiting for answers, with a button 
   await expect(page.locator("#askH")).toHaveText("Laptops on Windows 11");
   expect(errors).toEqual([]);
 });
+
+// ---------- 1a-4: the chips do not move when one is ticked ----------
+test("1a-4: ticking and unticking a chip at 555px does not move the chips; the count is said below them", async ({ page }) => {
+  await page.setViewportSize({ width: 555, height: 900 });
+  await fresh(page);
+  await page.click("#startNew");
+  await page.waitForFunction(() => state.step === 2);
+  const y = (id) => page.locator(`[data-lib="${id}"]`).evaluate((e) => Math.round(e.getBoundingClientRect().top + window.scrollY));
+  const before = [await y("microsoft-365"), await y("google-workspace")];
+  await page.click('[data-lib="microsoft-365"]');
+  await expect(page.locator("#pickCount")).toContainText("Added Microsoft 365. 1 tool chosen");
+  expect([await y("microsoft-365"), await y("google-workspace")]).toEqual(before);
+  await page.click('[data-lib="microsoft-365"]');
+  await expect(page.locator("#view .undo")).toContainText("Removed Microsoft 365");
+  expect([await y("microsoft-365"), await y("google-workspace")]).toEqual(before);
+  // Both messages are after the chips in the page.
+  const after = await page.evaluate(() => { const c = document.querySelector('[data-lib="microsoft-365"]'); return [document.getElementById("pickCount"), document.querySelector("#view .undo")].map((e) => !!(c.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+  expect(after).toEqual([true, true]);
+});
