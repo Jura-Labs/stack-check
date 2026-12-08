@@ -706,10 +706,10 @@ S.dkNonprofit = {
   title: "Danish non-profit (EU): A decision for the board, Danish tools, Windows 11",
   org: "nonprofit", loc: "EU", home: "DK", ccy: "DKK", ml: "Mission", decLabel: "A decision for the board", tr: "board",
   tools: [
-    { lib: "e-conomic", name: "e-conomic", a: g({ data: "Personal" }), L: "GGGGN", act: "Keep", zone: "in", map: "UK, EU or EEA, country not stated", owner: null },
-    { lib: "foreninglet", name: "ForeningLet", a: g({ data: "Personal", ai: "No", rights: "Some concerns", env: "None known", fits: "Yes" }), L: "GGGGA", act: "Keep", zone: "in", map: "UK, EU or EEA, country not stated", owner: null },
+    { lib: "e-conomic", name: "e-conomic", a: g({ data: "Personal" }), L: "GGGGN", act: "Keep", zone: "in", map: "EU or EEA, country not stated", owner: null },
+    { lib: "foreninglet", name: "ForeningLet", a: g({ data: "Personal", ai: "No", rights: "Some concerns", env: "None known", fits: "Yes" }), L: "GGGGA", act: "Keep", zone: "in", map: "EU or EEA, country not stated", owner: null },
     // Outside the UK, Microsoft 365 pre-fills its EU region, not the London and Cardiff site (change 9).
-    { lib: "microsoft-365", name: "Microsoft 365", a: g({ data: "Personal", based: ELSE }), L: "GGGGN", act: "Keep", zone: "in", map: "UK, EU or EEA, country not stated", owner: null, law: "Microsoft 365: United States" },
+    { lib: "microsoft-365", name: "Microsoft 365", a: g({ data: "Personal", based: ELSE }), L: "GGGGN", act: "Keep", zone: "in", map: "EU or EEA, country not stated", owner: null, law: "Microsoft 365: United States" },
     { lib: "mobilepay", name: "MobilePay (MyShop, Donations)", a: g({ data: "Personal", loc: "DK", ai: "Yes", fits: "Needs discussion" }), L: "GGGGR", act: "A decision for the board", zone: "in", map: "Denmark", owner: "Your board",
       step: ["Take the values concern to your board. Record who approved the trade-off, or plan a change."], reasons: ["The supplier uses information about people that you keep in it to train its AI."] },
     { custom: { name: "Official post mailbox", job: "Official post", k: "Software" }, name: "Official post mailbox", a: g({ data: "Sensitive", signin: "No", loc: "DK" }), L: "RGGGN", act: "Fix it ourselves, now", zone: "in", map: "Denmark", owner: "Office manager",

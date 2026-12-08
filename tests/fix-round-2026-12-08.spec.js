@@ -1,0 +1,89 @@
+// Technology Check (W48-19): the fix round after the verifiers of 8 December 2026 (accessibility, audience and
+// privacy), with Paul's decisions of the same day. scoring.js is unchanged: where a test touches the plan, it checks
+// that each tool's light values and suggested action are as scoring.js gives them, and that the plan only regroups
+// the words of nextStep.
+const { test, expect } = require("@playwright/test");
+const { watchErrors, fresh } = require("./helpers");
+
+async function ownList(page, tools, org = "nonprofit", loc = "UK") {
+  await page.evaluate(({ tools, org, loc }) => {
+    state = blank(); state.mode = "own"; state.org = org; state.loc = loc; state.home = loc === "UK" ? "GB" : loc === "EU" ? "DK" : "";
+    tools.forEach((x) => { const t = Object.assign(fromLib(x.lib ? BYID[x.lib] : { name: x.name, job: "" }), x.a || {}); state.tools.push(t); });
+    render();
+  }, { tools, org, loc });
+}
+const toTool = (page, i) => page.evaluate((i) => { go(3); state.allPage = false; state.grid = false; state.qmode = false; state.cur = i; render(); }, i);
+const FULL = { owner: "Office manager", account: "Organisation", admins: "Two or more", depend: "Important", data: "Personal", signin: "Yes", recovery: "Yes", copy: "Yes", value: "Green" };
+
+test("item 1: Not now on the save prompt gives focus to the next button, in question-first mode too", async ({ page }) => {
+  const errors = watchErrors(page);
+  await fresh(page);
+  await ownList(page, [{ lib: "microsoft-365" }, { lib: "zoom" }]);
+  await toTool(page, 0);
+  await page.evaluate(() => { SAVE_SHOW = true; drawSavePrompt(); });
+  await page.click("#savePromptLater");
+  await expect(page.locator("#nextT")).toBeFocused();
+  await page.click("#toQF");
+  await expect(page.locator("#qfH")).toBeVisible();
+  await page.evaluate(() => { SAVE_SHOW = true; drawSavePrompt(); });
+  await page.click("#savePromptLater");
+  await expect(page.locator("#savePromptLater")).toHaveCount(0);
+  await expect(page.locator("#qfNext")).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("item 11: the map does not offer the UK for an organisation outside it; a UK one is as before", async ({ page }) => {
+  await fresh(page);
+  const tool = [{ name: "Rota sheet", a: Object.assign({}, FULL, { kind: "Software", exp: "Yes", where: "UK, EU or EEA", based: "UK, EU or EEA" }) }];
+  for (const [loc, want, not] of [["EU", "EU or EEA, country not stated", "UK, EU or EEA, country not stated"], ["UK", "UK, EU or EEA, country not stated", null]]) {
+    await ownList(page, tool, "nonprofit", loc);
+    const labels = await page.evaluate(() => { go(4); const d = document.querySelector('details[data-fold="fits"]'); d.open = true; return document.querySelector("#whereH").closest("section").textContent; });
+    expect(labels).toContain(want);
+    if (not) expect(labels).not.toContain(not);
+  }
+});
+
+test("item 13: the all-jobs button says what it will do next, and stays a toggle", async ({ page }) => {
+  await fresh(page);
+  await page.click("#startNew");
+  const b = page.locator("#allJobs");
+  await expect(b).toHaveText("Show all jobs on one page");
+  await expect(b).toHaveAttribute("aria-pressed", "false");
+  await b.click();
+  await expect(page.locator("#allJobs")).toHaveText("Show one job at a time");
+  await expect(page.locator("#allJobs")).toHaveAttribute("aria-pressed", "true");
+  await page.click("#allJobs");
+  await expect(page.locator("#allJobs")).toHaveText("Show all jobs on one page");
+});
+
+test("item 15: the third answer to the questions for all tools says what happens, and stores the same value", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "mailchimp" }, { lib: "zoom" }]);
+  await page.evaluate(() => { go(3); state.allPage = true; render(); });
+  for (const k of ["account", "admins"]) {
+    const card = page.locator(`label.bopt:has(input[name="all-${k}"][value="Mixed"])`);
+    await expect(card).toContainText("It varies, or not sure");
+    await expect(card).toContainText("You answer it on each tool");
+    await expect(card).not.toContainText("Nothing is filled in");
+    await card.click();
+    expect(await page.evaluate((k) => state.all[k], k)).toBe("Mixed");
+  }
+});
+
+test("item 20: a cell is a formula even behind invisible characters, in the CSV and in copied text", async ({ page }) => {
+  await fresh(page);
+  const r = await page.evaluate(() => ["​=1+1", "﻿+1", "‌-1", "‍@SUM(A1)", "\u0001=1", "\u0007 ​=1", "=1", " @x", "ok", "a=b", "​\"=1"]
+    .map((v) => [formulaSafe(v), tsvCell(v)]));
+  const quoted = (s) => s.startsWith("'");
+  // Every one with a formula character after invisible characters is made safe; the plain ones are left alone.
+  expect(r.slice(0, 8).map((x) => quoted(x[0]) && quoted(x[1]))).toEqual(Array(8).fill(true));
+  expect(r[8]).toEqual(["ok", "ok"]);
+  expect(r[9]).toEqual(["a=b", "a=b"]);
+  // Copied text also guards a double quote after invisible characters (it could be unwrapped on paste).
+  expect(quoted(r[10][1])).toBe(true);
+  // The cell keeps its own characters: only the apostrophe is added.
+  expect(r[0][0]).toBe("'​=1+1");
+  // And in a downloaded CSV, a tool named so is written as text.
+  const csv = await page.evaluate(() => csvText([["Tool"], ["​=HYPERLINK(\"x\")"]]));
+  expect(csv).toContain("\"'​=HYPERLINK(\"\"x\"\")\"");
+});

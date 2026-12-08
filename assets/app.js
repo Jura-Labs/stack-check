@@ -560,6 +560,9 @@ var EU27="AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO S
 var UKEU={GB:1,EU:1,NO:1,IS:1,LI:1};EU27.forEach(function(c){UKEU[c]=1;});
 var PLACE={GB:"United Kingdom",IE:"Ireland",AT:"Austria",BE:"Belgium",BG:"Bulgaria",HR:"Croatia",CY:"Cyprus",CZ:"Czechia",DK:"Denmark",EE:"Estonia",FI:"Finland",FR:"France",DE:"Germany",GR:"Greece",HU:"Hungary",IT:"Italy",LV:"Latvia",LT:"Lithuania",LU:"Luxembourg",MT:"Malta",NL:"Netherlands",PL:"Poland",PT:"Portugal",RO:"Romania",SK:"Slovakia",SI:"Slovenia",ES:"Spain",SE:"Sweden",
   EU:"UK, EU or EEA, country not stated",CH:"Switzerland",NO:"Norway",IS:"Iceland",LI:"Liechtenstein",US:"United States",OTHER:"Elsewhere",UNKNOWN:"Not sure where",OFFICE:"Your office and devices"};
+// Fix round (audience item 11): for an organisation outside the UK, an EU or EEA place with no country is not offered
+// the UK in its name (on the map, its table and the place list). Wording only: the stored value is still "EU".
+Object.defineProperty(PLACE,"EU",{enumerable:true,get:function(){return (typeof state!=="undefined"&&state&&state.loc&&state.loc!=="UK"?"EU or EEA":"UK, EU or EEA")+", country not stated";}});
 var PLACE_OPTS=["GB","IE"].concat(EU27.filter(function(c){return c!=="IE";}).sort(function(a,b){return PLACE[a].localeCompare(PLACE[b]);}),["EU","CH","NO","IS","LI","US","OTHER"]);
 var SITE={"microsoft-365":"LON","microsoft-teams":"LON","microsoft-365-copilot":"LON","microsoft-copilot":"LON","hetzner-storage-share":"FAL","plausible-analytics":"FAL","mailbox-org":"BER","typeform":"VA","mattermost-cloud":"VA","matomo-cloud":"FRA","donorfy":"DUB","sage-accounting":"DUB","ticket-tailor":"DUB"};
 var SITE_NAME={LON:"London and Cardiff",FAL:"Falkenstein",BER:"Berlin",VA:"Virginia",FRA:"Frankfurt",DUB:"Dublin"};
@@ -585,7 +588,7 @@ function placeLabel(M,c,site){
   if(site)return SITE_NAME[site];
   if(c==="OFFICE")return officeOnSide(M)?"":"Your office";
   if(M.box[c])return "";
-  return c==="US"?"Place not stated":(SHORT[c]||PLACE[c])+(c==="EU"?", country not stated":", place not stated");
+    return c==="US"?"Place not stated":(c==="EU"?PLACE.EU:(SHORT[c]||PLACE[c])+", place not stated");
 }
 function onDevice(t){return dev(t)||app(t);}
 function outside(c){return !!c&&!UKEU[c]&&c!=="UNKNOWN"&&c!=="OFFICE";}
@@ -953,7 +956,7 @@ function renderPick(){
     '<div class="s6 field"><label for="findTool">Know what you use? Find a tool</label><input type="search" id="findTool" placeholder="Type to filter the list" autocomplete="off" value="'+esc(state.findQ||"")+'"><span id="findNone" class="small muted" role="status" aria-live="polite">'+(state.findQ?esc(FIND_MSG):"")+'</span></div><div class="groups">';
   var byG={};LIB.forEach(function(g){byG[g.g]=g;});
   // W48-19 review (phase 5d): people who know their tools can see all ten jobs on one page.
-  h+='<div class="row small jobmode"><p id="jobProgress">'+jobProgressText(findQ)+'</p><button type="button" class="btn ghost small" id="allJobs" aria-pressed="'+(state.allJobs?"true":"false")+'">Show all jobs on one page</button></div>';
+  h+='<div class="row small jobmode"><p id="jobProgress">'+jobProgressText(findQ)+'</p><button type="button" class="btn ghost small" id="allJobs" aria-pressed="'+(state.allJobs?"true":"false")+'">'+(state.allJobs?"Show one job at a time":"Show all jobs on one page")+'</button></div>';
   JOBS.forEach(function(job,ji){
   h+='<section class="job" data-job="'+ji+'"'+(findQ||state.allJobs||ji===state.job?"":" hidden")+' aria-labelledby="jobH'+ji+'"><h3 id="jobH'+ji+'" tabindex="-1"><span class="vh">Job '+(ji+1)+' of '+J+': </span>'+esc(jobQ(ji))+'</h3>'+
     // W48-19 review (job list): Teams and Meet are part of a bundle ticked on job 1.
@@ -1187,7 +1190,8 @@ function drawSavePrompt(){
   var a=state.tools.filter(essentialsDone).length;
   s.innerHTML='<div class="saveprompt" role="group" aria-labelledby="savePromptT"><p id="savePromptT"><b>'+plural(a,"tool")+' answered.</b> Your answers are only in this browser. Save them to a file, so you can carry on later or on another computer.</p><div class="row"><button type="button" class="btn primary" id="savePromptSave">Save to a file</button><button type="button" class="btn ghost" id="savePromptLater">Not now</button></div></div>';
   document.getElementById("savePromptSave").addEventListener("click",function(){saveToFile();SAVE_SHOW=false;s.innerHTML='<p class="small saveprompt done" tabindex="-1" id="savePromptDone">Saved. Look in your downloads folder.</p>';document.getElementById("savePromptDone").focus();});
-  document.getElementById("savePromptLater").addEventListener("click",function(){SAVE_SHOW=false;s.innerHTML="";var nx=document.getElementById("nextT");if(nx)nx.focus();});
+  // Focus goes to the next button: Next tool, or Next question in question-first mode (fix round, a11y item 1).
+  document.getElementById("savePromptLater").addEventListener("click",function(){SAVE_SHOW=false;s.innerHTML="";var nx=document.getElementById("nextT")||document.getElementById("qfNext");if(nx)nx.focus();});
 }
 function askCount(t,i,n){var a=state.tools.filter(essentialsDone).length,f=askFields(t),q=f.filter(function(x){return !!t[x];}).length;
   var tops=topTools(),ti=tops.indexOf(t);
@@ -1217,8 +1221,8 @@ function renderAll(){
     '<p class="muted">Answer these once. Where you give one answer for most of your tools, we fill it in on each of them, marked “We filled this in, check it”. You can change it on any tool.</p><div class="bigqs">'+
     allQ("sso",sole?"Do you sign in to other tools with your Microsoft or Google account?":"Do people sign in to other tools with their Microsoft or Google account?",[["Most","Yes, for most tools","With a “Sign in with Microsoft” or “Sign in with Google” button"],["Some","For some tools",""],["No","No",""],[DK,"Not sure",""]],"")+
     (sso==="Most"||sso==="Some"||allIdp()?allQ("mfa",sole?"Is two-step sign-in (MFA) on for that account?":"Is two-step sign-in (MFA) on for everyone’s Microsoft or Google account?",[["Yes",sole?"Yes":"Yes, for everyone","A code from a phone app or a text, as well as the password"],["No","No, just a password",""],[DK,"Not sure",""]],sso==="Most"?"We fill this in for the Microsoft or Google account, and for the tools you sign in to with it.":"We fill this in for the Microsoft or Google account itself."):"")+
-    allQ("account",sole?"Are your tools’ accounts usually in your business’s name?":"Are your tools’ accounts usually in the organisation’s name?",[["Organisation","Yes, usually",""],["Mixed","It varies, or not sure","Nothing is filled in"]],sole?"Not your personal account, such as a personal Gmail.":"Not one person’s, such as a personal Gmail.")+
-    allQ("admins",sole?"If you were ill for a month, could someone you trust get into most of your tools?":"Do two or more people have full access to most of your tools?",sole?[["Two or more","Yes, someone else can",""],["One person","No, only me",""],["Mixed","It varies, or not sure","Nothing is filled in"]]:[["Two or more","Yes, two or more",""],["One person","No, usually only one",""],["Mixed","It varies, or not sure","Nothing is filled in"]],sole?"":"Full access means they can change settings and add or remove people.")+
+    allQ("account",sole?"Are your tools’ accounts usually in your business’s name?":"Are your tools’ accounts usually in the organisation’s name?",[["Organisation","Yes, usually",""],["Mixed","It varies, or not sure","You answer it on each tool"]],sole?"Not your personal account, such as a personal Gmail.":"Not one person’s, such as a personal Gmail.")+
+    allQ("admins",sole?"If you were ill for a month, could someone you trust get into most of your tools?":"Do two or more people have full access to most of your tools?",sole?[["Two or more","Yes, someone else can",""],["One person","No, only me",""],["Mixed","It varies, or not sure","You answer it on each tool"]]:[["Two or more","Yes, two or more",""],["One person","No, usually only one",""],["Mixed","It varies, or not sure","You answer it on each tool"]],sole?"":"Full access means they can change settings and add or remove people.")+
     '</div><p class="small muted">Laptops, phones and programs on your computers have their own questions, so nothing is filled in for them.</p><p id="allStatus" class="small" role="status" aria-live="polite"></p></section>'+
     '<div class="navrow"><button type="button" class="btn" id="allBack">Back to your list</button><button type="button" class="btn primary" id="allNext">'+(state.tools.length?"Next: "+esc(state.tools[0].name):"Next")+'</button></div>'+SAVE_ROW;
   view.innerHTML=h;bindSaveRow();
