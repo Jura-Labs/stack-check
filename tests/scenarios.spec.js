@@ -397,7 +397,10 @@ async function run(page, sc) {
   const keepNames = answeredT.filter((t) => t.act === "Keep").map((t) => t.name);
   soft(td.fine, "3.1: Working well line").toBe(keepNames.length && needT.length ? `No action needed: ${keepNames.join(", ")}.` : null);
   // 3.5: Worth a look names the tools with no action needed that have an amber (from the literals), each with a reason.
-  const worthT = answeredT.filter((t) => t.act === "Keep" && t.L.includes("A"));
+  // Fix round (audience item 16): a sole trader's tool whose only Check is "only you can get in" is already in the backup
+  // sign-in codes line on the plan, so Worth a look does not say it again (Canva here; Xero has another reason).
+  const onlyCodes = (t) => sc.org === "sole" && t.a && t.a.admins === "One person" && t.L.replace(/^.A/, "").indexOf("A") < 0 && !(t.a.data === "Personal" && t.a.where === ELSE) && !(t.a.data === "Sensitive");
+  const worthT = answeredT.filter((t) => t.act === "Keep" && t.L.includes("A") && !onlyCodes(t));
   soft(td.worth.map((x) => x.name), "3.5: Worth a look").toEqual(worthT.map((t) => t.name));
   for (const w of td.worth) soft(w.text.length, `3.5: Worth a look gives ${w.name} a reason`).toBeGreaterThan(w.name.length + 2);
   // The health table's chips count tools, not actions.

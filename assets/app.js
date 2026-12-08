@@ -316,6 +316,13 @@ function scored(t){return essentialsDone(t);}
 // while none of its four questions is answered, and Check until all four are.
 function healthKey(){var m=checkName("mission");return '<div class="legend small hkey"><span>'+pill("Green")+' no problem found</span><span>'+pill("Amber")+' something is unclear or could be better. '+esc(m)+' also shows Check until all four of its questions are answered</span><span>'+pill("Red")+' something is wrong</span><span>'+pill("")+' not answered yet. For '+esc(m)+': none of its four questions is answered</span></div>';}
 // Every reason a tool gets a Check or Problem, and the value answer's own (used by the health table and Worth a look).
+// Fix round (audience item 16): Worth a look leaves out what the plan already asks for: a sole trader's tools in the
+// backup sign-in codes line do not say again to keep backup codes. A tool with nothing else to say is not listed there.
+function worthReasons(t){var r=allReasons(t);
+  if(SOLE()&&t.admins==="One person"&&!app(t)&&soloTools().filter(scored).indexOf(t)>=0){var w=why(t);
+    var codes=w.control.filter(function(x){return /backup sign-in codes|could get into them if you were ill/.test(x);});r=r.filter(function(x){return codes.indexOf(x)<0;});}
+  return r;}
+function worthLook(t){return action(t)==="Keep"&&([safety(t),control(t),exitL(t),mission(t)].indexOf("Amber")>=0||t.value==="Amber")&&worthReasons(t).length>0;}
 function allReasons(t){var w=why(t),r=[].concat(w.safety,w.control,w.exit,w.mission);if(t.value==="Amber")r.push("You said it is only partly worth the cost.");if(t.value==="Red")r.push("You said it is hardly used, or you cannot afford it.");return r;}
 // W48-19 (review of 8 Dec 2026, bug 1): the register gives each tool one suggested action, the most urgent, so a
 // Problem on Free to leave or Someone in charge can sit behind a fix and have no action of its own. The rule is
@@ -366,7 +373,7 @@ function gapWords(done){var it=[];done.forEach(function(t){it=it.concat(gapItems
 // year (each tool's one suggested action, scoring.js), then the most urgent tool on the plan and its reasons (why()).
 function verdictText(done,lines){
   var n=[FIX,DECIDE,YEAR].map(function(a){return done.filter(function(t){return action(t)===a;}).length;});
-  if(!n[0]&&!n[1]&&!n[2])return "";
+  if(!n[0]&&!n[1]&&!n[2]&&!lines.length)return "";
   // Tools, not actions (the plan counts actions): a decision waiting on a fix counts as a decision too.
   n[1]+=done.filter(function(t){return action(t)===FIX&&pendingMission(t);}).length;
   var who=SOLE()?"your decision":"a decision from your "+TR(),first=n[0]?0:n[1]?1:2,parts=[];
@@ -374,7 +381,18 @@ function verdictText(done,lines){
   if(n[0])parts.push(c(0)+(n[0]===1?"needs":"need")+" fixing now");
   if(n[1])parts.push(c(1)+(n[1]===1?"needs ":"need ")+who);
   if(n[2])parts.push(c(2)+(n[2]===1?"is":"are")+" for this year");
-  var s=(n[0]?"":done.length<state.tools.length?"Nothing checked so far needs fixing now. ":"Nothing needs fixing now. ")+(parts.length>1?parts.slice(0,-1).join(", ")+" and "+parts[parts.length-1]:parts[0])+".";
+  function and(p){return p.length>1?p.slice(0,-1).join(", ")+" and "+p[p.length-1]:p[0];}
+  var s;
+  if(n[0])s=and(parts)+".";
+  else{
+    // Fix round (audience item 16): with no tool to fix now, the verdict counts the plan's actions, as the plan below
+    // does, so it never says "nothing" above a list of things to do.
+    var k=[0,1,2].map(function(i){return lines.filter(function(l){return l.k===i;}).length;}),pp=[];
+    if(k[0])pp.push(plural(k[0],"thing")+" to do now");
+    if(k[1])pp.push(plural(k[1],"decision")+" for "+(SOLE()?"you":"your "+TR()));
+    if(k[2])pp.push(plural(k[2],"thing")+" to do this year");
+    s=(k[0]?"":done.length<state.tools.length?"Nothing checked so far needs fixing now. ":"Nothing needs fixing now. ")+(pp.length?(function(x){return x.charAt(0).toUpperCase()+x.slice(1);})(and(pp))+".":"");
+  }
   // The most urgent: the first tool with a line of its own on the plan, or the first tool to fix in a grouped line.
   var l=lines.filter(function(x){return x.t;})[0],u=n[0]&&!(l&&action(l.t)===FIX)?done.filter(function(t){return action(t)===FIX;})[0]:l&&l.t;
   if(!u)return s;
@@ -1686,7 +1704,7 @@ function renderResults(){
   var first=lines.filter(function(l){return !lineDone(l);})[0];
   // F9: the plan says which actions are linked to a high priority.
   function prioTag(l){var hi=l.themes.filter(function(id){return id!=="safe"&&prioOf(id)==="High";}).map(themeName);return hi.length?'<span class="small whyprio" title="'+esc(hi.join(", "))+'">Linked to your '+(hi.length>1?"priorities":"priority")+'<span class="vh">: '+esc(hi.join(", "))+'</span></span>':"";}
-  var wl=fine0.filter(function(t){return [safety(t),control(t),exitL(t),mission(t)].indexOf("Amber")>=0||t.value==="Amber";});
+  var wl=fine0.filter(worthLook);
   var hi0=highThemes();
   var todo='<section class="stack todo" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p class="lead">'+esc(lead)+'</p>'+
     // W48-19 review (phase 2): the order is the verdict, the picture, the actions, then the detail.
@@ -1701,7 +1719,7 @@ function renderResults(){
       return '<div class="todogroup pcol k'+g[0]+(ls.length?"":" empty")+'"><h3><span class="when '+["now","dec","year"][g[0]]+'">'+esc(g[1])+'</span> <span class="small muted">('+ls.length+')</span></h3>'+(ls.length?'<ul>'+ls.map(function(l){var key=lineKey(l),on=lineDone(l);
         return '<li class="pcard'+(on?" done":"")+'"><label><input type="checkbox" data-done="'+key+'"'+(on?" checked":"")+'><span>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</span></label>'+prioTag(l)+'</li>';}).join("")+'</ul>':'<p class="small muted nonyet">None yet</p>')+'</div>';}).join("")+'</div>':"")+gapHtml(done)+
     // Worth a look: every reason, and the values questions' button where that is all that is missing (F16, decision 3).
-    (wl.length?'<div class="worthlook"><h3>Worth a look</h3><p class="small muted">No action needed, but each has something unclear or that could be better.</p><ul class="small">'+wl.map(function(t){return '<li><b>'+esc(t.name)+':</b> '+esc(allReasons(t).join(" "))+valuesBtn(t)+'</li>';}).join("")+'</ul></div>':"")+
+    (wl.length?'<div class="worthlook"><h3>Worth a look</h3><p class="small muted">No action needed, but each has something unclear or that could be better.</p><ul class="small">'+wl.map(function(t){return '<li><b>'+esc(t.name)+':</b> '+esc(worthReasons(t).join(" "))+valuesBtn(t)+'</li>';}).join("")+'</ul></div>':"")+
     (fine0.length&&needs?'<p class="small"><b>No action needed:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
     // W48-19 review (phase 2, item 6): the summary can be read here before it is copied.
     '<div class="row"><button type="button" class="btn" id="previewTop" aria-expanded="false" aria-controls="sumPreview">See the summary first</button><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="shareTop" hidden aria-describedby="shareNote">Share the summary</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><p class="small muted" id="shareNote" hidden>Share passes the summary to the app you choose.</p><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea><button type="button" class="btn ghost small" id="selAllTop" hidden>Select all</button>'+
@@ -1913,8 +1931,8 @@ function board(){
   sec(1,me2?"3. What I need to decide":"3. What we need you to decide","None");
   sec(2,me2?"4. What I will look at this year":"4. What we will look at this year","None");
   // 3.5 r3 (F7): Worth a look reaches the summary too: no action, but something unclear or that could be better.
-  var wl=d.filter(function(t){return action(t)==="Keep"&&([safety(t),control(t),exitL(t),mission(t)].indexOf("Amber")>=0||t.value==="Amber");});
-  if(wl.length){L.push("Worth a look (no action needed):");wl.forEach(function(t){var r=oneLine(allReasons(t).join(" "));L.push("- "+oneLine(t.name)+": "+(me?my(r).replace(/\bYou\b/g,"I").replace(/\byou\b/g,"I"):r.replace(/\bYou\b/g,"We").replace(/\byour\b/g,"our").replace(/\byou\b/g,"we")));});L.push("");}
+  var wl=d.filter(worthLook);
+  if(wl.length){L.push("Worth a look (no action needed):");wl.forEach(function(t){var r=oneLine(worthReasons(t).join(" "));L.push("- "+oneLine(t.name)+": "+(me?my(r).replace(/\bYou\b/g,"I").replace(/\byou\b/g,"I"):r.replace(/\bYou\b/g,"We").replace(/\byour\b/g,"our").replace(/\byou\b/g,"we")));});L.push("");}
   // Supplier-terms watch (W48-19): one line, only when a checked tool's terms changed in the last three months.
   var tw=twRun()?twTools().filter(function(x){return x.ch.length;}):[];
   if(tw.length)L.push("Changes to the terms of "+our+" tools in the last three months: "+tw.map(function(x){return x.ch.map(function(c){return oneLine(x.t.name)+", "+longDate(c.date)+", "+twTheme(c.theme)+": "+oneLine(c.note).replace(/[.;\s]+$/,"");}).join("; ");}).join("; ")+".","");

@@ -215,6 +215,26 @@ test("item 9: the summary reads on its own: counts of the tools answered, critic
   expect(b).not.toContain("after the fix above");
 });
 
+test("item 16: with nothing to fix now, the verdict counts the plan's actions; Worth a look does not repeat an action", async ({ page }) => {
+  await fresh(page);
+  const solo = { owner: "Me", account: "Organisation", admins: "One person", depend: "Important", data: "Internal", signin: "Yes", recovery: "No", copy: "Yes", value: "Green" };
+  await ownList(page, [{ lib: "xero", a: solo }, { lib: "canva", a: solo }, { lib: "google-workspace", a: Object.assign({}, solo, { value: "Amber" }) }], "sole");
+  const r = await page.evaluate(() => { go(4); return { acts: state.tools.map(action), lines: planLines(state.tools.filter(scored)).map((l) => [l.k, l.text]) }; });
+  expect(r.acts).toEqual(["Keep", "Keep", "Keep"]);
+  const yr = r.lines.filter((l) => l[0] === 2).length;
+  expect(yr).toBeGreaterThan(0);
+  await expect(page.locator("#verdict")).toHaveText(new RegExp(`^Nothing needs fixing now\\. ${yr} things? to do this year\\.`));
+  // The backup sign-in codes are an action already: Worth a look does not say them again.
+  expect(r.lines.some((l) => /backup sign-in codes/.test(l[1]))).toBe(true);
+  const wl = page.locator(".worthlook");
+  await expect(wl).not.toContainText("backup sign-in codes");
+  await expect(wl).toContainText("Xero: You can only download some of the information.");
+  // Google Workspace still has something to say (only partly worth the cost).
+  await expect(wl).toContainText("Google Workspace: You said it is only partly worth the cost.");
+  const b = await page.evaluate(() => board());
+  expect(b.split("Worth a look")[1] || "").not.toContain("backup sign-in codes");
+});
+
 test("key tools: a file saved before the decision opens with the key tools' Critical as the person's answer", async ({ page }) => {
   await fresh(page);
   const out = await page.evaluate(() => {
