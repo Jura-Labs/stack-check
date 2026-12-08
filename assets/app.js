@@ -480,7 +480,7 @@ function isPre(t,f){if(!t||!t[f])return false;var l=preList(t);return l?l.indexO
 function markPre(t,f,on){var l=preList(t)||["where","based","open","exp"].filter(function(x){return fromResearch(t,x);});
   l=l.filter(function(x){return x!==f;});if(on)l.push(f);t.pre=l.join(" ");}
 // Where a filled-in answer came from.
-function preFrom(t,f){return f==="depend"?"key":f==="account"||f==="admins"||(f==="signin"&&!app(t))?"all":"lib";}
+function preFrom(t,f){var l=t&&t.lib&&BYID[t.lib];return f==="depend"?"key":f==="account"||f==="admins"||(f==="signin"&&!(app(t)&&l&&l.mfa==="no"))?"all":"lib";}
 var PRE_WHY={lib:"from the supplier's pages",all:"from your answers for all tools",key:"from your key tools"};
 function preNote(t,f){if(!isPre(t,f))return "";return '<span class="prefill small" id="pre-'+f+'-'+esc(t.key)+'"><b>We filled this in, check it</b> <span class="muted">('+PRE_WHY[preFrom(t,f)]+')</span></span>';}
 // The person answered (or chose the same answer again): the mark goes.
@@ -810,7 +810,7 @@ function render(){
   // sentence (claims row 28) always stays (28 Oct 2026).
   if(top)top.classList.toggle("inner",state.step>=1);
   // On step 1 the link goes past "Who is this for?" to the list of tools itself.
-  var sk=document.querySelector("a.skip");if(sk){sk.textContent=HOWV?"Skip to How this works":["Skip to the start","Skip to what matters","Skip to your tools","Skip to the questions","Skip to what to do"][state.step]||"Skip to the questions";sk.setAttribute("href",state.step===2&&!HOWV?"#pickH":"#view");}
+  var sk=document.querySelector("a.skip");if(sk){sk.textContent=HOWV?"Skip to How this works":["Skip to the start","Skip to what matters","Skip to your tools","Skip to the questions","Skip to what to do"][state.step]||"Skip to the questions";sk.setAttribute("href",state.step===2&&!HOWV?(state.review&&state.mode!=="example"&&state.tools.length?"#revH":"#pickH"):"#view");}
   var pd=document.getElementById("printDate");if(pd)pd.textContent="Printed "+new Date().toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})+" from Technology Check "+document.getElementById("version").textContent+".";
   stepCounts();
   [1,2,3].forEach(function(n){var b=document.getElementById("nav"+n);if(!HOWV&&NAVOF[state.step]===n)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");});
@@ -897,10 +897,14 @@ function renderReview(){
   document.getElementById("revBack").addEventListener("click",function(){state.review=false;render();focusHeading("#pickH");});
   document.getElementById("revNext").addEventListener("click",toQuestions);
 }
+function topFirst(){var top=state.tools.filter(function(t){return t.top===true;});if(!top.length)return;
+  // Done in place (the same array), so anything holding the list still sees it.
+  // The tool being looked at stays the one looked at (Answer them, a waiting tool's button).
+  var cur=state.tools[state.cur],rest=state.tools.filter(function(t){return t.top!==true;}),all=top.concat(rest);state.tools.length=0;Array.prototype.push.apply(state.tools,all);
+  if(cur)state.cur=state.tools.indexOf(cur);}
 // Phase 5b: the key tools come first in step 2 (the list keeps its order otherwise), after the questions for all tools.
 function toQuestions(){
-  var top=state.tools.filter(function(t){return t.top===true;}),rest=state.tools.filter(function(t){return t.top!==true;});
-  state.tools=top.concat(rest);
+  topFirst();
   HOWV=false;state.review=false;state.step=3;state.howPage=false;state.grid=false;state.allPage=true;state.cur=0;UNDO=null;
   render();window.scrollTo({top:0});focusHeading("#allH");
 }
@@ -908,7 +912,9 @@ function toQuestions(){
 function quickHtml(i){
   var t=state.tools[i];if(!t||t.top!==true)return "";
   var later=state.tools.slice(i+1);if(later.some(function(x){return x.top===true;})||!later.length)return "";
-  var wait=state.tools.filter(function(x,j){return j!==i&&!essentialsDone(x)&&x.top!==true;}).length;
+  // Shown once every key tool is answered, so the first results always have them in.
+  if(!topTools().every(essentialsDone))return "";
+  var wait=state.tools.filter(function(x){return !essentialsDone(x);}).length;
   return '<div class="quick" role="group" aria-labelledby="quickT"><p id="quickT"><b>That is your last key tool.</b> You can see your first results now. '+(wait?"The other "+plural(wait,"tool")+" will show as waiting for answers until you answer them.":"")+'</p><div class="row"><button type="button" class="btn primary" id="quickGo">See your first results</button><span class="small muted">Or carry on with the next tool.</span></div></div>';
 }
 function jobProgressText(q){return q?"Showing every job that matches.":state.allJobs?"All "+JOBS.length+" jobs, on one page.":"Job "+((state.job||0)+1)+" of "+JOBS.length+".";}
@@ -1277,7 +1283,7 @@ function renderAsk(){
     q("env",t,"Are there environmental concerns?","Energy use, the energy AI uses, duplicate tools, and how long your devices last.")+
     txt("approved",t,"Who agreed to keep using it despite the concerns, and when?","",sole?"For example: Me, June 2026":"For example: Chair, June 2026"))+
     '</div></details>';
-  h+='</section>'+quickHtml(i)+'<div id="savePromptSlot"></div><div class="navrow"><button type="button" class="btn" id="prevT">'+(i===0?"Back to the list":"Previous tool")+'</button><span class="row">'+(i<n-1?'<button type="button" class="btn ghost" id="toResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="nextT">'+(i===n-1?"See what to do":"Next tool")+'</button></span></div>'+SAVE_ROW;
+  h+='</section><div id="quickSlot">'+quickHtml(i)+'</div><div id="savePromptSlot"></div><div class="navrow"><button type="button" class="btn" id="prevT">'+(i===0?"Back to the list":"Previous tool")+'</button><span class="row">'+(i<n-1?'<button type="button" class="btn ghost" id="toResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="nextT">'+(i===n-1?"See what to do":"Next tool")+'</button></span></div>'+SAVE_ROW;
   view.innerHTML=h;
   var rerender={kind:1,data:1,depend:1,signin:1};
   Object.keys(OPT).forEach(function(f){view.querySelectorAll('input[name="'+f+'-'+k+'"]').forEach(function(r){
@@ -1299,7 +1305,7 @@ function renderAsk(){
   view.querySelectorAll("[data-jump]").forEach(function(b){b.addEventListener("click",function(){state.cur=+b.dataset.jump;render();focusHeading("#askH");});});
   document.getElementById("prevT").addEventListener("click",function(){if(i===0)go(2);else{state.cur--;render();window.scrollTo({top:0});focusHeading("#askH");}});
   var tr=document.getElementById("toResults");if(tr)tr.addEventListener("click",function(){go(4);});
-  var qg=document.getElementById("quickGo");if(qg)qg.addEventListener("click",function(){go(4);});
+  function bindQuick(){var qg=document.getElementById("quickGo");if(qg)qg.addEventListener("click",function(){go(4);});}bindQuick();
   var hw=document.getElementById("toHowW");if(hw)hw.addEventListener("click",toHowPage);
   var aq=document.getElementById("toAllQ");if(aq)aq.addEventListener("click",function(){state.allPage=true;render();window.scrollTo({top:0});focusHeading("#allH");});
   var tg=document.getElementById("toGrid");if(tg)tg.addEventListener("click",function(){state.grid=true;render();focusHeading("#gridH");});
@@ -1309,6 +1315,8 @@ function renderAsk(){
   drawSavePrompt();liveUpdate(t,true);savePromptCheck(true);
   function partial(){
     liveUpdate(t,false);savePromptCheck(false);
+    // The quick check appears once the last key tool is answered (not announced: it sits above the buttons).
+    var qs=document.getElementById("quickSlot");if(qs){var qh=quickHtml(i);if(qs.innerHTML!==qh){qs.innerHTML=qh;bindQuick();}}
     // Write the note only when it changes: a live region re-reads a replaced node on every keystroke (a11y audit of PR #47).
     var af=document.getElementById("aiFlag"),fh=aiFlag(t);if(af&&af.innerHTML!==fh)af.innerHTML=fh;
     var ps=document.getElementById("peopleSum");if(ps){var cr=t.depend==="Critical"&&!dev(t)&&!app(t),fs=["access","whyhave"].concat(cr?["supc","notice","others"]:[]);ps.textContent="People"+(cr?" and the supplier":"")+" (optional, "+fs.filter(function(f){return t[f];}).length+" of "+fs.length+" answered)";}
@@ -1724,7 +1732,7 @@ function stepTitle(){document.title=HOWV?"How this works: Technology Check":stat
 // On a step change, move focus to the new step's first heading, so keyboard and
 // screen-reader users start at the top of the new content (WCAG 2.4.3).
 function focusHeading(sel){var h=document.querySelector(sel||"#view > .banner, #view h2");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}}
-function go(n){HOWV=false;state.step=n;state.howPage=false;state.allPage=false;state.review=false;if(n!==2)UNDO=null;render();window.scrollTo({top:0});focusHeading();}
+function go(n){if(n===3&&state.step!==3)topFirst();HOWV=false;state.step=n;state.howPage=false;state.allPage=false;state.review=false;if(n!==2)UNDO=null;render();window.scrollTo({top:0});focusHeading();}
 // Keep focused fields clear of the sticky step bar (WCAG 2.2, 2.4.11). A bar taller than a fifth of
 // the screen (large text on a phone) scrolls with the page instead, and then needs no padding (2 Nov 2026).
 // Above phone width the three steps are one row where they fit, otherwise one a row (3.0), never

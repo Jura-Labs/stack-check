@@ -26,6 +26,8 @@ test("phase 5a: the end of step 1 shows the list by job, and up to five key tool
   await page.click("#toAsk");
   await expect(page.locator("#revH")).toHaveText("Your list: 11 tools");
   await expect(page.locator("#revH")).toBeFocused();
+  // The skip link goes to this screen's heading.
+  await expect(page.locator("a.skip")).toHaveAttribute("href", "#revH");
   // Grouped by job, in the order of the jobs; a tool typed in comes last.
   const heads = await page.locator(".revjob h4").allTextContents();
   expect(heads[0]).toBe("Email, files and passwords");
@@ -79,6 +81,9 @@ test("phase 5b: step 2 starts with the key tools, after the questions for all to
   await page.click("#allNext");
   await expect(page.locator("#askCount")).toContainText("Tool 1 of 11, key tool 1 of 3.");
   await expect(page.locator(".quick")).toHaveCount(0);
+  // At the last key tool, before the key tools are answered, there is no quick check yet.
+  await page.evaluate(() => { state.cur = 2; render(); });
+  await expect(page.locator(".quick")).toHaveCount(0);
   // Answer the three key tools (depend is filled in already, and marked).
   for (let i = 0; i < 3; i++) {
     await page.evaluate(({ i, a }) => { Object.assign(state.tools[i], a, { account: "Organisation", admins: "Two or more", signin: "Yes", recovery: "Yes" }); state.cur = i; render(); }, { i, a: ANS });
@@ -90,6 +95,11 @@ test("phase 5b: step 2 starts with the key tools, after the questions for all to
   await expect(page.locator("#notYet")).toContainText("Not answered yet:");
   await expect(page.locator("section.todo p.lead")).toHaveText(/^(All 3 tools checked so far are working well\.|\d of the 3 tools checked so far needs? attention\.)/);
   await expect(page.locator("section.todo")).not.toContainText("of your 11 tools");
+  // Nothing on the page says all the tools are fine: "Yes" for the basics is said of the tools checked so far.
+  await page.evaluate(() => { document.querySelectorAll("#view details").forEach((d) => { d.open = true; }); });
+  const all = await page.locator("#view").innerText();
+  expect(all).not.toMatch(/All \d+ of your tools|of your 11 tools|Yes\. None of the|Your tools? (is|are) working well/);
+  await expect(page.locator("#basicsH + p")).toHaveText(/^(So far, yes\. None of the 3 tools checked so far needs action now\. 8 tools are waiting for answers\.|\d of 3 tools needs? something doing\..*)$/);
   expect(await page.evaluate(() => state.tools.filter(scored).length)).toBe(3);
   expect(await page.evaluate(() => board())).toContain("8 tools are not answered yet and not included below.");
   await page.evaluate(() => { const d = document.querySelector("details.detail"); d.open = true; });
@@ -98,6 +108,17 @@ test("phase 5b: step 2 starts with the key tools, after the questions for all to
   await page.evaluate(() => { const f = document.querySelector('details[data-fold="fits"]'); f.open = true; });
   await expect(page.locator(".waiting").first()).toContainText("waiting for answers");
   expect(errors).toEqual([]);
+});
+
+test("phase 5b: from the step bar, step 2 also starts with the key tools, on the tool being looked at", async ({ page }) => {
+  await fresh(page);
+  await listOf(page, IDS);
+  await page.evaluate(() => { state.tools[5].top = true; state.tools[2].top = true; });
+  await page.click("#nav2");
+  expect(await page.evaluate(() => state.tools.map((t) => t.name).slice(0, 3))).toEqual(["Zoom", "Xero", "Microsoft 365"]);
+  // The tool being looked at stays the one looked at; its place in the list has moved.
+  await expect(page.locator("#askH")).toHaveText("Microsoft 365");
+  await expect(page.locator("#askCount")).toContainText("Tool 3 of 11.");
 });
 
 test("phase 5b: with no key tools the flow is as before, and the example skips the list's review", async ({ page }) => {
@@ -169,7 +190,8 @@ for (const width of [320, 555, 1100]) {
     const screens = {
       review: async () => { await page.click("#toAsk"); await page.locator("[data-top]").first().click(); },
       alljobs: async () => { await page.evaluate(() => { go(2); state.allJobs = true; render(); }); },
-      quick: async () => { await page.evaluate(() => { go(2); state.allJobs = false; }); await page.click("#toAsk"); await page.click("#revNext"); await page.click("#allNext"); },
+      quick: async () => { await page.evaluate(() => { go(2); state.allJobs = false; }); await page.click("#toAsk"); await page.click("#revNext"); await page.click("#allNext");
+        await page.evaluate((a) => { Object.assign(state.tools[0], a, { account: "Organisation", admins: "Two or more", signin: "Yes" }); render(); }, ANS); },
     };
     for (const [name, open] of Object.entries(screens)) {
       await open();

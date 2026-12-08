@@ -154,6 +154,9 @@ function bindMatters(){
 function basicsLine(done){
   var n=done.filter(function(t){return action(t)!=="Keep";}).length;
   if(!done.length)return "No tools are answered yet.";
+  // W48-19 review (phase 5b): with tools waiting for answers, "Yes" is said only of the tools checked so far.
+  var w=state.tools.length-done.length;
+  if(w&&!n)return "So far, yes. "+(done.length===1?"The tool checked so far needs no action now. ":"None of the "+done.length+" tools checked so far needs action now. ")+(w===1?"1 tool is":w+" tools are")+" waiting for answers.";
   // 3.5 r3 (F8, text review no. 12; F18): counts in words, and the list is looked at again once a year.
   if(done.length===1)return n?"Your tool needs something doing.":"Yes. Your tool needs no action now. Look at it again once a year.";
   return n?n+" of "+done.length+" tools need"+(n===1?"s":"")+" something doing."+(SOLE()?"":" Every organisation gets the same checks."):"Yes. None of the "+done.length+" tools needs action now. Look at this list again once a year.";

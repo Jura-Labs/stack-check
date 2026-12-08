@@ -85,6 +85,11 @@ test("phase 4a: a sole trader is asked in their own words, and a tool typed in t
   await page.evaluate(() => { state.allPage = false; state.cur = 1; render(); });
   await page.getByRole("group", { name: "What kind of tool is it?" }).getByLabel("Laptops or phones").check();
   expect(await page.evaluate(() => [state.tools[1].admins, state.tools[1].pre])).toEqual(["", ""]);
+  // A program typed in: a sign-in answer filled in from the questions for all tools goes too (it was never our research).
+  await page.evaluate(() => { state.tools[1].kind = ""; state.all = { mfa: "Yes", sso: "Most" }; applyDefaults(state.tools[1]); render(); });
+  expect(await page.evaluate(() => [state.tools[1].signin, preFrom(state.tools[1], "signin")])).toEqual(["Yes", "all"]);
+  await page.getByRole("group", { name: "What kind of tool is it?" }).getByLabel("A program on my computers").check();
+  expect(await page.evaluate(() => [state.tools[1].signin, isPre(state.tools[1], "signin")])).toEqual(["", false]);
 });
 
 test("phase 4b: answers from our research are marked one by one, and the sign-in answers follow what we found", async ({ page }) => {
