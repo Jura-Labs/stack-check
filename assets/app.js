@@ -956,6 +956,13 @@ function toQuestions(){
   HOWV=false;state.review=false;state.step=3;state.howPage=false;state.grid=false;state.qmode=false;state.allPage=true;state.cur=0;UNDO=null;
   render();window.scrollTo({top:0});focusHeading("#allH");
 }
+// Fix round (audience item 5): the first results open at What to do, not at the list of tools still waiting.
+function firstResults(){go(4);focusHeading("#todoH");}
+// Fix round (audience item 14): question-first mode offers the first results too, once every key tool is answered and
+// some other tool is not. It sits above the buttons, as on the tool page.
+function qfQuickHtml(){var tops=topTools();if(!tops.length||!tops.every(essentialsDone))return "";
+  var wait=state.tools.filter(function(x){return !essentialsDone(x);}).length;if(!wait)return "";
+  return '<div class="quick" role="group" aria-labelledby="quickT"><p id="quickT"><b>Your key tools are answered.</b> You can see your first results now. The other '+plural(wait,"tool")+' will show as waiting for answers until you answer them.</p><div class="row"><button type="button" class="btn primary" id="quickGo">See your first results</button><span class="small muted">Or carry on with the questions.</span></div></div>';}
 // Phase 5b: the quick check. After the last key tool, the first results can be seen; the others wait, and say so.
 function quickHtml(i){
   var t=state.tools[i];if(!t||t.top!==true)return "";
@@ -1362,9 +1369,11 @@ function renderQF(){
     (meanings.length?'<ul class="small muted qfmean">'+meanings.map(function(o){return '<li><b>'+esc(o[1])+':</b> '+esc(o[2])+'</li>';}).join("")+'</ul>':"")+
     (skipped.length?'<p class="small muted">Not asked for '+esc(skipped.map(function(t){return t.name;}).join(", "))+': it does not apply to '+(skipped.length===1?"it":"them")+'.</p>':"")+
     '<p id="askStatus" class="vh" role="status" aria-live="polite"></p><div class="qftools">'+q.items.map(function(it){return qfTool(it.t,q.f,it.x,head);}).join("")+'</div></section>'+
-    '<div id="savePromptSlot"></div><div class="navrow"><button type="button" class="btn" id="qfPrev">'+(qi===0?"Back to the list":"Previous question")+'</button><span class="row">'+(qi<qs.length-1?'<button type="button" class="btn ghost" id="qfResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="qfNext">'+(qi===qs.length-1?"See what to do":"Next question")+'</button></span></div>'+SAVE_ROW;
+    '<div id="quickSlot">'+qfQuickHtml()+'</div><div id="savePromptSlot"></div><div class="navrow"><button type="button" class="btn" id="qfPrev">'+(qi===0?"Back to the list":"Previous question")+'</button><span class="row">'+(qi<qs.length-1?'<button type="button" class="btn ghost" id="qfResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="qfNext">'+(qi===qs.length-1?"See what to do":"Next question")+'</button></span></div>'+SAVE_ROW;
   view.innerHTML=h;bindSaveRow();
-  function counted(){var l=qfList(),j=l.map(function(x){return x.f;}).indexOf(q.f);var c=document.getElementById("qfCount");if(c&&j>=0)c.textContent=qfCountText(l,j);stepCounts();savePromptCheck(false);save();}
+  function counted(){var l=qfList(),j=l.map(function(x){return x.f;}).indexOf(q.f);var c=document.getElementById("qfCount");if(c&&j>=0)c.textContent=qfCountText(l,j);stepCounts();savePromptCheck(false);
+    var qs=document.getElementById("quickSlot"),qh=qfQuickHtml();if(qs&&qs.innerHTML!==qh){qs.innerHTML=qh;bindQfQuick();}save();}
+  function bindQfQuick(){var qg=document.getElementById("quickGo");if(qg)qg.addEventListener("click",firstResults);}bindQfQuick();
   q.items.forEach(function(it){var t=it.t,f=q.f;
     view.querySelectorAll('input[name="'+f+'-'+t.key+'"]').forEach(function(r){
       // Choosing the answer we filled in, again, makes it the person's own (as on the tool page).
@@ -1472,7 +1481,7 @@ function renderAsk(){
   view.querySelectorAll("[data-jump]").forEach(function(b){b.addEventListener("click",function(){state.cur=+b.dataset.jump;render();focusHeading("#askH");});});
   document.getElementById("prevT").addEventListener("click",function(){if(i===0)go(2);else{state.cur--;render();window.scrollTo({top:0});focusHeading("#askH");}});
   var tr=document.getElementById("toResults");if(tr)tr.addEventListener("click",function(){go(4);});
-  function bindQuick(){var qg=document.getElementById("quickGo");if(qg)qg.addEventListener("click",function(){go(4);});}bindQuick();
+  function bindQuick(){var qg=document.getElementById("quickGo");if(qg)qg.addEventListener("click",firstResults);}bindQuick();
   var hw=document.getElementById("toHowW");if(hw)hw.addEventListener("click",toHowPage);
   var aq=document.getElementById("toAllQ");if(aq)aq.addEventListener("click",function(){state.allPage=true;render();window.scrollTo({top:0});focusHeading("#allH");});
   var tg=document.getElementById("toGrid");if(tg)tg.addEventListener("click",function(){state.grid=true;render();focusHeading("#gridH");});
@@ -1514,7 +1523,10 @@ function renderResults(){
   var h='',banner='';
   // 3.5 r3 (F2): a tool not fully answered is not checked anywhere (no light, no action, no map count), and is named here once.
   var notYet=ts.filter(function(t){return !scored(t);});
-  if(notYet.length)banner+='<div class="banner" role="status" id="notYet"><span><b>Not answered yet:</b> '+esc(notYet.map(function(t){return t.name;}).join(", "))+'. '+(notYet.length===1?"It still has questions to answer, so it is not checked yet.":"They still have questions to answer, so they are not checked yet.")+'</span><button type="button" class="btn" id="finish">Answer them</button></div>';
+  // Fix round (audience item 5): on a phone, a long list of names is folded behind a count, so What to do is near the top.
+  var nyNames=esc(notYet.map(function(t){return t.name;}).join(", "));
+  if(notYet.length)banner+='<div class="banner" role="status" id="notYet">'+(narrow()&&notYet.length>3?'<span><b>'+plural(notYet.length,"tool")+' not answered yet.</b> They are not checked yet.</span><details class="nyfold"><summary>Which ones</summary><p class="small">'+nyNames+'.</p></details>':
+    '<span><b>Not answered yet:</b> '+nyNames+'. '+(notYet.length===1?"It still has questions to answer, so it is not checked yet.":"They still have questions to answer, so they are not checked yet.")+'</span>')+'<button type="button" class="btn" id="finish">Answer them</button></div>';
   var lines0=planLines(done),nk=function(k){return lines0.filter(function(l){return l.k===k;}).length;};
   h+='<div class="tiles">'+
    '<div class="tile"><span class="eyebrow">Tools checked</span><span class="num">'+done.length+'</span><span class="small muted">'+(notYet.length?"of "+ts.length+" listed. ":"")+(cost>0?money(cost)+' a year listed':'No costs entered')+'</span></div>'+

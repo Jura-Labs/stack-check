@@ -144,6 +144,51 @@ test("item 7: counts leave out answers we filled in; question-first counts this 
   await expect(page.locator("#qfCount")).not.toContainText("tools answered");
 });
 
+// Fourteen tools, two of them key tools answered in full.
+async function quickList(page) {
+  const ids = ["microsoft-365", "zoom", "mailchimp", "xero", "canva", "trello", "slack", "dropbox", "bitwarden", "chatgpt", "beacon-crm", "wordpress-com", "eventbrite", "sumup"];
+  await ownList(page, ids.map((lib, i) => ({ lib, a: i < 2 ? Object.assign({}, FULL, { top: true, depend: "Critical" }) : {} })));
+}
+
+test("item 5: the first results open at What to do; on a phone a long list still to answer is a count with the names folded", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await fresh(page);
+  await quickList(page);
+  await toTool(page, 1);
+  await expect(page.locator("#quickGo")).toBeVisible();
+  await page.click("#quickGo");
+  await page.waitForFunction(() => state.step === 4);
+  await expect(page.locator("#todoH")).toBeFocused();
+  const ny = page.locator("#notYet");
+  await expect(ny).toContainText("12 tools not answered yet. They are not checked yet.");
+  await expect(ny.locator("details > summary")).toHaveText("Which ones");
+  await expect(ny.locator("details p")).toBeHidden();
+  await ny.locator("details > summary").click();
+  await expect(ny.locator("details p")).toContainText("Mailchimp, Xero");
+  // Wider: the names are said in full, as before.
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.evaluate(() => render());
+  await expect(page.locator("#notYet")).toContainText("Not answered yet: Mailchimp, Xero");
+  expect(errors).toEqual([]);
+});
+
+test("item 14: question-first mode offers the first results once the key tools are answered", async ({ page }) => {
+  const errors = watchErrors(page);
+  await fresh(page);
+  await quickList(page);
+  // One key tool not answered yet: no offer.
+  await page.evaluate(() => { state.tools[1].copy = ""; go(3); state.allPage = false; state.qmode = true; state.qf = "copy"; render(); });
+  await expect(page.locator("#quickGo")).toHaveCount(0);
+  // Answering it brings the offer, without redrawing the screen.
+  await page.getByRole("group", { name: /^Zoom/ }).locator("label", { hasText: "Yes, and we have tried it" }).click();
+  await expect(page.locator("#quickT")).toHaveText("Your key tools are answered. You can see your first results now. The other 12 tools will show as waiting for answers until you answer them.");
+  await page.click("#quickGo");
+  await page.waitForFunction(() => state.step === 4);
+  await expect(page.locator("#todoH")).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
 test("key tools: a file saved before the decision opens with the key tools' Critical as the person's answer", async ({ page }) => {
   await fresh(page);
   const out = await page.evaluate(() => {
