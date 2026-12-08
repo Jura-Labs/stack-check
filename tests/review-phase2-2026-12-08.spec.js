@@ -246,7 +246,7 @@ test("phase 3: the five checks sit at the top of the tool's questions and follow
   // A blank is not shown as a Problem: Free to leave waits for its own question.
   await expect(live.locator("li").nth(2)).toHaveText("Free to leave: not answered yet");
   await pickAnswer(page, "copy", key, 0);
-  await expect(live.locator("li").nth(2)).toHaveText(/^Free to leave: (OK|Check|Problem)$/);
+  await expect(live.locator("li").nth(2)).toHaveText(/^Free to leave: (OK|Check|Problem)( \(filled in, not confirmed\))?$/);
   await expect(page.locator("#askStatus")).toContainText("Free to leave now shows");
   expect(errors).toEqual([]);
 });
@@ -260,7 +260,7 @@ test("phase 3: typing a name says a change once, not on every key press, and the
   await expect(page.locator("#liveLights .problemnote")).toContainText("Nobody is responsible for it.");
   await watchStatus(page);
   await page.locator(`#owner-${key}`).pressSequentially("Treasurer", { delay: 20 });
-  await expect(page.locator("#liveLights li").nth(1)).toHaveText(/^Someone in charge: (OK|Check)$/);
+  await expect(page.locator("#liveLights li").nth(1)).toHaveText(/^Someone in charge: (OK|Check)( \(filled in, not confirmed\))?$/);
   // The status line is the same node throughout (no redraw while typing), and it changed once.
   const said = await page.evaluate(() => window.__said);
   expect(said).toHaveLength(1);

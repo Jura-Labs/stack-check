@@ -617,3 +617,9 @@ td .prefill{margin:.25rem 0 0;font-size:.8rem;white-space:normal;}
 .qfown{display:block;font-weight:400;color:var(--muted)}
 .qftools .opt span{overflow-wrap:anywhere}
 .qfplace{margin-top:.2rem}
+/* W48-19 review (phase 6): a check that rests on an answer we filled in, not yet confirmed: a dotted ring and words */
+.mk.unc i{outline:2px dotted var(--ink,currentColor);outline-offset:2px}
+.pill.unconf{outline:1px dashed currentColor;outline-offset:1px}
+.pill .uc{font-weight:400}
+.lstrip li.hasunc{flex-wrap:wrap}
+.lstrip li.hasunc .linkbtn{flex-basis:100%;text-align:left}

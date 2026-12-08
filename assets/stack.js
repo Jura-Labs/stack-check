@@ -16,7 +16,9 @@ function libOf(t){return t.lib&&BYID[t.lib]||null;}
 function mainAccount(ts){var c=ts.filter(function(t){var l=libOf(t);return l&&l.group==="Email, documents and files"&&!dev(t)&&!app(t);}).sort(stackSort);return c[0]||null;}
 function layerOf(t,main){if(dev(t))return "devices";if(t.kind==="AI tool")return "ai";if(main&&t===main)return "accounts";return "everyday";}
 function peopleMark(t){return t.data==="Sensitive"?'<span class="pmark s">Sensitive details</span>':t.data==="Personal"?'<span class="pmark">People\'s details</span>':"";}
-function checkMarks(t){return '<span class="marks">'+CHECKS.map(function(c){var v=checkVal(t,c[0]);return '<span class="mk '+(v==="Green"?"ok":v==="Amber"?"warn":v==="Red"?"bad":"none")+'" title="'+esc(checkName(c[0]))+'"><i aria-hidden="true"></i><span class="vh">'+esc(checkName(c[0]))+': '+(v==="Green"?"OK":v==="Amber"?"Check":v==="Red"?"Problem":"Not checked")+'</span></span>';}).join("")+'</span>';}
+// W48-19 review (phase 6): with unc (preChecks in app.js), a check that rests on an answer we filled in and the person
+// has not confirmed has a dotted ring, and says so in words. The glance's tiles pass nothing, as before.
+function checkMarks(t,unc){return '<span class="marks">'+CHECKS.map(function(c){var v=checkVal(t,c[0]),u=unc&&unc[c[0]]&&v&&v!=="Not checked";return '<span class="mk '+(v==="Green"?"ok":v==="Amber"?"warn":v==="Red"?"bad":"none")+(u?" unc":"")+'" title="'+esc(checkName(c[0]))+(u?" ("+UNCONF+")":"")+'"><i aria-hidden="true"></i><span class="vh">'+esc(checkName(c[0]))+': '+(v==="Green"?"OK":v==="Amber"?"Check":v==="Red"?"Problem":"Not checked")+(u?" ("+UNCONF+")":"")+'</span></span>';}).join("")+'</span>';}
 function signInWords(t,main){if(dev(t))return "Everything else is opened on these.";if(app(t))return "Installed on your computers.";if(t===main)return "The main account people sign in with (our guess: the email and files tool you rely on most).";
   if(t.account==="Personal")return "In one person's own account.";return main?"Signs in with "+main.name+"? Not asked yet.":"How people sign in is not asked yet.";}
 function tile(t,main){

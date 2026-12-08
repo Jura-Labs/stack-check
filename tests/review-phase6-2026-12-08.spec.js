@@ -227,3 +227,72 @@ test("phase 6 (role chips): in the example, a role button is stopped like typing
   await expect(page.locator("#exampleEdit")).toBeVisible();
   expect(await page.evaluate(() => state.tools[3].owner)).toBe(before);
 });
+
+// Microsoft 365 answered in full, except that two-step sign-in is the answer filled in from the questions for all tools.
+async function unconfirmed(page) {
+  await ownList(page, [{ lib: "microsoft-365", a: { owner: "Office manager", account: "Organisation", admins: "Two or more", depend: "Important", data: "Personal", copy: "Yes", value: "Green", terms: "Yes", recovery: "Yes" } }, { lib: "zoom" }]);
+  await page.evaluate(() => { state.all = { sso: "Some", mfa: "Yes" }; applyAllDefaults(); });
+}
+
+test("phase 6 (trust): a check resting on an answer we filled in says so, in the live checks and the results, until confirmed", async ({ page }) => {
+  const errors = watchErrors(page);
+  await fresh(page);
+  await unconfirmed(page);
+  const before = await page.evaluate(() => state.tools.map((t) => CHECKS.map((c) => checkVal(t, c[0]))));
+  // The live checks: Safe to use shows OK, and says it rests on an answer not confirmed.
+  await toTool(page, 0);
+  const safe = page.locator("#liveLights .pill").first();
+  await expect(safe).toHaveText("Safe to use: OK (filled in, not confirmed)");
+  await expect(page.locator("#liveLights")).toContainText("Confirm the answers we filled in");
+  // The results' strip: the same, as a dotted ring with words for screen readers, and a link to confirm.
+  await page.evaluate(() => go(4));
+  const row = page.locator(".lstrip li", { hasText: "Microsoft 365" });
+  await expect(row.locator(".mk.unc").first()).toHaveAttribute("title", "Safe to use (filled in, not confirmed)");
+  await expect(row.locator(".mk.unc .vh").first()).toHaveText("Safe to use: OK (filled in, not confirmed)");
+  await expect(page.locator(".pstrip")).toContainText("A dotted ring: the check rests on an answer we filled in that you have not confirmed yet.");
+  // The link opens the tool's page at that answer.
+  await row.getByRole("button", { name: "Filled in, not confirmed: confirm the answers for Microsoft 365" }).click();
+  await expect(page.locator("#askH")).toHaveText("Microsoft 365");
+  const focused = await page.evaluate(() => document.activeElement.name);
+  expect(focused).toBe("signin-" + (await page.evaluate(() => state.tools[0].key)));
+  // Choosing the same answer again confirms it: the note goes from Safe to use at once.
+  await page.getByRole("group", { name: "Does everyone sign in with a second step, such as a code from their phone?" }).locator("label", { hasText: "Yes, everyone" }).click();
+  await expect(safe).toHaveText("Safe to use: OK");
+  // Free to leave and Someone in charge still rest on our research (where it is kept, and the export); confirming them
+  // in More questions clears those too, by a different answer this time.
+  await expect(page.locator("#liveLights .pill.unconf")).not.toHaveCount(0);
+  await page.locator("#liveLights [data-confirm]").click();
+  expect(await page.evaluate(() => document.activeElement.name)).toMatch(/^where-/);
+  await page.evaluate(() => { const t = state.tools[0]; ["where", "based", "exp", "open"].forEach((f) => { if (isPre(t, f)) { const r = document.querySelector(`input[name="${f}-${t.key}"]:checked`); r.click(); } }); });
+  await expect(page.locator("#liveLights .pill.unconf")).toHaveCount(0);
+  await expect(page.locator("#liveLights [data-confirm]")).toHaveCount(0);
+  await page.evaluate(() => go(4));
+  await expect(page.locator(".lstrip li", { hasText: "Microsoft 365" }).locator(".mk.unc")).toHaveCount(0);
+  // The lights themselves never changed.
+  expect(await page.evaluate(() => state.tools.map((t) => CHECKS.map((c) => checkVal(t, c[0]))))).toEqual(before);
+  expect(errors).toEqual([]);
+});
+
+test("phase 6 (trust): the example has no unconfirmed answers, so its results are as they were", async ({ page }) => {
+  await fresh(page);
+  await step(page, 3);
+  await expect(page.locator(".mk.unc")).toHaveCount(0);
+  await expect(page.locator(".lstrip [data-confirm]")).toHaveCount(0);
+});
+
+for (const scheme of ["light", "dark"]) for (const width of [320, 1100]) {
+  test(`axe: the unconfirmed marks, ${scheme}, ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme: scheme });
+    await fresh(page);
+    await unconfirmed(page);
+    await toTool(page, 0);
+    let r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
+    await page.evaluate(() => go(4));
+    await expect(page.locator(".mk.unc").first()).toBeAttached();
+    r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}

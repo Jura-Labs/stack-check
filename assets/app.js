@@ -370,7 +370,11 @@ function pictureHtml(done){
   var ord=[FIX,DECIDE,YEAR,"Keep"],rows=done.slice().sort(function(a,b){return ord.indexOf(action(a))-ord.indexOf(action(b));});
   var places={};done.forEach(function(t){places[placeOf(t)+"|"+siteOf(t)]=1;});var np=Object.keys(places).length;
   return '<div class="picture"><div class="pstrip"><h3 id="stripH">Each tool\'s five checks</h3><p class="small muted">In order: '+CHECKS.map(function(c){return esc(checkName(c[0]));}).join(", ")+'. Circle OK, triangle Check, square Problem, dashed not checked yet.</p>'+
-    '<ul class="lstrip" aria-labelledby="stripH">'+rows.map(function(t){return '<li><span class="lname">'+esc(t.name)+'</span>'+checkMarks(t)+'</li>';}).join("")+'</ul></div>'+
+    // W48-19 review (phase 6): a check resting on an answer we filled in, not yet confirmed, is ringed and says so; the
+    // tool's row links to its page to confirm. The key line is there only when one is.
+    (rows.some(function(t){return CHECKS.some(function(c){var v=checkVal(t,c[0]);return v&&v!=="Not checked"&&preChecks(t)[c[0]];});})?'<p class="small muted">A dotted ring: the check rests on an answer we filled in that you have not confirmed yet.</p>':"")+
+    '<ul class="lstrip" aria-labelledby="stripH">'+rows.map(function(t){var pc=preChecks(t),u=CHECKS.some(function(c){var v=checkVal(t,c[0]);return v&&v!=="Not checked"&&pc[c[0]];});
+      return '<li'+(u?' class="hasunc"':"")+'><span class="lname">'+esc(t.name)+'</span>'+checkMarks(t,pc)+(u?'<button type="button" class="linkbtn small" data-confirm="'+esc(t.key)+'" aria-label="Filled in, not confirmed: confirm the answers for '+esc(t.name)+'">Filled in, not confirmed</button>':"")+'</li>';}).join("")+'</ul></div>'+
     '<div class="pmap"><button type="button" class="mthumb" id="mapThumb">'+overviewMap(done,true)+'<span>Where your information is kept: '+plural(np,"place")+'. <b>Open the map</b></span></button></div></div>';
 }
 // W48-19 review (phase 2, item 7): a reason to come back. The line about the monthly terms check shows only when the
@@ -490,6 +494,15 @@ function markPre(t,f,on){var l=preList(t)||["where","based","open","exp"].filter
 function preFrom(t,f){var l=t&&t.lib&&BYID[t.lib];return f==="depend"?"key":f==="account"||f==="admins"||(f==="signin"&&!(app(t)&&l&&l.mfa==="no"))?"all":"lib";}
 var PRE_WHY={lib:"from the supplier's pages",all:"from your answers for all tools",key:"from your key tools"};
 function preNote(t,f){if(!isPre(t,f))return "";return '<span class="prefill small" id="pre-'+f+'-'+esc(t.key)+'"><b>We filled this in, check it</b> <span class="muted">('+PRE_WHY[preFrom(t,f)]+')</span></span>';}
+// W48-19 review (phase 6): which of a tool's five checks rest on an answer we filled in that the person has not
+// confirmed. Worked out by scoring.js itself: a check rests on a filled-in answer if another answer to that question
+// would change it. Returns {check: the first such field}. The lights are unchanged; this only says how sure they are.
+function preChecks(t){var out={},base=CHECKS.map(function(c){return checkVal(t,c[0]);});
+  PRE_FIELDS.forEach(function(f){if(!OPT[f]||!isPre(t,f))return;
+    OPT[f].forEach(function(v){if(v===t[f])return;var c=Object.assign({},t);c[f]=v;if(f==="enc"||f==="upd")c.signin=deviceSignin(c);
+      CHECKS.forEach(function(k,i){if(!out[k[0]]&&checkVal(c,k[0])!==base[i])out[k[0]]=f;});});});
+  return out;}
+var UNCONF="filled in, not confirmed";
 // The person answered (or chose the same answer again): the mark goes.
 function answeredPre(t,f){if(!isPre(t,f))return;markPre(t,f,false);var e=document.getElementById("pre-"+f+"-"+t.key);if(e)e.remove();}
 
@@ -1139,8 +1152,11 @@ function liveReason(t,vals){var i=vals.indexOf("Red");if(i<0)return "";var k=CHE
   return k==="value"?"You said it is hardly used, or you cannot afford it.":(w[k]||[])[0]||"";}
 function liveHtml(t){
   liveSync();var v=liveVals(t);if(PROBLEM_KEY===null&&v.indexOf("Red")>=0)PROBLEM_KEY=t.key;
-  return '<p class="small muted livehead">The five checks so far</p><ul class="live5">'+CHECKS.map(function(c,i){var x=v[i],cl=x==="Green"?"ok":x==="Amber"?"warn":x==="Red"?"bad":"none";
-    return '<li class="pill '+cl+'"><i aria-hidden="true"></i>'+esc(checkName(c[0]))+': '+liveWord(x)+'</li>';}).join("")+'</ul>'+
+  // W48-19 review (phase 6): a check shown that rests on an answer we filled in says so, with a way to confirm it.
+  var pc=preChecks(t),un=CHECKS.filter(function(c,i){return v[i]&&v[i]!=="Not checked"&&pc[c[0]];}).length;
+  return '<p class="small muted livehead">The five checks so far</p><ul class="live5">'+CHECKS.map(function(c,i){var x=v[i],cl=x==="Green"?"ok":x==="Amber"?"warn":x==="Red"?"bad":"none",u=x&&x!=="Not checked"&&pc[c[0]];
+    return '<li class="pill '+cl+(u?" unconf":"")+'"><i aria-hidden="true"></i>'+esc(checkName(c[0]))+': '+liveWord(x)+(u?' <span class="uc">('+UNCONF+')</span>':"")+'</li>';}).join("")+'</ul>'+
+    (un?'<p class="small"><button type="button" class="linkbtn" data-confirm="'+esc(t.key)+'">Confirm the answers we filled in</button><span class="muted"> '+(un===1?"One check rests":"Some checks rest")+' on them.</span></p>':"")+
     (PROBLEM_KEY===t.key&&v.indexOf("Red")>=0?'<p class="small problemnote"><b>Problem</b> means something is wrong. '+esc(checkName(CHECKS[v.indexOf("Red")][0])+": "+liveReason(t,v))+'</p>':"");
 }
 // Said once per change, politely, only when a check's value changes (not on every key press), and never on arrival.
@@ -1398,7 +1414,7 @@ function renderAsk(){
   var rerender={kind:1,data:1,depend:1,signin:1};
   Object.keys(OPT).forEach(function(f){view.querySelectorAll('input[name="'+f+'-'+k+'"]').forEach(function(r){
     // W48-19 review (phase 4): choosing the answer we filled in, again, makes it the person's own: the mark goes.
-    r.addEventListener("click",function(){if(r.checked&&isPre(t,f)){answeredPre(t,f);save();}});
+    r.addEventListener("click",function(){if(r.checked&&isPre(t,f)){answeredPre(t,f);save();liveUpdate(t,false);}});
     r.addEventListener("change",function(){
     writeAnswer(t,f,r.value);
     if(rerender[f]){render();var e=document.getElementById(r.id);if(e)e.focus();
@@ -1875,6 +1891,17 @@ var EX_OK='#findTool,#newName,#newJob,#cmpA,#cmpB,[data-law],[name="org"],[name=
 var exReturn="";
 function exTarget(el){if(state.mode!=="example"||!el||!el.closest)return null;var c=el.closest(EX_EDIT);return c&&!c.matches(EX_OK)&&view.contains(c)?c:null;}
 function exampleEdit(c){exReturn=!c?"":c.id?"#"+c.id:c.dataset&&c.dataset.lib?'[data-lib="'+c.dataset.lib+'"]':c.dataset&&c.dataset.remove?'[data-remove="'+c.dataset.remove+'"]':c.name?'[name="'+c.name+'"]':"";var b=document.getElementById("startOwn");document.getElementById("exStart").textContent=b?b.textContent:"Start your own";document.getElementById("exampleEdit").hidden=false;document.getElementById("exStart").focus();}
+// W48-19 review (phase 6): "Confirm the answers we filled in" (live checks) and "Filled in, not confirmed" (the results'
+// strip) open the tool's page at the first such answer a check rests on, with More questions open if it is there.
+function confirmPre(key){var i=state.tools.findIndex(function(x){return x.key===key;});if(i<0)return;var t=state.tools[i],pc=preChecks(t);
+  var f=PRE_FIELDS.filter(function(g){return Object.keys(pc).some(function(k){return pc[k]===g;});})[0];if(!f)return;
+  // The page reads its folds back before it redraws, so an open fold on screen is opened too.
+  if(!toolQs(t).some(function(x){return x.f===f;})){MORE_OPEN[key]=true;view.querySelectorAll("details.moredetail").forEach(function(d){if(d.dataset.key===key)d.open=true;});}
+  state.cur=i;state.grid=false;state.qmode=false;state.howPage=false;state.allPage=false;
+  if(state.step!==3)go(3);else{render();window.scrollTo({top:0});}
+  var r=view.querySelector('input[name="'+f+'-'+key+'"]:checked')||view.querySelector('input[name="'+f+'-'+key+'"]');
+  if(r){r.focus({preventScroll:true});r.closest("fieldset").scrollIntoView({block:"center"});}}
+view.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-confirm]");if(b)confirmPre(b.dataset.confirm);});
 view.addEventListener("click",function(e){var c=exTarget(e.target);if(!c||c.matches("input[type=text],input[type=date],input[type=number],input[type=search],select,textarea"))return;e.preventDefault();e.stopImmediatePropagation();exampleEdit(c);},true);
 // Stop both events, then redraw once afterwards. Redrawing inside the first event would detach
 // the field, and its second event (a select fires input then change) would skip this guard.
