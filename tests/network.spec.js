@@ -354,3 +354,92 @@ test("the page title never follows the organisation type or location", async ({ 
     expect(TITLES).toContain(v[0]);
   }
 });
+
+// Fix round (privacy item 17, 8 December 2026): the walk the privacy verifier made by hand, kept as a test. Question-
+// first mode with every question answered, the marker in the role boxes and a role chip tapped, the save prompt's
+// Save, the calendar file, Save to a file, and Share (navigator.share stubbed, as a phone with a share sheet has it).
+test("question-first mode, a role chip, the save prompt, the calendar file, Save to a file and Share send nothing", async ({ page, baseURL }) => {
+  test.setTimeout(120000);
+  const requests = [];
+  page.on("request", (r) => requests.push({ url: r.url(), headers: JSON.stringify(r.headers()), body: r.postData() || "" }));
+  page.on("websocket", (ws) => requests.push({ url: ws.url(), headers: "", body: "websocket" }));
+  await page.route("**/index.html", async (route) => {
+    const res = await route.fetch();
+    const html = (await res.text()).replace('data-domains="check.juralabs.org"', 'data-domains="check.juralabs.org,127.0.0.1"');
+    await route.fulfill({ response: res, body: html });
+  });
+  // A phone's share sheet: the Share button shows only where navigator.share is offered and the pointer is coarse.
+  await page.addInitScript(() => {
+    window.__shared = [];
+    Object.defineProperty(navigator, "share", { configurable: true, value: (d) => { window.__shared.push(JSON.stringify(d)); return Promise.resolve(); } });
+    const mm = window.matchMedia.bind(window);
+    window.matchMedia = (q) => (/pointer:\s*coarse/.test(q) ? { matches: true, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} } : mm(q));
+  });
+  const downloads = [];
+  page.on("download", (d) => downloads.push(d.suggestedFilename()));
+  await fresh(page);
+  await page.waitForFunction(() => !!window.umami);
+  await page.click("#startNew");
+  await step(page, 1);
+  // A tool typed in, with the marker in its name and job, and three from the library.
+  await page.$$eval("#view details", (ds) => ds.forEach((d) => (d.open = true)));
+  await page.fill("#newName", MARKER + " tool");
+  await page.fill("#newJob", MARKER + " job");
+  await page.click("#addTool");
+  for (const id of ["xero", "canva", "zoom"]) await pick(page, id);
+  await page.evaluate(() => { go(3); state.allPage = false; state.howPage = false; render(); });
+  await page.click("#toQF");
+  await expect(page.locator("#qfH")).toBeVisible();
+  let questions = 0, chips = 0, prompts = 0;
+  for (let q = 0; q < 40; q++) {
+    questions++;
+    if ((await page.evaluate(() => state.qf)) === "owner") {
+      const boxes = page.locator("[data-qfo]");
+      await boxes.nth(0).fill(MARKER + " role");
+      await boxes.nth(0).dispatchEvent("change");
+      // A role chip tapped for another tool.
+      const chip = page.locator("[data-qfo]").nth(1).locator("xpath=..").locator(".rchip").first();
+      if (await chip.count()) { await chip.click(); chips++; }
+    }
+    const groups = await page.$$eval('#view .qftools input[type="radio"]', (els) => [...new Set(els.map((e) => e.name))]);
+    for (const g of groups) await page.locator(`#view input[type="radio"][name="${g}"]`).first().evaluate((e) => e.click());
+    for (const inp of await page.locator('#view input[type="text"]:not([data-qfo]), #view textarea').all()) if (await inp.isVisible() && await inp.isEditable()) await inp.fill(MARKER + " q" + q);
+    if (await page.locator("#savePromptSave").count()) { prompts++; await page.click("#savePromptLater"); }
+    if ((await page.locator("#qfNext").textContent()) !== "Next question") break;
+    await page.click("#qfNext");
+  }
+  expect(questions, "every question in question-first mode").toBeGreaterThan(5);
+  expect(chips, "a role chip tapped").toBe(1);
+  expect(await page.evaluate((M) => JSON.stringify(state.tools.map((t) => t.owner)).includes(M), MARKER)).toBe(true);
+  // The save prompt's Save.
+  await page.evaluate(() => { SAVE_SHOW = true; drawSavePrompt(); });
+  await page.click("#savePromptSave");
+  // What to do: Save to a file, the calendar file (with renewal dates), and Share.
+  await page.evaluate(() => { state.howSeen = true; state.tools.forEach((t, i) => { t.renewalDate = "2027-05-1" + i; }); go(4); });
+  await page.$$eval("#view details", (ds) => ds.forEach((d) => (d.open = true)));
+  for (const id of ["#saveHook", "#icsHook", "#shareTop"]) { await expect(page.locator(id)).toBeVisible(); await page.click(id); }
+  await expect.poll(() => downloads.length).toBeGreaterThanOrEqual(3);
+  expect(downloads.some((n) => n.endsWith(".ics")), "the calendar file").toBe(true);
+  const shared = await page.evaluate(() => window.__shared.map((s) => JSON.parse(s)));
+  expect(shared.length, "Share was used").toBe(1);
+  expect(Object.keys(shared[0]), "Share hands over text only, no address").toEqual(["text"]);
+  expect(page.url()).not.toContain(MARKER);
+
+  const origin = new URL(baseURL).host;
+  const offsite = requests.filter((r) => { const h = new URL(r.url).host; return h !== origin && h !== ANALYTICS; });
+  expect(offsite, "requests to other hosts").toEqual([]);
+  const leaks = requests.filter((r) => (r.url + r.headers + r.body).includes(MARKER) || decodeURIComponent(r.url).includes(MARKER));
+  expect(leaks, "requests carrying what the user entered").toEqual([]);
+  for (const r of requests.filter((x) => new URL(x.url).host === ANALYTICS)) expect(new URL(r.url).search + new URL(r.url).hash).toBe("");
+  expect(page.analyticsSent.length, "Umami counted the visit").toBeGreaterThan(0);
+  for (const sent of page.analyticsSent) {
+    expect(sent.body).not.toContain(MARKER);
+    const payload = JSON.parse(sent.body).payload;
+    if (payload.title !== undefined) expect(TITLES, "a fixed page title").toContain(payload.title);
+    // None of these buttons is counted: only the known events, with fixed values.
+    if (payload.name !== undefined) {
+      expect(EVENTS, "a known event").toContain(payload.name);
+      for (const [k, v] of Object.entries(payload.data || {})) expect(EVENT_DATA[k] || [], `event data ${k}`).toContain(v);
+    }
+  }
+});
