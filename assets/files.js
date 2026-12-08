@@ -30,9 +30,16 @@ function downloadFile(name, mime, text) {
 // A tool name typed by a colleague, or opened from someone else's file, must
 // never run as one (CSV injection). Prefix such cells with an apostrophe.
 // The CSV download uses this. Copied text has its own guard, tsvCell below.
+// Control characters (C0) and zero-width characters (U+200B to U+200D, U+FEFF)
+// are invisible, and some spreadsheets drop them, so a cell is tested as if
+// they were not there: "\u200B=1+1" is treated as "=1+1" (fix round, privacy
+// item 20). The cell keeps its own characters; only the apostrophe is added.
+function formulaLead(s) {
+  return /^[\s\u0000-\u001F\u007F\u200B-\u200D\uFEFF]*[=+\-@]/.test(s);
+}
 function formulaSafe(v) {
   var s = v == null ? "" : String(v);
-  return /^\s*[=+\-@]/.test(s) ? "'" + s : s;
+  return formulaLead(s) ? "'" + s : s;
 }
 
 // Copied text has no quoting, so it needs more care than the CSV: a tab
@@ -40,7 +47,7 @@ function formulaSafe(v) {
 // paste, and a spreadsheet may trim spaces in front of a formula.
 function tsvCell(v) {
   var s = (v == null ? "" : String(v)).replace(/[\t\n\r\v\f\u0085\u2028\u2029]/g, " ");
-  return /^\s*["=+\-@]/.test(s) ? "'" + s : s;
+  return formulaLead(s) || /^[\s\u0000-\u001F\u007F\u200B-\u200D\uFEFF]*"/.test(s) ? "'" + s : s;
 }
 
 function csvCell(v) {
