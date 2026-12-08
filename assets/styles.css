@@ -542,3 +542,7 @@ details.healthfold>summary,details.fits>summary{font-weight:600}
 .gaps{display:grid;gap:.35rem;border-left:4px solid var(--bad);padding:.2rem 0 .2rem .8rem}
 .gaps ul{margin:0;padding-left:1.1rem;display:grid;gap:.35rem}
 .gaps li{max-width:70ch;overflow-wrap:anywhere}
+/* W48-19 review (bug 8): Delete all my answers, last on What to do and set apart from Print. */
+.dangerzone{margin-top:1.6rem;padding-top:1rem;border-top:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--bad);border-color:var(--bad);font-weight:600}
+.btn.danger:hover{background:var(--bad-bg)}

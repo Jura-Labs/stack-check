@@ -192,3 +192,25 @@ test("1a-7: a sole trader's job 10 offers personal laptops or phones also used f
   await page.evaluate(() => { state.org = "nonprofit"; render(); });
   await expect(page.locator('[data-lib="byod"]')).toContainText("Staff's own laptops or phones");
 });
+
+// ---------- 1a-8: Delete all my answers is last, apart from Print, and marked as a warning ----------
+test("1a-8: Delete all my answers is the last control on What to do, not beside Print, and styled as a warning", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "canva", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", depend: "Minor", data: "None", signin: "Yes", copy: "Yes", value: "Green" } }]);
+  await page.evaluate(() => go(4));
+  const del = page.locator("#clearAll");
+  await expect(del).toHaveText("Delete all my answers");
+  await expect(del).toHaveClass(/danger/);
+  // Not in the row with Print, and after it.
+  expect(await page.evaluate(() => document.getElementById("printDecide").parentElement.contains(document.getElementById("clearAll")))).toBe(false);
+  expect(await page.evaluate(() => !!(document.getElementById("printDecide").compareDocumentPosition(document.getElementById("clearAll")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  expect(await page.evaluate(() => [...document.querySelectorAll("#view button")].filter((b) => b.getClientRects().length).pop().id)).toBe("clearAll");
+  await expect(page.locator(".dangerzone")).toContainText("This removes your list and every answer from this browser.");
+  // Its colour is the Problem colour, not the ordinary button's.
+  expect(await del.evaluate((b) => getComputedStyle(b).color)).toBe(await page.evaluate(() => { const s = document.createElement("span"); s.className = "light r"; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); return c; }));
+  // Still asks first, and Keep my answers returns to it.
+  await del.click();
+  await expect(page.locator("#confirmClear")).toBeVisible();
+  await page.click("#clearNo");
+  await expect(del).toBeFocused();
+});
