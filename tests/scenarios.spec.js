@@ -350,8 +350,12 @@ async function run(page, sc) {
   for (const t of T) {
     const card = single.find((x) => x.title === t.name), ls = toolLine(t.name);
     if (!card) { soft(ls.map((x) => x.l), `3.1: no line for ${t.name}, which has no card`).toEqual([]); continue; }
-    soft(ls.length, `3.1: one line for ${t.name}, as one card`).toBe(1);
-    const ln = ls[0] || { when: "", l: "" };
+    // W48-19 review (phase 2, item 3): one action per tick box. A step with several parts is one line per part, in order,
+    // all under the card's kind and with the same who; read together they are the card's step, checked as one line below.
+    soft(ls.length >= 1, `3.1: a line for ${t.name}, as one card`).toBe(true);
+    const whoOf = (l) => (l.match(/ \([^()]*\)$/) || [""])[0], bare = (l) => l.replace(/Linked to your priorit.*$/, ""), tag = (l) => (l.match(/Linked to your priorit.*$/) || [""])[0];
+    soft([...new Set(ls.map((x) => x.when + "|" + whoOf(bare(x.l))))].length, `W48-19: ${t.name}'s lines share a kind and a who`).toBe(ls.length ? 1 : 0);
+    const ln = ls.length ? { when: ls[0].when, l: `${t.name}: ${ls.map((x) => bare(x.l)).map((l) => l.slice(t.name.length + 2, l.length - whoOf(l).length)).join(" ")}${whoOf(bare(ls[0].l))}${tag(ls[0].l)}` } : { when: "", l: "" };
     soft(ln.when, `3.1: ${t.name}'s line is under its card's kind`).toBe(card.when);
     // A line has the card's step, without "Then take the concern..." (that is a line of its own); a decision line
     // has the card's reasons and who takes it.
@@ -814,9 +818,10 @@ S.devices = {
   // 3.0 (WEIGHTS): Windows 10 safe+people 5; staff's own laptops safe+people+independence 7.
   order: ["Staff's own laptops or phones", "Laptops on Windows 10"],
   // 3.5: actions per kind, worked out by hand: Windows 10 and staff's own laptops (devices are never in the sign-in line); the costs card.
-  plan: [2, 0, 1],
+  // W48-19 review (phase 2, item 3): one action per tick box: staff's own laptops' step is three lines (check, name someone, rules).
+  plan: [4, 0, 1],
   tiles: { tools: 3, pers: 3, fix: 2, dec: 0, year: 0 }, zones: [0, 0, 0, 3],
-  board: { fix: 2, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Staff's own laptops or phones: Check each device is locked if lost (BitLocker or FileVault) and still gets updates. Name someone responsible. Agree rules for using personal devices for work, or provide work devices."] },
+  board: { fix: 2, dec: 0, year: 0, ren: 0, also: 0, lines: ["- Staff's own laptops or phones: Check each device is locked if lost (BitLocker or FileVault) and still gets updates.\n- Staff's own laptops or phones: Name someone responsible.\n- Staff's own laptops or phones: Agree rules for using personal devices for work, or provide work devices."] },
 };
 
 S.cciValues = {
@@ -861,7 +866,8 @@ S.example = {
   order: ["ChatGPT (staff personal accounts)", "Dropbox", "Mailchimp", "Laptops on Windows 10 (5)", "Microsoft 365 Business Basic"],
   signGroup: { title: "2 tools need two-step sign-in", names: "Dropbox, ChatGPT (staff personal accounts).", bold: "Check whether two-step sign-in (MFA) is on for everyone in each, and switch it on where it is not." },
   // 3.5: actions per kind, worked out by hand: the sign-in line (Dropbox, ChatGPT), Mailchimp, Dropbox, Windows 10, ChatGPT and Agree how we work; ChatGPT after the fix; Microsoft 365 and the costs card.
-  plan: [6, 1, 2],
+  // W48-19 review (phase 2, item 3): one action per tick box: Dropbox's and ChatGPT's steps are two lines each (name someone, move the account).
+  plan: [8, 1, 2],
   tiles: { tools: 9, pers: 6, fix: 4, dec: 1, year: 1 }, zones: [3, 5, 0, 1], decSub: "including 1 once ChatGPT (staff personal accounts) is fixed",
   board: { fix: 4, dec: 0, year: 1, ren: 0, also: 1, lines: ["- Mailchimp: Give a second person full access. (Comms lead)", "3. What we need you to decide (1)\n- ChatGPT (staff personal accounts), after the fix above: The supplier uses information about people that we keep in it to train its AI. Please decide whether we accept that. (", "- Agree how we work: write down who to call if an account is taken over. (", "Together they cost £2,106 a year."] }, // 3.5 r3: the summary's own words (F7, F18)
 };

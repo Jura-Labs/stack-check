@@ -360,17 +360,19 @@ test("device advice follows the answers, the same on the card, the line and the 
     [{ enc: "No", upd: "Yes" }, "Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read."],
     [{ enc: "Some of them", upd: "Yes" }, "Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read."],
     [{ enc: "Yes", upd: "No" }, "Some no longer get security updates: move them to a system that does, or replace them."],
-    [{ enc: "No", upd: "No" }, "Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read. Some no longer get security updates: move them to a system that does, or replace them."],
+    // W48-19 review (phase 2, item 3): one action per tick box: two parts are two lines on the plan and in the summary.
+    [{ enc: "No", upd: "No" }, "Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read. Some no longer get security updates: move them to a system that does, or replace them.",
+      ["Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read.", "Some no longer get security updates: move them to a system that does, or replace them."]],
     [{ enc: "Don't know", upd: "Yes" }, "Check each device is locked if lost (BitLocker or FileVault) and still gets updates."],
   ];
-  for (const [a, want] of cases) {
+  for (const [a, want, parts] of cases) {
     await own(page, "nonprofit", [{ lib: "win11", a: Object.assign({}, D, a) }]);
     await page.evaluate(() => { const t = state.tools[0]; t.signin = deviceSignin(t); render(); });
     expect(await page.evaluate(() => [action(state.tools[0]), safety(state.tools[0])]), JSON.stringify(a)).toEqual(["Fix it ourselves, now", "Red"]);
     await step(page, 3);
-    expect(await todo(page), JSON.stringify(a)).toEqual([["Fix it ourselves, now", [`Laptops on Windows 11: ${want} (Office manager)`]]]);
+    expect(await todo(page), JSON.stringify(a)).toEqual([["Fix it ourselves, now", (parts || [want]).map((p) => `Laptops on Windows 11: ${p} (Office manager)`)]]);
     await openDetail(page);
     await expect(page.locator("ol.prio > li p.small b").first()).toHaveText(want);
-    expect(await page.evaluate(() => board())).toContain(`- Laptops on Windows 11: ${want}`);
+    for (const p of parts || [want]) expect(await page.evaluate(() => board())).toContain(`- Laptops on Windows 11: ${p}`);
   }
 });

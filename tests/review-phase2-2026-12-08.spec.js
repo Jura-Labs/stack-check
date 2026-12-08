@@ -49,3 +49,45 @@ test("leftover: a sole trader's devices are Work devices, not Staff devices; a c
   await ownList(page, [{ lib: "mac" }], "nonprofit");
   expect(await page.evaluate(() => state.tools[0].job)).toBe("Staff devices");
 });
+
+// ---------- Item 3: one action per tick box ----------
+const M365_FIX = { owner: "", account: "Organisation", admins: "One person", depend: "Critical", data: "Personal", signin: "No", copy: "Yes", value: "Green", fits: "Yes" };
+const planText = (page) => page.$$eval("section.todo li.pcard label > span", (ss) => ss.map((s) => s.childNodes[0].textContent.trim()));
+
+test("3: Microsoft 365's fix is three tick boxes (sign-in, someone responsible, a second admin); the rule is unchanged", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "microsoft-365", a: M365_FIX }]);
+  await page.evaluate(() => go(4));
+  expect(await page.evaluate(() => [action(state.tools[0]), fixCode(state.tools[0])])).toEqual(["Fix it ourselves, now", "soa"]);
+  expect(await planText(page)).toEqual([
+    "Microsoft 365: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough.",
+    "Microsoft 365: Name someone responsible.",
+    "Microsoft 365: Give a second person full access.",
+  ]);
+  await expect(page.locator("section.todo li.pcard input[data-done]")).toHaveCount(3);
+  // The detail's card keeps the whole step in one place.
+  expect(await page.evaluate(() => nextStep(state.tools[0]))).toBe("Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough. Name someone responsible. Give a second person full access.");
+  await page.locator("section.todo li.pcard input[data-done]").nth(1).check();
+  await expect(page.locator("#planProgress")).toHaveText("1 of 3 actions done.");
+  const b = await page.evaluate(() => board());
+  expect(b).toContain("- Microsoft 365: Name someone responsible. Done.");
+  expect(b).toContain("- Microsoft 365: Give a second person full access.\n");
+});
+
+test("3: a tick saved on the whole step before the split ticks every part, once", async ({ page }) => {
+  await fresh(page);
+  await page.evaluate((a) => {
+    const s = blank(); s.mode = "own"; s.step = 4; s.howSeen = true;
+    const t = Object.assign(fromLib(BYID["microsoft-365"]), a); s.tools.push(t);
+    s.done = { [djb("t0|" + t.key + "|soa")]: true };
+    localStorage.setItem(KEY, JSON.stringify(s));
+  }, M365_FIX);
+  await page.reload();
+  await page.click("#carryOn");
+  await page.waitForFunction(() => state.step === 4);
+  await expect(page.locator("section.todo li.pcard input[data-done]:checked")).toHaveCount(3);
+  await expect(page.locator("#planProgress")).toHaveText("3 of 3 actions done. Everything on the plan is done.");
+  const saved = JSON.parse(await page.evaluate(() => localStorage.getItem(KEY)));
+  expect(Object.keys(saved.done)).toHaveLength(3);
+  expect(await page.evaluate(() => state.done[djb("t0|" + state.tools[0].key + "|soa")])).toBeUndefined();
+});

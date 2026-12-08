@@ -47,15 +47,16 @@ const viewText = (page) => page.evaluate(() => document.getElementById("view").i
 const tickLine = (page, re) => page.evaluate((src) => { const re = new RegExp(src); const li = [...document.querySelectorAll("section.todo li.pcard")].find((l) => re.test(l.querySelector("label > span").textContent)); const c = li.querySelector("input"); c.click(); return c.dataset.done; }, re.source);
 
 // ---------- Counts and consistency ----------
-test("T1: the example: tiles, plan headings and summary sections all count 6, 1, 2", async ({ page }) => {
+// W48-19 review (phase 2, item 3): one action per tick box, so Dropbox's and ChatGPT's two-part fixes are two lines each: 8, not 6.
+test("T1: the example: tiles, plan headings and summary sections all count 8, 1, 2", async ({ page }) => {
   await fresh(page);
   await page.click("#seeExample");
   await page.waitForFunction(() => state.step === 4);
   await page.evaluate(() => go(4));
   const { pb, tiles, plan } = await kindsAgree(page, "T1");
-  expect(tiles.slice(2).map((t) => t.num)).toEqual([6, 1, 2]);
-  expect(plan.map((c) => c.count)).toEqual([6, 1, 2]);
-  expect(pb.secs.map((s) => s.n)).toEqual([6, 1, 2]);
+  expect(tiles.slice(2).map((t) => t.num)).toEqual([8, 1, 2]);
+  expect(plan.map((c) => c.count)).toEqual([8, 1, 2]);
+  expect(pb.secs.map((s) => s.n)).toEqual([8, 1, 2]);
 });
 
 test("T2: the example: the lead's needs and fine add to 9, and the filter chips say the same", async ({ page }) => {
@@ -223,7 +224,8 @@ test("T15: a grouped line ticked, then another tool joins it: the line is not ti
   expect((await P(page)).find((x) => x.key === l.key).done).toBe(true);
 });
 
-test("T16: ticks saved by 3.4 (kind and words) are carried to the new keys once: 4 of 9 actions done", async ({ page }) => {
+// W48-19 review (phase 2, item 3): the plan has 11 lines now (two two-part fixes split), none of them among the four ticked.
+test("T16: ticks saved by 3.4 (kind and words) are carried to the new keys once: 4 of 11 actions done", async ({ page }) => {
   // Made with main's own code (Technology Check 3.4.0) on the worked example as an own list, ticking:
   // "Agree how we work.", "Mailchimp: Give a second person full access.", "ChatGPT (staff personal accounts), after the
   // fix above: ... Your trustees decide whether to accept that." and "Microsoft 365 Business Basic: Keep your own copy of
@@ -234,7 +236,7 @@ test("T16: ticks saved by 3.4 (kind and words) are carried to the new keys once:
   await page.reload();
   await page.click("#carryOn");
   await page.waitForFunction(() => state.step === 4);
-  await expect(page.locator("#planProgress")).toHaveText("4 of 9 actions done.");
+  await expect(page.locator("#planProgress")).toHaveText("4 of 11 actions done.");
   const ticked = (await readPlan(page)).flatMap((c) => c.lines).filter((l) => l.checked).map((l) => l.text);
   expect(ticked.sort()).toEqual([
     "Agree how we work: write down who to call if an account is taken over.",
@@ -247,7 +249,7 @@ test("T16: ticks saved by 3.4 (kind and words) are carried to the new keys once:
   for (const k of Object.keys(DONE_34)) expect(saved.done[k]).toBeUndefined();
   await page.reload();
   await page.click("#carryOn");
-  await expect(page.locator("#planProgress")).toHaveText("4 of 9 actions done.");
+  await expect(page.locator("#planProgress")).toHaveText("4 of 11 actions done.");
 });
 
 test("T17: a tick marks that line Done. in the summary, and no other", async ({ page }) => {

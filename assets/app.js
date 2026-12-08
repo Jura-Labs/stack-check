@@ -251,7 +251,13 @@ function planLines(done){
       txt=p.c==="dec"?rs+" "+(sole?"Decide whether you accept it.":"Take it to your "+TR()+"."):nextStep(t,grouped,sGrouped),sum=txt;
     if(p.c==="dec")sum=ours(rs)+" "+(sole?"I need to decide whether I accept it.":"Please decide whether we accept it.");
     if(!txt&&t.next&&String(t.next).trim()){txt=sum=String(t.next).trim();code="n";}
-    if(!txt)return;addLine({k:k,themes:toolThemes(t),text:t.name+": "+txt,sum:t.name+": "+sum,old:t.name+": "+txt,who:p.c==="dec"?cardMeta("dec",t).who:own(t)?ownerName(t):(sole?"":"Nobody yet"),id:"t"+k+"|"+t.key+"|"+code,t:t});});
+    if(!txt)return;var who=p.c==="dec"?cardMeta("dec",t).who:own(t)?ownerName(t):(sole?"":"Nobody yet"),id="t"+k+"|"+t.key+"|"+code;
+    // W48-19 review (phase 2, item 3): one action per tick box. A step with several parts (sign-in, a named person, a
+    // second admin) is one line per part, each with its own tick. A tick saved on the whole step (whole) or on its
+    // 3.4 wording (old) ticks every part.
+    var parts=code!=="n"&&p.c!=="dec"?nextParts(t,grouped,sGrouped):[];
+    if(parts.length>1){parts.forEach(function(x){addLine({k:k,themes:toolThemes(t),text:t.name+": "+x.s,sum:t.name+": "+x.s,old:t.name+": "+txt,whole:id,part:1,who:who,id:"t"+k+"|"+t.key+"|"+x.c,t:t});});return;}
+    addLine({k:k,themes:toolThemes(t),text:t.name+": "+txt,sum:t.name+": "+sum,old:t.name+": "+txt,who:who,id:id,t:t});});
   fix.filter(pendingMission).forEach(function(t){var rs=[].concat(why(t).mission).join(" ");
     addLine({k:1,themes:["purpose","people"],text:t.name+", after the fix above: "+rs+" "+(sole?"Decide whether you accept that.":"Ask your "+TR()+" to decide whether to accept that."),
       sum:t.name+", after the fix above: "+ours(rs)+" "+(sole?"I need to decide whether I accept that.":"Please decide whether we accept that."),
@@ -291,7 +297,8 @@ function lineDone(l){var d=state.done;return !!d&&doneKeys(l).every(function(k){
 function setDone(l,on){state.done=Object.assign({},state.done||{});doneKeys(l).forEach(function(k){if(on)state.done[k]=true;else delete state.done[k];});}
 // 3.5 r3 (F6): ticks saved by 3.3 and 3.4 were keyed on the kind and the words. Each is carried to its line's new key
 // once, when the plan is next shown; the old key is then dropped with the other keys no line uses.
-function migrateDone(lines){if(!state.done||state.mode==="example")return;lines.forEach(function(l){if(l.old!=null&&state.done[djb(l.k+"|"+l.old)]===true&&!lineDone(l))setDone(l,true);});}
+// W48-19 review (phase 2, item 3): a step split into parts carries a tick saved on the whole step (3.5 to 3.6) to each part.
+function migrateDone(lines){if(!state.done||state.mode==="example")return;lines.forEach(function(l){if(lineDone(l))return;if((l.old!=null&&state.done[djb(l.k+"|"+l.old)]===true)||(l.whole&&state.done[djb(l.whole)]===true))setDone(l,true);});}
 // F4: "Start with this": the first action not yet done, and who does it (a sole trader does everything, so no who).
 function firstStepHtml(l){if(!l)return "";var tx=l.text,who=SOLE()?"":l.who==="Nobody yet"?"":l.who;return '<b>Start with this:</b> '+esc(tx)+(/[.!?]$/.test(tx)?"":".")+(who?' <span class="muted">Who: '+esc(who)+'.</span>':"");}
 function planProgress(lines){var n=lines.filter(lineDone).length;return n+" of "+plural(lines.length,"action")+" done."+(n&&n===lines.length?" Everything on the plan is done.":"");}
@@ -365,7 +372,6 @@ var ENC_WAY={"work-phones":{hint:"A passcode or PIN on an iPhone or Android phon
   "chromebooks":{hint:"Chromebooks do this on their own once each person signs in with a password. Check each one needs a password.",how:"a password to sign in",step:"Make sure every Chromebook needs a password to sign in. Chromebooks then lock what is on them, so a lost one cannot be read."},
   "linux-laptops":{hint:"Usually chosen when the system was installed, as disk encryption (often called LUKS). Ask whoever set them up.",how:"disk encryption, often called LUKS",step:"Turn on disk encryption (often called LUKS) on every laptop, so a lost one cannot be read. On most systems this means reinstalling with it switched on, so copy the files first."}};
 function encWay(t){return (t&&t.lib&&ENC_WAY[t.lib])||{hint:"Look for BitLocker (Windows) or FileVault (Mac) in Settings",how:"BitLocker or FileVault",step:"Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read."};}
-function deviceStep(t){var s=[];if(t.enc==="No"||t.enc==="Some of them")s.push(encWay(t).step);if(t.upd==="No")s.push("Some no longer get security updates: move them to a system that does, or replace them.");return s.join(" ")||"Upgrade, encrypt or replace these devices.";}
 function devUnsure(t){return dev(t)&&t.enc!=="No"&&t.enc!=="Some of them"&&t.upd!=="No"&&(t.enc===DK||t.upd===DK);}
 // A red Mission light nobody has approved (register column AD blank) is still a decision to make.
 function pendingMission(t){return mission(t)==="Red"&&!(t.approved&&String(t.approved).trim());}
@@ -379,25 +385,37 @@ function soloTools(){return state.tools.filter(function(t){return answered(t)&&t
 // The one-admin card and summary line, in device words where devices are among the tools (28 Oct 2026).
 function adminAdvice(list){var nd=list.filter(dev).length;
   return !nd?"Add a second admin to each.":nd===list.length?"Make sure a second person can get into each of them if the user leaves.":"Add a second admin to each tool, and make sure a second person can get into the devices if the user leaves.";}
-function nextStep(t,skipAdmin,skipSignin){
+// W48-19 review (phase 2, item 3): the step as its separate parts, one per thing to do, each with the letter fixCode uses
+// for it ("s" sign-in, "o" owner, "a" admin, "p" personal account; "de" and "du" a device's locking and updates, "q" a
+// device not sure, "d" a device otherwise; "e" and "c" or "w" for This year). nextStep joins them, as before; the plan
+// gives each part its own tick box. The rules are scoring.js's; this only splits the words.
+function nextParts(t,skipAdmin,skipSignin){
   var a=action(t),s=[];
+  function add(c,x){s.push({c:c,s:x});}
   if(a===FIX){
-    if(safety(t)==="Red"&&!(skipSignin&&!dev(t)))s.push(dev(t)?(devUnsure(t)?"Check each device is locked if lost ("+encWay(t).how+") and still gets updates.":deviceStep(t)):t.signin===DK?(SOLE()?"Check you use two-step sign-in (MFA), and turn it on if not.":"Check everyone uses two-step sign-in (MFA), and turn it on where they do not."):SOLE()?"Turn on two-step sign-in (MFA).":"Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough.");
-    if(!own(t))s.push("Name someone responsible.");
-    if(oneAdmin(t)&&!(skipAdmin&&!app(t)))s.push(app(t)?"Make sure someone else can open the files"+(t.lib==="keepassxc"?", and knows where the master password is kept.":"."):dev(t)?"Make sure a second person can get into them if the user leaves.":"Give a second person full access.");
-    if(t.account==="Personal"&&personal(t)&&!app(t))s.push(dev(t)?"Agree rules for using personal devices for work, or provide work devices.":SOLE()?"Move it to a business account.":"Move the work to an account in the organisation's name.");
-    return s.join(" ");
+    if(safety(t)==="Red"&&!(skipSignin&&!dev(t))){
+      if(!dev(t))add("s",t.signin===DK?(SOLE()?"Check you use two-step sign-in (MFA), and turn it on if not.":"Check everyone uses two-step sign-in (MFA), and turn it on where they do not."):SOLE()?"Turn on two-step sign-in (MFA).":"Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough.");
+      else if(devUnsure(t))add("q","Check each device is locked if lost ("+encWay(t).how+") and still gets updates.");
+      else{var de=t.enc==="No"||t.enc==="Some of them",du=t.upd==="No";
+        if(de)add("de",encWay(t).step);if(du)add("du","Some no longer get security updates: move them to a system that does, or replace them.");
+        if(!de&&!du)add("d","Upgrade, encrypt or replace these devices.");}
+    }
+    if(!own(t))add("o","Name someone responsible.");
+    if(oneAdmin(t)&&!(skipAdmin&&!app(t)))add("a",app(t)?"Make sure someone else can open the files"+(t.lib==="keepassxc"?", and knows where the master password is kept.":"."):dev(t)?"Make sure a second person can get into them if the user leaves.":"Give a second person full access.");
+    if(t.account==="Personal"&&personal(t)&&!app(t))add("p",dev(t)?"Agree rules for using personal devices for work, or provide work devices.":SOLE()?"Move it to a business account.":"Move the work to an account in the organisation's name.");
+    return s;
   }
-  if(a===DECIDE)return SOLE()?"Decide whether you accept this "+ML()+" concern, and write down your decision.":"Take the "+ML()+" concern to your "+TR()+". Record who approved the trade-off, or plan a change.";
+  if(a===DECIDE){add("m",SOLE()?"Decide whether you accept this "+ML()+" concern, and write down your decision.":"Take the "+ML()+" concern to your "+TR()+". Record who approved the trade-off, or plan a change.");return s;}
   if(a===YEAR){
     // Two or more reds without a specific risk (v2.2's "Review at renewal"): look again before it renews.
-    if(!((personal(t)&&(control(t)==="Red"||exitL(t)==="Red"))||(t.depend==="Critical"&&exitL(t)==="Red")))return "Check whether you still need it, before it next renews.";
-    if(exitL(t)==="Red")s.push(dev(t)?"Keep a spare copy of what is on them, and try getting it back.":app(t)?"Copy the files somewhere else, and check you can open the copy.":"Keep your own copy of everything in it, and check you can open it.");
-    if(control(t)==="Red")s.push(t.where===DK?"Find out where the information is kept. Ask the supplier (there is an email to copy on its page).":"Sort out who is responsible and who has access.");
-    return s.join(" ");
+    if(!((personal(t)&&(control(t)==="Red"||exitL(t)==="Red"))||(t.depend==="Critical"&&exitL(t)==="Red"))){add("r","Check whether you still need it, before it next renews.");return s;}
+    if(exitL(t)==="Red")add("e",dev(t)?"Keep a spare copy of what is on them, and try getting it back.":app(t)?"Copy the files somewhere else, and check you can open the copy.":"Keep your own copy of everything in it, and check you can open it.");
+    if(control(t)==="Red")add(t.where===DK?"w":"c",t.where===DK?"Find out where the information is kept. Ask the supplier (there is an email to copy on its page).":"Sort out who is responsible and who has access.");
+    return s;
   }
-  return "";
+  return s;
 }
+function nextStep(t,skipAdmin,skipSignin){return nextParts(t,skipAdmin,skipSignin).map(function(x){return x.s;}).join(" ");}
 
 // ---------- State ----------
 var KEY="stackcheck.v5";
