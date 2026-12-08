@@ -193,6 +193,7 @@ const lineIds = (page, p) => page.evaluate((p) => p.map((l) => {
   }
   if (/^(Turn on two-step sign-in|Check two-step sign-in)/.test(l.text)) return "signin";
   if (/^(Give a second person full access to|Write down the backup sign-in codes for) /.test(l.text)) return "admins";
+  if (/^Name someone responsible for /.test(l.text)) return "owners"; // fix round (item 8)
   if (/^Agree how (we|I) work: /.test(l.text)) return "org|how|" + (state.how.call && state.how.call !== "Yes" ? "c" : "") + (state.how.rule && state.how.rule !== "Yes" ? "r" : "") + (state.how.written && state.how.written !== "Yes" ? "w" : "");
   if (/^Review the tools that are not worth what they cost: /.test(l.text)) return "org|costs";
   return "?" + l.text;

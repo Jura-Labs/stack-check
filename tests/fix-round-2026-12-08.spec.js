@@ -261,6 +261,71 @@ test("item 10: the list's group headings and a sole trader's account words follo
   await expect(page.locator("main")).not.toContainText(/business’s|business's/);
 });
 
+test("item 8: over many lists, each tool's plan parts (its own lines and the grouped lines it is on) are exactly nextStep", async ({ page }) => {
+  await fresh(page);
+  const bad = await page.evaluate(() => {
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const pickOne = (a) => a[Math.floor(rnd() * a.length)];
+    const kinds = ["Software", "AI tool", "Devices", "App on our computers", "Account on a platform"];
+    const out = []; let grouped = 0;
+    for (const org of ["nonprofit", "cci", "sole"]) for (let n = 0; n < 60; n++) {
+      state = blank(); state.mode = "own"; state.org = org;
+      for (let i = 0; i < 5; i++) {
+        const t = fromLib({ name: "Tool " + i, job: "", k: pickOne(kinds) });
+        Object.assign(t, { owner: pickOne(["", "", "Treasurer"]), account: pickOne(OPT.account), admins: pickOne(OPT.admins), depend: pickOne(OPT.depend), data: pickOne(OPT.data),
+          signin: pickOne(OPT.signin), recovery: pickOne(OPT.recovery), copy: pickOne(OPT.copy), exp: pickOne(OPT.exp), value: pickOne(OPT.value), fits: pickOne(["Yes", "No"]) });
+        if (t.kind === "Devices") { t.enc = pickOne(OPT.enc); t.upd = pickOne(OPT.upd); t.signin = deviceSignin(t); }
+        state.tools.push(t);
+      }
+      const done = state.tools.filter(scored), lines = planLines(done);
+      const grp = (id, t) => { const l = lines.find((x) => x.id === id); return !!(l && l.members.includes(t.key)); };
+      if (lines.some((l) => l.id === "owners")) grouped++;
+      for (const t of done) {
+        if (action(t) !== FIX) continue;
+        const own = lines.filter((l) => l.t === t && l.k === 0).map((l) => l.text.slice(t.name.length + 2)).join(" ");
+        const ps = nextParts(t), inGroup = (p) => (p.c === "o" && grp("owners", t)) || (p.c === "a" && grp("admins", t)) || (p.c === "s" && grp("signin", t));
+        const rest = ps.filter((p) => !inGroup(p)).map((p) => p.s).join(" ");
+        if (own !== rest || ps.map((p) => p.s).join(" ") !== nextStep(t)) out.push(org + " " + JSON.stringify({ own, rest, step: nextStep(t) }));
+        // The owners line says the same words as the part it stands for.
+        if (grp("owners", t) && !ps.some((p) => p.c === "o")) out.push(org + " on the owners line without the part: " + t.name);
+      }
+    }
+    return { out, grouped };
+  });
+  expect(bad.out).toEqual([]);
+  expect(bad.grouped).toBeGreaterThan(20);
+});
+
+test("item 8: two tools with nobody responsible share one card and one line; earlier ticks carry; scoring unchanged", async ({ page }) => {
+  await fresh(page);
+  const noOwner = Object.assign({}, FULL, { owner: "" });
+  await ownList(page, [{ lib: "dropbox", a: noOwner }, { lib: "canva", a: noOwner }, { lib: "zoom", a: Object.assign({}, noOwner, { admins: "One person" }) }]);
+  const before = await page.evaluate(() => state.tools.map((t) => [action(t), safety(t), control(t), exitL(t), mission(t), nextStep(t)]));
+  expect(before.map((x) => x[5])).toEqual(["Name someone responsible.", "Name someone responsible.", "Name someone responsible. Give a second person full access."]);
+  // A tick saved on Zoom's "Name someone responsible." part, and on Dropbox's whole step, before the line was grouped.
+  await page.evaluate(() => { const z = state.tools[2], d = state.tools[0]; state.done = { [djb("t0|" + z.key + "|o")]: true, [djb("t0|" + d.key + "|o")]: true }; go(4); });
+  const card = page.locator("ol.prio > li", { has: page.locator("h3", { hasText: "Nobody is responsible for 3 tools" }) });
+  await expect(card).toHaveCount(1);
+  await expect(card).toContainText("Dropbox, Canva, Zoom.");
+  await expect(card).toContainText("Name someone responsible for each.");
+  await expect(card).toContainText("Whoever runs the charity day to day");
+  await expect(page.locator("ol.prio > li h3", { hasText: /^(Dropbox|Canva)$/ })).toHaveCount(0);
+  const r = await page.evaluate(() => ({ lines: planLines(state.tools.filter(scored)).map((l) => [l.id, l.text, lineDone(l)]), after: state.tools.map((t) => [action(t), safety(t), control(t), exitL(t), mission(t), nextStep(t)]),
+    keys: Object.keys(state.done).filter((k) => state.done[k]), z: djb("owners|" + state.tools[2].key), d: djb("owners|" + state.tools[0].key), c: djb("owners|" + state.tools[1].key) }));
+  expect(r.after).toEqual(before);
+  const ow = r.lines.find((l) => l[0] === "owners");
+  expect(ow[1]).toBe("Name someone responsible for Dropbox, Canva, Zoom.");
+  expect(ow[2]).toBe(false);
+  expect(r.keys).toContain(r.z);
+  expect(r.keys).toContain(r.d);
+  expect(r.keys).not.toContain(r.c);
+  // Zoom keeps its other part as its own line; the summary has the one line.
+  expect(r.lines.map((l) => l[1])).toContain("Zoom: Give a second person full access.");
+  const b = await page.evaluate(() => board());
+  expect(b).toContain("- Name someone responsible for Dropbox, Canva, Zoom. (Whoever runs the charity day to day)");
+  expect(b).not.toContain("Dropbox: Name someone responsible.");
+});
+
 test("key tools: a file saved before the decision opens with the key tools' Critical as the person's answer", async ({ page }) => {
   await fresh(page);
   const out = await page.evaluate(() => {

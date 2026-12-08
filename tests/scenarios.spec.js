@@ -255,7 +255,18 @@ async function run(page, sc) {
   const groupItem = s3.items.find((x) => /can only be managed by one person|You are the only person/.test(x.title));
   // Two or more tools needing two-step sign-in share one card (complexity review, 30 Nov 2026).
   const signItem = s3.items.find((x) => /tools need two-step sign-in$/.test(x.title));
-  const single = s3.items.filter((x) => x !== groupItem && x !== signItem);
+  // Fix round (audience item 8): two or more tools to fix with nobody responsible share one card.
+  const ownerItem = s3.items.find((x) => /^Nobody is responsible for \d+ tools$/.test(x.title));
+  const single = s3.items.filter((x) => x !== groupItem && x !== signItem && x !== ownerItem);
+  if (sc.ownerGroup) {
+    soft(!!ownerItem, "owner card present").toBe(true);
+    if (ownerItem) {
+      soft(ownerItem.title, "owner card title").toBe(sc.ownerGroup.title);
+      soft(ownerItem.muted, "owner card names").toBe(sc.ownerGroup.names);
+      soft(ownerItem.when, "owner card label").toBe("Fix it ourselves, now");
+      soft(ownerItem.bold, "owner card next step").toBe("Name someone responsible for each.");
+    }
+  } else soft(ownerItem, "no owner card").toBeUndefined();
   if (sc.signGroup) {
     soft(!!signItem, "sign-in card present").toBe(true);
     if (signItem) {
@@ -861,14 +872,14 @@ S.example = {
     { name: "Microsoft 365 Business Basic", L: "GGRGA", act: "This year", zone: "in", map: "London and Cardiff", row: "London and Cardiff, United Kingdom", owner: "Office manager", a: {} },
     { name: "Mailchimp", L: "GRAAA", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: "Comms lead", step: ["Give a second person full access."], a: {} },
     { name: "Zoom Pro", L: "AGAAA", act: "Keep", zone: "out", map: "United States", owner: "Office manager", a: {} },
-    { name: "Dropbox", L: "RRARN", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: NOBODY, step: ["Name someone responsible. Move the work to an account in the organisation's name."], noStep: ["two-step"], a: { signin: DK } }, // the example answers "Not sure" to two-step sign-in
+    { name: "Dropbox", L: "RRARN", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: NOBODY, step: ["Move the work to an account in the organisation's name."], noStep: ["two-step", "Name someone"], a: { signin: DK } }, // fix round (item 8): naming someone is in the owner card // the example answers "Not sure" to two-step sign-in
     { name: "Canva", L: "GGAGN", act: "Keep", zone: "out", map: "United States", owner: null, a: {} },
     { name: "Donor CRM (UK-hosted)", L: "GGGGN", act: "Keep", zone: "in", map: "United Kingdom", owner: null, a: {} },
     { name: "Plausible Analytics", L: "GGGGN", act: "Keep", zone: "in", map: "Falkenstein", row: "Falkenstein, Germany", owner: null, a: {} },
     { name: "Laptops on Windows 10 (5)", kind: "device", L: "RGRRN", act: "Fix it ourselves, now", zone: "dev", map: "Your office and devices", owner: "Office manager", step: ["Some no longer get security updates: move them to a system that does, or replace them."], a: { upd: "No" } }, // 3.1: the example answers updates No (a is not loaded for the example)
     { name: "ChatGPT (staff personal accounts)", L: "RRAGR", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: [NOBODY, "Your trustees"],
       ownerTask: ["Your trustees", "After the fix, decide on the values concern. The supplier uses information about people that you keep in it to train its AI."],
-      step: ["Name someone responsible. Move the work to an account in the organisation's name.", "Then take the values concern to your trustees."], noStep: ["two-step"], reasons: ["The supplier uses information about people that you keep in it to train its AI."], a: { signin: DK } },
+      step: ["Move the work to an account in the organisation's name.", "Then take the values concern to your trustees."], noStep: ["two-step", "Name someone"], reasons: ["The supplier uses information about people that you keep in it to train its AI."], a: { signin: DK } },
   ],
   // 3.0: the example answers How we work (not all Yes), so it has the "Agree how we work" card too.
   orgCards: ["how", "costs"],
@@ -876,9 +887,11 @@ S.example = {
   // (safe, people, independence, purpose, newthings), Dropbox 9 (safe, people, independence), Mailchimp 6, Windows 10 6.
   order: ["ChatGPT (staff personal accounts)", "Dropbox", "Mailchimp", "Laptops on Windows 10 (5)", "Microsoft 365 Business Basic"],
   signGroup: { title: "2 tools need two-step sign-in", names: "Dropbox, ChatGPT (staff personal accounts).", bold: "Check whether two-step sign-in (MFA) is on for everyone in each, and switch it on where it is not." },
+  ownerGroup: { title: "Nobody is responsible for 2 tools", names: "Dropbox, ChatGPT (staff personal accounts)." },
+  // Fix round (audience item 8): naming someone for Dropbox and ChatGPT is one line, so 7 to fix (was 8).
   // 3.5: actions per kind, worked out by hand: the sign-in line (Dropbox, ChatGPT), Mailchimp, Dropbox, Windows 10, ChatGPT and Agree how we work; ChatGPT after the fix; Microsoft 365 and the costs card.
   // W48-19 review (phase 2, item 3): one action per tick box: Dropbox's and ChatGPT's steps are two lines each (name someone, move the account).
-  plan: [8, 1, 2],
+  plan: [7, 1, 2],
   tiles: { tools: 9, pers: 6, fix: 4, dec: 1, year: 1 }, zones: [3, 5, 0, 1], decSub: "including 1 once ChatGPT (staff personal accounts) is fixed",
   board: { fix: 4, dec: 0, year: 1, ren: 0, also: 1, lines: ["- Mailchimp: Give a second person full access. (Comms lead)", "3. What we need you to decide (1)\n- ChatGPT (staff personal accounts), once its fix in section 2 is done: The supplier uses information about people that we keep in it to train its AI. Please decide whether we accept that. (", "- Agree how we work: write down who to call if an account is taken over. (", "Together they cost £2,106 a year."] }, // 3.5 r3: the summary's own words (F7, F18)
 };

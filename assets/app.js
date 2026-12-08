@@ -237,7 +237,11 @@ function planLines(done){
   function adminOnly(t){return action(t)===FIX&&safety(t)!=="Red"&&own(t)&&!(t.account==="Personal"&&personal(t))&&oneAdmin(t)&&!app(t);}
   var signs=signinTools().filter(scored),sGrouped=signs.length>=2;
   function signOnly(t){return sGrouped&&signs.indexOf(t)>=0&&own(t)&&!(t.account==="Personal"&&personal(t))&&!(oneAdmin(t)&&!(grouped&&adminOnly(t)));}
-  var pri=[];ORDER.forEach(function(o){by(o[0]).forEach(function(t){if(grouped&&adminOnly(t))return;if(signOnly(t))return;pri.push({t:t,c:o[1]});});});
+  // Fix round (audience item 8): two or more tools to fix with nobody responsible share one line, "Name someone
+  // responsible for ...", as one-admin tools do. Presentation only: each tool's parts, here and on that line, are nextStep's.
+  var owners=fix.filter(function(t){return !own(t);}),oGrouped=owners.length>=2;
+  function ownerOnly(t){return oGrouped&&owners.indexOf(t)>=0&&!nextParts(t,grouped,sGrouped,true).length&&!(t.next&&String(t.next).trim());}
+  var pri=[];ORDER.forEach(function(o){by(o[0]).forEach(function(t){if(grouped&&adminOnly(t))return;if(signOnly(t))return;if(ownerOnly(t))return;pri.push({t:t,c:o[1]});});});
   var lines=[];function names(l){return l.map(function(t){return t.name;}).join(", ");}
   function keys(l){return l.map(function(t){return t.key;});}
   // 3.5 r3: each line has an id for its tick (F1), the 3.4 wording it had (old, for ticks saved by 3.3 and 3.4: F6), and its
@@ -250,17 +254,26 @@ function planLines(done){
     addLine({k:0,themes:["safe","people"],text:st,sum:st,old:st,who:sole?"":"Whoever is responsible for each tool",id:"signin",members:keys(signs)});}
   if(grouped)addLine({k:sole?2:0,themes:["independence","safe"],text:sole?"Write down the backup sign-in codes for "+names(solo)+", and tell someone you trust where they are.":"Give a second person full access to "+names(solo)+".",
     old:sole?"Write down the recovery codes for "+names(solo)+", and tell someone you trust where they are.":"Give a second person full access to "+names(solo)+".",who:sole?"":"Whoever is responsible for each tool",id:"admins",members:keys(solo)});
-  pri.forEach(function(p){var k=p.c==="now"?0:p.c==="dec"?1:2,t=p.t,rs=[].concat(why(t).mission).join(" "),code=p.c==="dec"?"m"+missionCode(t):fixCode(t,grouped,sGrouped),
-      txt=p.c==="dec"?rs+" "+(sole?"Decide whether you accept it.":"Take it to your "+TR()+"."):nextStep(t,grouped,sGrouped),sum=txt;
+  // The tick a tool's step had before this line (on its "Name someone responsible." part, on the whole step, or on its 3.4
+  // words) carries to that tool's tick on this line.
+  function oldId(t){return "t0|"+t.key+"|"+fixCode(t,grouped,sGrouped);}
+  if(oGrouped){var ot="Name someone responsible for "+names(owners)+".",mo={};
+    owners.forEach(function(t){mo[t.key]=[djb("t0|"+t.key+"|o"),djb(oldId(t)),djb("0|"+t.name+": "+nextStep(t,grouped,sGrouped))];});
+    addLine({k:0,themes:["independence"],text:ot,sum:ot,old:ot,who:runsWho(),id:"owners",members:keys(owners),memberOld:mo});}
+  pri.forEach(function(p){var k=p.c==="now"?0:p.c==="dec"?1:2,t=p.t,rs=[].concat(why(t).mission).join(" "),code=p.c==="dec"?"m"+missionCode(t):fixCode(t,grouped,sGrouped,oGrouped),
+      txt=p.c==="dec"?rs+" "+(sole?"Decide whether you accept it.":"Take it to your "+TR()+"."):nextStep(t,grouped,sGrouped,oGrouped),sum=txt,
+      oldTxt=p.c==="dec"?txt:nextStep(t,grouped,sGrouped);
     if(p.c==="dec")sum=ours(rs)+" "+(sole?"I need to decide whether I accept it.":"Please decide whether we accept it.");
     if(!txt&&t.next&&String(t.next).trim()){txt=sum=String(t.next).trim();code="n";}
-    if(!txt)return;var who=p.c==="dec"?cardMeta("dec",t).who:own(t)?ownerName(t):(sole?"":"Nobody yet"),id="t"+k+"|"+t.key+"|"+code;
+    if(!txt)return;var who=p.c==="dec"?cardMeta("dec",t).who:own(t)?ownerName(t):(sole?"":"Nobody yet"),id="t"+k+"|"+t.key+"|"+code,
+      wid=p.c==="dec"||code==="n"?id:"t"+k+"|"+t.key+"|"+fixCode(t,grouped,sGrouped);
+    if(code==="n")oldTxt=txt;
     // W48-19 review (phase 2, item 3): one action per tick box. A step with several parts (sign-in, a named person, a
     // second admin) is one line per part, each with its own tick. A tick saved on the whole step (whole) or on its
     // 3.4 wording (old) ticks every part.
-    var parts=code!=="n"&&p.c!=="dec"?nextParts(t,grouped,sGrouped):[];
-    if(parts.length>1){parts.forEach(function(x){addLine({k:k,themes:toolThemes(t),text:t.name+": "+x.s,sum:t.name+": "+x.s,old:t.name+": "+txt,whole:id,part:1,who:who,id:"t"+k+"|"+t.key+"|"+x.c,t:t});});return;}
-    addLine({k:k,themes:toolThemes(t),text:t.name+": "+txt,sum:t.name+": "+sum,old:t.name+": "+txt,who:who,id:id,t:t});});
+    var parts=code!=="n"&&p.c!=="dec"?nextParts(t,grouped,sGrouped,oGrouped):[];
+    if(parts.length>1){parts.forEach(function(x){addLine({k:k,themes:toolThemes(t),text:t.name+": "+x.s,sum:t.name+": "+x.s,old:t.name+": "+oldTxt,whole:wid,part:1,who:who,id:"t"+k+"|"+t.key+"|"+x.c,t:t});});return;}
+    addLine({k:k,themes:toolThemes(t),text:t.name+": "+txt,sum:t.name+": "+sum,old:t.name+": "+oldTxt,whole:wid!==id?wid:undefined,who:who,id:id,t:t});});
   fix.filter(pendingMission).forEach(function(t){var rs=[].concat(why(t).mission).join(" ");
     addLine({k:1,themes:["purpose","people"],text:t.name+", after the fix above: "+rs+" "+(sole?"Decide whether you accept that.":"Ask your "+TR()+" to decide whether to accept that."),
       // Fix round (audience item 9): in the summary the fix is in section 2, not "above".
@@ -274,11 +287,11 @@ function planLines(done){
 }
 // 3.5 r3 (F1): a short code for the fix a tool's line asks for, from the same rules as nextStep, so a tick stays with
 // that fix: when the answers change and the fix changes, the new line starts unticked.
-function fixCode(t,skipAdmin,skipSignin){
+function fixCode(t,skipAdmin,skipSignin,skipOwner){
   var a=action(t),c="";
   if(a===FIX){
     if(safety(t)==="Red"&&!(skipSignin&&!dev(t)))c+=dev(t)?(devUnsure(t)?"q":"d"+(t.enc==="No"||t.enc==="Some of them"?"e":"")+(t.upd==="No"?"u":"")):"s";
-    if(!own(t))c+="o";
+    if(!own(t)&&!skipOwner)c+="o";
     if(oneAdmin(t)&&!(skipAdmin&&!app(t)))c+="a";
     if(t.account==="Personal"&&personal(t)&&!app(t))c+="p";
     return c;
@@ -292,6 +305,7 @@ function missionCode(t){return (t.fits==="No"?"f":"")+(t.rights==="Serious conce
 // A line in the copied summary: its summary words, who (not "Nobody yet": the line already says to name someone; a sole
 // trader's "You" is left out), and "Done." for a ticked one. my() in board() makes a sole trader's lines "I".
 // Fix round (audience item 9): a grouped line's who is "Whoever is responsible for each tool" (was "Each tool's person responsible"), read on its own.
+function runsWho(){var w=runsIt();return w.charAt(0).toUpperCase()+w.slice(1);}
 function sumLine(l){var who=l.who==="Nobody yet"||(SOLE()&&l.who==="You")?"":l.who;return oneLine(l.sum||l.text)+(who?" ("+oneLine(who)+")":"")+(lineDone(l)?" Done.":"");}
 function djb(x){var h=5381;for(var i=0;i<x.length;i++)h=((h*33)^x.charCodeAt(i))>>>0;return "a"+h.toString(36);}
 // A ticked action is remembered by a short key made from its id (the tool, the kind and the fix), kept in this browser
@@ -303,7 +317,10 @@ function setDone(l,on){state.done=Object.assign({},state.done||{});doneKeys(l).f
 // 3.5 r3 (F6): ticks saved by 3.3 and 3.4 were keyed on the kind and the words. Each is carried to its line's new key
 // once, when the plan is next shown; the old key is then dropped with the other keys no line uses.
 // W48-19 review (phase 2, item 3): a step split into parts carries a tick saved on the whole step (3.5 to 3.6) to each part.
-function migrateDone(lines){if(!state.done||state.mode==="example")return;lines.forEach(function(l){if(lineDone(l))return;if((l.old!=null&&state.done[djb(l.k+"|"+l.old)]===true)||(l.whole&&state.done[djb(l.whole)]===true))setDone(l,true);});}
+function migrateDone(lines){if(!state.done||state.mode==="example")return;lines.forEach(function(l){
+  // Fix round (item 8): a grouped line carries each tool's earlier tick to that tool's own tick on it.
+  if(l.memberOld)l.members.forEach(function(k){var nk=djb(l.id+"|"+k);if(state.done[nk]!==true&&(l.memberOld[k]||[]).some(function(o){return state.done[o]===true;})){state.done=Object.assign({},state.done);state.done[nk]=true;}});
+  if(lineDone(l))return;if((l.old!=null&&state.done[djb(l.k+"|"+l.old)]===true)||(l.whole&&state.done[djb(l.whole)]===true))setDone(l,true);});}
 // F4: "Start with this": the first action not yet done, and who does it (a sole trader does everything, so no who).
 function firstStepHtml(l){if(!l)return "";var tx=l.text,who=SOLE()?"":l.who==="Nobody yet"?"":l.who;return '<b>Start with this:</b> '+esc(tx)+(/[.!?]$/.test(tx)?"":".")+(who?' <span class="muted">Who: '+esc(who)+'.</span>':"");}
 function planProgress(lines){var n=lines.filter(lineDone).length;return n+" of "+plural(lines.length,"action")+" done."+(n&&n===lines.length?" Everything on the plan is done.":"");}
@@ -484,7 +501,7 @@ function adminAdvice(list){var nd=list.filter(dev).length;
 // for it ("s" sign-in, "o" owner, "a" admin, "p" personal account; "de" and "du" a device's locking and updates, "q" a
 // device not sure, "d" a device otherwise; "e" and "c" or "w" for This year). nextStep joins them, as before; the plan
 // gives each part its own tick box. The rules are scoring.js's; this only splits the words.
-function nextParts(t,skipAdmin,skipSignin){
+function nextParts(t,skipAdmin,skipSignin,skipOwner){
   var a=action(t),s=[];
   function add(c,x){s.push({c:c,s:x});}
   if(a===FIX){
@@ -495,7 +512,7 @@ function nextParts(t,skipAdmin,skipSignin){
         if(de)add("de",encWay(t).step);if(du)add("du","Some no longer get security updates: move them to a system that does, or replace them.");
         if(!de&&!du)add("d","Upgrade, encrypt or replace these devices.");}
     }
-    if(!own(t))add("o","Name someone responsible.");
+    if(!own(t)&&!skipOwner)add("o","Name someone responsible.");
     if(oneAdmin(t)&&!(skipAdmin&&!app(t)))add("a",app(t)?"Make sure someone else can open the files"+(t.lib==="keepassxc"?", and knows where the master password is kept.":"."):dev(t)?"Make sure a second person can get into them if the user leaves.":"Give a second person full access.");
     if(t.account==="Personal"&&personal(t)&&!app(t))add("p",dev(t)?"Agree rules for using personal devices for work, or provide work devices.":SOLE()?"Move it to a work account in your trading name.":"Move the work to an account in the organisation's name.");
     return s;
@@ -517,7 +534,7 @@ function libMfa(t){var l=t&&t.lib&&BYID[t.lib];return l&&!dev(t)&&!app(t)?l.mfa|
 function signinOpts(t,sole){var o=[["Yes",sole?"Yes":"Yes, everyone","A code from a phone app or a text, as well as the password"],["No","No, just a password",""],["Not offered","This tool does not have it",""],[DK,"Not sure","What to do says how to check"]];
   return libMfa(t)==="all plans"&&t.signin!=="Not offered"?o.filter(function(x){return x[0]!=="Not offered";}):o;}
 function signinFound(t){var m=libMfa(t);return m==="all plans"?" We found that every plan of "+t.name+" has it.":m==="some plans"?" We found that only some plans of "+t.name+" have it.":"";}
-function nextStep(t,skipAdmin,skipSignin){return nextParts(t,skipAdmin,skipSignin).map(function(x){return x.s;}).join(" ");}
+function nextStep(t,skipAdmin,skipSignin,skipOwner){return nextParts(t,skipAdmin,skipSignin,skipOwner).map(function(x){return x.s;}).join(" ");}
 
 // ---------- W48-19 review (phase 4): answers we filled in, and questions for all tools ----------
 // An answer can be filled in for the person: from our research on the supplier (fromLib), from the questions for all
@@ -1586,7 +1603,13 @@ function renderResults(){
   // A tool whose only fix is sign-in is shown in the sign-in card only.
   function signOnly(t){return sGrouped&&signs.indexOf(t)>=0&&own(t)&&!(t.account==="Personal"&&personal(t))&&!(oneAdmin(t)&&!(grouped&&adminOnly(t)));}
   var signMission=sGrouped?signs.filter(function(t){return signOnly(t)&&pendingMission(t);}):[];
-  var pri=[];ORDER.forEach(function(o){by(o[0]).forEach(function(t){if(grouped&&adminOnly(t))return;if(signOnly(t))return;pri.push({t:t,c:o[1],w:ACT(o[2])});});});
+  // Fix round (audience item 8): tools to fix with nobody responsible share one card, as in planLines.
+  var owners=done.filter(function(t){return action(t)===FIX&&!own(t);}),oGrouped=owners.length>=2;
+  function ownerOnly(t){return oGrouped&&owners.indexOf(t)>=0&&!nextParts(t,grouped,sGrouped,true).length&&!(t.next&&String(t.next).trim());}
+  var pri=[];ORDER.forEach(function(o){by(o[0]).forEach(function(t){if(grouped&&adminOnly(t))return;if(signOnly(t))return;if(ownerOnly(t))return;pri.push({t:t,c:o[1],w:ACT(o[2])});});});
+  var ownerCard=oGrouped?'<li><span class="when now">'+esc(ACT(FIX))+'</span><div class="s15 stack"><h3>Nobody is responsible for '+owners.length+' tools</h3><p class="small muted">'+esc(owners.map(function(t){return t.name;}).join(", "))+'.</p><p class="small">With nobody responsible, nobody notices when something goes wrong, or when it renews. <b>Name someone responsible for each.</b></p>'+
+    owners.filter(function(t){return ownerOnly(t)&&pendingMission(t);}).map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' After the fix, take it to your '+esc(TR())+'.</p>';}).join("")+
+    prioLine(["independence"])+metaHtml({who:runsWho(),when:"Start this week",look:"In four weeks: is it done?"})+'</div></li>':"";
   var signCard=sGrouped?'<li><span class="when now">'+esc(ACT(FIX))+'</span><div class="s15 stack"><h3>'+signs.length+' tools need two-step sign-in</h3><p class="small muted">'+esc(signs.map(function(t){return t.name;}).join(", "))+'.</p><p class="small">They hold people\'s details, and without two-step sign-in one stolen password is enough to get in. <b>'+esc(signinAdvice(signs))+(SOLE()?"":" Ask each tool\'s person responsible to do this.")+'</b></p>'+
     signMission.map(function(t){return '<p class="small"><b>'+esc(t.name)+' also has a '+esc(ML())+' concern.</b> '+esc([].concat(why(t).mission).join(" "))+' '+(SOLE()?"After the fix, decide whether you accept it.":"After the fix, take it to your "+TR()+".")+'</p>';}).join("")+
     prioLine(["safe","people"])+metaHtml({who:SOLE()?"You":"Whoever looks after your tools day to day, with each tool's owner",when:"Start this week",look:"In four weeks: is it done?"},helpFor(null,"passwords and two-step sign-in"))+'</div></li>':"";
@@ -1597,8 +1620,9 @@ function renderResults(){
   var entries=[];
   if(groupCard)entries.push({k:SOLE()?2:0,themes:["independence","safe"],html:groupCard});
   if(signCard)entries.push({k:0,themes:["safe","people"],html:signCard});
-  var items=pri.map(function(p){if(!nextStep(p.t,grouped,sGrouped)&&!(p.t.next&&String(p.t.next).trim())&&p.c!=="dec")return "";var w=why(p.t),r=[].concat(w.safety.filter(function(){return safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t));}),w.control.filter(function(x){return !(grouped&&!app(p.t)&&x==="Only one person has full access.");}),w.exit.filter(function(){return exitL(p.t)==="Red";}),w.mission);
-    return '<li><span class="when '+p.c+'">'+esc(p.w)+'</span><div class="s15 stack"><h3>'+esc(p.t.name)+'</h3>'+(r.length?'<p class="small muted">'+esc(r.join(" "))+'</p>':"")+(function(n){if(!n)return "";anyNote=true;return '<p class="small muted srcnote">'+esc(n)+' <button type="button" class="btn ghost small" data-detail="'+esc(p.t.key)+'">Check it in step 2<span class="vh"> for '+esc(p.t.name)+'</span></button></p>';})(detailNote(p.t,r))+'<p class="small"><b>'+esc(nextStep(p.t,grouped,sGrouped))+(p.c!=="dec"&&pendingMission(p.t)?" "+(SOLE()?"Then decide whether you accept the "+ML()+" concern.":"Then take the "+ML()+" concern to your "+TR()+"."):"")+'</b></p>'+(p.t.next?'<p class="small">Your next step: '+esc(p.t.next)+' '+dueChip(p.t.due)+'</p>':"")+
+  if(ownerCard)entries.push({k:0,themes:["independence"],html:ownerCard});
+  var items=pri.map(function(p){if(!nextStep(p.t,grouped,sGrouped,oGrouped)&&!(p.t.next&&String(p.t.next).trim())&&p.c!=="dec")return "";var w=why(p.t),r=[].concat(w.safety.filter(function(){return safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t));}),w.control.filter(function(x){return !(grouped&&!app(p.t)&&x==="Only one person has full access.")&&!(oGrouped&&p.c==="now"&&x==="Nobody is responsible for it.");}),w.exit.filter(function(){return exitL(p.t)==="Red";}),w.mission);
+    return '<li><span class="when '+p.c+'">'+esc(p.w)+'</span><div class="s15 stack"><h3>'+esc(p.t.name)+'</h3>'+(r.length?'<p class="small muted">'+esc(r.join(" "))+'</p>':"")+(function(n){if(!n)return "";anyNote=true;return '<p class="small muted srcnote">'+esc(n)+' <button type="button" class="btn ghost small" data-detail="'+esc(p.t.key)+'">Check it in step 2<span class="vh"> for '+esc(p.t.name)+'</span></button></p>';})(detailNote(p.t,r))+'<p class="small"><b>'+esc(nextStep(p.t,grouped,sGrouped,oGrouped))+(p.c!=="dec"&&pendingMission(p.t)?" "+(SOLE()?"Then decide whether you accept the "+ML()+" concern.":"Then take the "+ML()+" concern to your "+TR()+"."):"")+'</b></p>'+(p.t.next?'<p class="small">Your next step: '+esc(p.t.next)+' '+dueChip(p.t.due)+'</p>':"")+
       // W48-19 review (bug 1): where a Problem named above has no action of its own yet, say so, and where it is explained.
       (gapNotes(p.t).length?'<p class="small muted gapref">This step does not cover every Problem above. See <a href="#gaps">'+esc(gapWords(done).h)+'</a>.</p>':"")+
       prioLine(toolThemes(p.t))+(p.t.kind==="AI tool"&&pendingMission(p.t)?aiChoice():"")+metaHtml(cardMeta(p.c,p.t,p.c==="year"&&nextStep(p.t)==="Check whether you still need it, before it next renews."),p.c==="now"?helpFor(null,safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t))?(dev(p.t)?"devices":"passwords and two-step sign-in"):p.t.account==="Personal"&&personal(p.t)?"accounts":""):"")+'</div></li>';});
