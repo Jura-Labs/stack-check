@@ -171,4 +171,16 @@ async function kindsAgree(page, msg) {
   return { plan, tiles, board: b, pb, total, done };
 }
 
-module.exports = { watchErrors, fresh, step, matters, openDetail, openFits, stubAnalytics, toJob, pick, parseBoard, readPlan, readTiles, kindsAgree };
+// The page's theme follows its own switch (theme.js: dark unless light was chosen), not the system colour scheme, so a
+// test for one scheme must choose it with the switch as a person would, and check it took (fix round, 8 Dec 2026: the
+// "light" axe runs had been dark).
+async function useTheme(page, scheme) {
+  const now = () => page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+  if ((await now()) !== scheme) await page.click("#themeBtn");
+  if ((await now()) !== scheme) throw new Error("the page did not switch to the " + scheme + " theme");
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
+  const light = bg.reduce((a, b) => a + b, 0) / 3 > 128;
+  if (light !== (scheme === "light")) throw new Error("the page background is not " + scheme + ": rgb(" + bg.join(",") + ")");
+}
+
+module.exports = { watchErrors, fresh, useTheme, step, matters, openDetail, openFits, stubAnalytics, toJob, pick, parseBoard, readPlan, readTiles, kindsAgree };

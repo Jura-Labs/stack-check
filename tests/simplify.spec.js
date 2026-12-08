@@ -3,7 +3,7 @@
 // layout and what is shown, not the lights.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { fresh, step, matters, openDetail, watchErrors } = require("./helpers");
+const { fresh, step, matters, openDetail, watchErrors, useTheme } = require("./helpers");
 
 // 3.1: organisation type, place and currency are folded at the top of the list of tools.
 async function openOrg(page) {
@@ -315,6 +315,7 @@ test("axe: the new folds, open, in light and dark, at phone width", async ({ pag
     await page.setViewportSize({ width: 320, height: 800 });
     // 3.1: the start screen asks who it is for, with the currency folded.
     await fresh(page);
+    await useTheme(page, scheme); // the page's own switch: the light run is light (fix round, 8 Dec 2026)
     await page.evaluate(() => { localStorage.clear(); state = example(); state.step = 0; render(); }); // no list of their own yet
     await page.locator("#ccySum").click();
     expect(blocking(await new AxeBuilder({ page }).withTags(TAGS).analyze()), `start ${scheme}`).toEqual([]);

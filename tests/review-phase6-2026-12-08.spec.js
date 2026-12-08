@@ -3,7 +3,7 @@
 // scoring.js is unchanged, and so are the stored values: these tests compare stored answers, not only the lights.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { watchErrors, fresh, step } = require("./helpers");
+const { watchErrors, fresh, step, useTheme } = require("./helpers");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const summary = (v) => v.map((x) => `${x.impact} ${x.id}: ${x.help} (${x.nodes.length}) e.g. ${x.nodes[0].target.join(" ")}`);
@@ -208,6 +208,7 @@ for (const width of [320, 555, 1100]) for (const scheme of ["light", "dark"]) {
     await page.setViewportSize({ width, height: 800 });
     await page.emulateMedia({ colorScheme: scheme });
     await fresh(page);
+    await useTheme(page, scheme); // the page's own switch: the light run is light (fix round, 8 Dec 2026)
     await setUp(page, "nonprofit");
     await page.evaluate(() => { state.tools[2].owner = "Treasurer"; go(3); state.allPage = false; state.qmode = true; state.qf = "signin"; render(); });
     let r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
@@ -285,6 +286,7 @@ for (const scheme of ["light", "dark"]) for (const width of [320, 555, 1100]) {
     await page.setViewportSize({ width, height: 800 });
     await page.emulateMedia({ colorScheme: scheme });
     await fresh(page);
+    await useTheme(page, scheme); // the page's own switch: the light run is light (fix round, 8 Dec 2026)
     await unconfirmed(page);
     // The second tool's page: the live marks, the two ways to answer for all tools, and the role buttons.
     await page.evaluate(() => { state.tools[0].owner = "Office manager"; });

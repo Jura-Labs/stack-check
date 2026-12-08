@@ -4,7 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { watchErrors, fresh, step, openDetail } = require("./helpers");
+const { watchErrors, fresh, step, openDetail, useTheme } = require("./helpers");
 
 const KEY = "stackcheck.v5";
 // The worked example as the person's own list, so ticks and tabs are saved (the example itself is never saved).
@@ -545,6 +545,7 @@ for (const scheme of ["light", "dark"]) {
         await page.emulateMedia({ colorScheme: scheme });
         await page.setViewportSize({ width, height: 900 });
         await fresh(page);
+        await useTheme(page, scheme); // the page's own switch: the light run is light (fix round, 8 Dec 2026)
         await page.evaluate((s) => { document.documentElement.dataset.theme = s; }, scheme);
         await own(page, "nonprofit", MIX.concat([{ lib: "microsoft-365", a: ok({ depend: "Critical" }) }, { lib: "dropbox", a: ok({ account: "Personal", data: "Sensitive" }) }, { lib: "win11", a: { owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "No", upd: "Yes", signin: "No", copy: "Yes", value: "Green" } }, { lib: "xero" }]));
         await page.evaluate((s) => { document.documentElement.dataset.theme = s; }, scheme);

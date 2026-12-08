@@ -3,7 +3,7 @@
 // The answers filled in are the same stored values the person would give, so scoring.js is unchanged.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { watchErrors, fresh } = require("./helpers");
+const { watchErrors, fresh, useTheme } = require("./helpers");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const summary = (v) => v.map((x) => `${x.impact} ${x.id}: ${x.help} (${x.nodes.length}) e.g. ${x.nodes[0].target.join(" ")}`);
@@ -200,6 +200,7 @@ for (const width of [320, 555, 1100]) {
       if (where === "tool") { await page.evaluate(() => { state.allPage = false; state.cur = 1; render(); }); await page.locator("details.moredetail > summary").click(); }
       for (const scheme of ["light", "dark"]) {
         await page.emulateMedia({ colorScheme: scheme });
+        await useTheme(page, scheme); // the page's own switch: the light run is light (fix round, 8 Dec 2026)
         const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
         expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")), `${where} ${scheme}`).toEqual([]);
       }

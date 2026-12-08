@@ -3,7 +3,7 @@
 // checks, the map outside the detail fold, and a summary whose counts match the lines under them.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { fresh, step, openDetail, kindsAgree } = require("./helpers");
+const { fresh, step, openDetail, kindsAgree, useTheme } = require("./helpers");
 
 async function own(page, org, tools, extra) {
   await fresh(page);
@@ -498,6 +498,7 @@ for (const scheme of ["light", "dark"]) {
         await page.emulateMedia({ colorScheme: scheme });
         await page.setViewportSize({ width, height: 900 });
         await fresh(page);
+        await useTheme(page, scheme); // the page's own switch: the light run is light (fix round, 8 Dec 2026)
         // The page's own theme button follows the scheme asked for (the page starts dark).
         await page.evaluate((s) => { document.documentElement.dataset.theme = s; }, scheme);
         await go(page);
