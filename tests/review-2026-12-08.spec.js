@@ -156,3 +156,21 @@ test("1a-5: the questions' header counts this tool's questions as they are answe
   // The step bar keeps counting tools.
   await expect(page.locator("#nav2 .sub")).toHaveText("0 of 4 answered");
 });
+
+// ---------- 1a-6: the key and the lights agree ----------
+test("1a-6: with only the main values question answered, Fits our values shows Check, and the key says why", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [
+    { lib: "microsoft-365", a: { owner: "IT lead", account: "Organisation", admins: "Two or more", recovery: "Yes", depend: "Critical", data: "Personal", signin: "Yes", copy: "Yes", value: "Green", fits: "Yes" } },
+    { lib: "canva", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", recovery: "Yes", depend: "Minor", data: "None", signin: "Yes", copy: "Yes", value: "Green" } },
+  ]);
+  await page.evaluate(() => go(4));
+  await page.evaluate(() => { const h = document.querySelector('details[data-fold="health"]'); h.open = true; });
+  const cell = (name) => page.locator("table.health tr", { has: page.locator("th", { hasText: name }) }).locator('td[data-label="Fits our values"]');
+  await expect(cell("Microsoft 365")).toHaveText("Check");
+  await expect(cell("Canva")).toHaveText("Not checked");
+  const key = page.locator(".hkey");
+  await expect(key).toContainText("Fits our values also shows Check until all four of its questions are answered");
+  await expect(key).toContainText("Not checked not answered yet. For Fits our values: none of its four questions is answered");
+  await expect(key).not.toContainText("the values questions are not answered");
+});

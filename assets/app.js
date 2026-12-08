@@ -293,7 +293,9 @@ function plural(n,one,many){return n+" "+(n===1?one:(many||one+"s"));}
 function scored(t){return essentialsDone(t);}
 // 3.5 r3 (decision 1, Paul 1 Dec 2026): the colour key comes first, before the cards it explains, then what the checks mean,
 // the filters and the table (one card per tool on a phone).
-function healthKey(){return '<div class="legend small hkey"><span>'+pill("Green")+' no problem found</span><span>'+pill("Amber")+' something is unclear or could be better</span><span>'+pill("Red")+' something is wrong</span><span>'+pill("")+' the values questions are not answered</span></div>';}
+// W48-19 review (bug 6): the key follows the rule (scoring.js, register column G): Fits our values is Not checked only
+// while none of its four questions is answered, and Check until all four are.
+function healthKey(){var m=checkName("mission");return '<div class="legend small hkey"><span>'+pill("Green")+' no problem found</span><span>'+pill("Amber")+' something is unclear or could be better. '+esc(m)+' also shows Check until all four of its questions are answered</span><span>'+pill("Red")+' something is wrong</span><span>'+pill("")+' not answered yet. For '+esc(m)+': none of its four questions is answered</span></div>';}
 // Every reason a tool gets a Check or Problem, and the value answer's own (used by the health table and Worth a look).
 function allReasons(t){var w=why(t),r=[].concat(w.safety,w.control,w.exit,w.mission);if(t.value==="Amber")r.push("You said it is only partly worth the cost.");if(t.value==="Red")r.push("You said it is hardly used, or you cannot afford it.");return r;}
 // W48-19 (review of 8 Dec 2026, bug 1): the register gives each tool one suggested action, the most urgent, so a
