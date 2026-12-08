@@ -4,6 +4,62 @@ Technology Check (formerly Stack Check) has its own version. Each release
 names the register version it implements: Technology Check 3.0.x implements
 register v2.4.
 
+## 3.7.0 (8 December 2026)
+
+Changes from the Technology Check review of 8 December 2026 (W48-19,
+Paul in the terminal, decisions/2026-12-08-technology-check-review-amendments.md).
+No light or suggested action changes: `scoring.js` is unchanged, and the
+register stays v2.5. Tried first on the staging copy at test.check.juralabs.org.
+
+- **First results sooner.** At the end of step 1 your list is shown by job,
+  and you pick up to five tools you could not work for a week without
+  (that is your answer to "How much do you rely on it?"). Step 2 starts with
+  them, and once they are answered you can see your first results. The start
+  screen says "See your first results in about 20 minutes". There is no
+  running time total while choosing (decision 11a amended).
+- **Questions for all your tools.** Four questions asked once (sign-in with a
+  Microsoft or Google account, two-step sign-in on it, accounts in the
+  organisation's name, two or more people with full access) fill in each
+  tool's answers. Filled-in answers, and those from our supplier research,
+  say "We filled this in, check it", and any answer on a tool overrides them.
+  A check that depends on a filled-in answer you have not confirmed, where a
+  different answer would change it, gets a dotted ring.
+- **One question at a time, for all tools**: a phone-friendly way through
+  step 2. Roles already used are offered as one-tap answers to "Who is
+  responsible?".
+- **Live checks.** Each tool's five checks update as you answer. After every
+  five tools you are offered "Save to a file".
+- **What to do** opens with a verdict sentence with numbers, then each tool's
+  five checks and a button to the map, then the plan. Each action has its own
+  tick box; ticks saved before carry over. Fixes, decisions and this year's
+  list always show, with "None yet". Tools with nobody responsible share one
+  card. Problems that get an action only after the first fix are listed, in
+  plain words. See the summary before you copy it; it says how many tools it
+  covers. "Come back to it" offers Save to a file and a calendar file (.ics)
+  of renewal dates and a yearly check, made in this browser.
+- **Start screen**: a picture of a finished result, the three principles
+  ("Your data is yours." "People make the decisions." "Use what works, not
+  what's biggest."), the defaults shown ("You can change this later") and
+  "See an example first (2 minutes, nothing to fill in)".
+- **Step 1**: password managers move to job 1; "Other everyday tools";
+  "Social media and advertising"; work phones, Chromebooks and Linux laptops
+  added (facts Unknown); Google Analytics 4 shown in the UK (decision 8a
+  amended); tools mainly used in Europe under "Also listed"; all jobs on one
+  page; the count no longer pushes the chips down.
+- **Wording**: the values question asks "Would you be comfortable if your
+  supporters knew you used it?" (audiences, clients); the rules question
+  asks which of accounts, AI and new tools have agreed rules; optional
+  questions are grouped by what they unlock; sole trader and cultural
+  organisation wording in more places; "EU or EEA, country not stated" on the
+  map outside the UK; device hints for phones, Chromebooks, Linux and Macs.
+- **Fixes**: progress counts per tool; "N waiting for answers" instead of
+  "None listed"; the legend matches the values check; "Delete all my
+  answers" moved to the bottom as a warning; the chip tick is drawn, not
+  read out; focus fixes; the light theme is now really tested.
+- **Privacy**: no new requests and no new analytics events. The network test
+  now walks the new features; spreadsheet cells starting with hidden
+  characters are also guarded; SECURITY.md describes the calendar file.
+
 ## 3.6.0 (3 December 2026)
 
 The suppliers' terms watch comes into the tool, with the December library
