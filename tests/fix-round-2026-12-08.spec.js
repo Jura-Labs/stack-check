@@ -199,6 +199,22 @@ test("item 6: two steps that come after a fix are numbered, not run together", a
   await expect(page.locator("#gaps summary")).toHaveText("Problems that get an action once the first fix is done (1)");
 });
 
+test("item 9: the summary reads on its own: counts of the tools answered, critical tools and devices apart, whose job, which fix", async ({ page }) => {
+  await fresh(page);
+  const crit = Object.assign({}, FULL, { depend: "Critical" });
+  await ownList(page, [
+    { lib: "microsoft-365", a: crit }, { lib: "zoom", a: Object.assign({}, crit, { admins: "One person" }) }, { lib: "canva", a: Object.assign({}, FULL, { admins: "One person" }) },
+    { lib: "win11", a: { owner: "Office manager", account: "Organisation", admins: "Two or more", depend: "Critical", data: "Personal", enc: "Yes", upd: "Yes", signin: "Yes", copy: "Yes", value: "Green" } },
+    { lib: "chatgpt", a: Object.assign({}, FULL, { owner: "", ai: "Yes" }) }, { lib: "mailchimp" },
+  ]);
+  const b = await page.evaluate(() => board());
+  expect(b).toContain("We use 6 tools, including 1 AI tool. So far we have answered for 5 of them. Of those, we could not work without 3 (2 tools and 1 device or desktop app), and 5 hold information about people.");
+  expect(b).toContain("(Whoever is responsible for each tool)");
+  expect(b).not.toContain("Each tool's person responsible");
+  expect(b).toMatch(/- ChatGPT, once its fix in section 2 is done: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept that\./);
+  expect(b).not.toContain("after the fix above");
+});
+
 test("key tools: a file saved before the decision opens with the key tools' Critical as the person's answer", async ({ page }) => {
   await fresh(page);
   const out = await page.evaluate(() => {

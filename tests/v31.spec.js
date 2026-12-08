@@ -216,7 +216,7 @@ test("What to do: a tool whose only step is in a grouped card has no card of its
   // Three tools with one admin each: one grouped card and one grouped line, and no tool card with nothing to do.
   await own(page, "nonprofit", ["xero", "canva", "trello"].map((lib) => ({ lib, a: ok({ admins: "One person" }) })));
   await step(page, 3);
-  expect(await todo(page)).toEqual([["Fix it ourselves, now", ["Give a second person full access to Xero, Canva, Trello. (Each tool's person responsible)"]]]);
+  expect(await todo(page)).toEqual([["Fix it ourselves, now", ["Give a second person full access to Xero, Canva, Trello. (Whoever is responsible for each tool)"]]]);
   await openDetail(page);
   await expect(page.locator("ol.prio > li")).toHaveCount(1);
   await expect(page.locator("ol.prio > li h3")).toHaveText("3 tools can only be managed by one person");
@@ -231,8 +231,8 @@ test("What to do: a tool whose steps are all in grouped cards has no empty card 
   expect(await page.evaluate(() => state.tools.map(action))).toEqual(["Fix it ourselves, now", "Fix it ourselves, now", "Fix it ourselves, now"]);
   expect(await todo(page)).toEqual([["Fix it ourselves, now", [
     // 3.2: plain English.
-    "Turn on two-step sign-in (MFA) for everyone in Zoom, Slack, so a password alone is not enough. (Each tool's person responsible)",
-    "Give a second person full access to Zoom, Canva. (Each tool's person responsible)",
+    "Turn on two-step sign-in (MFA) for everyone in Zoom, Slack, so a password alone is not enough. (Whoever is responsible for each tool)",
+    "Give a second person full access to Zoom, Canva. (Whoever is responsible for each tool)",
   ]]]);
   await openDetail(page);
   const card = (name) => page.locator("ol.prio > li:not([data-card])", { has: page.locator("h3", { hasText: new RegExp("^" + name + "$") }) });

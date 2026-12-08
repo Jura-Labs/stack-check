@@ -440,7 +440,7 @@ for (const [name, org, tools, want] of CASES) {
     const after = await page.evaluate(() => state.tools.filter((t) => essentialsDone(t) && action(t) === FIX && pendingMission(t)).map((t) => [t.name, t.kind === "AI tool"]));
     const sec3 = pb.secs[1];
     for (const [n] of decs) expect(sec3.items.filter((l) => l.startsWith(`- ${n}: `)), b).toHaveLength(1);
-    for (const [n] of after) expect(sec3.items.filter((l) => l.startsWith(`- ${n}, after the fix above: `)), b).toHaveLength(1);
+    for (const [n] of after) expect(sec3.items.filter((l) => l.startsWith(`- ${n}, once its fix in section 2 is done: `)), b).toHaveLength(1);
     expect(sec3.items.length, b).toBe(decs.length + after.length);
     expect(sec3.options.length, b).toBe(3 * decs.concat(after).filter((x) => x[1]).length);
     // This year: one line per This year tool (none of these cases has an organisation card), plus a sole trader's

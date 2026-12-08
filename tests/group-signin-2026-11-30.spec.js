@@ -45,7 +45,7 @@ test("the summary has one sign-in line, and other fixes keep their own lines wit
   expect(b).toContain("2. What we are fixing now (2)");
   expect(fixing(b).lines).toHaveLength(fixing(b).n);
   // 3.5: the summary's lines are the plan's lines, with who does each.
-  expect(b).toContain("- Turn on two-step sign-in (MFA) for everyone in Mailchimp, Zoom, Dropbox, so a password alone is not enough. (Each tool's person responsible)");
+  expect(b).toContain("- Turn on two-step sign-in (MFA) for everyone in Mailchimp, Zoom, Dropbox, so a password alone is not enough. (Whoever is responsible for each tool)");
   expect(b).toContain("- Dropbox: Name someone responsible.\n"); // 3.5 r3 (F7): no "(Nobody yet)" in the summary
   expect(b).not.toMatch(/- (Mailchimp|Zoom): (Switch|Turn) on/);
   // Dropbox still has its own card for the owner, without the sign-in step.

@@ -247,9 +247,9 @@ function planLines(done){
   // The decision's reasons, in the summary's own voice: "our" for an organisation (my() makes a sole trader's "my").
   function ours(x){return sole?x:x.replace(/\byour\b/g,"our").replace(/\byou\b/g,"we");}
   if(sGrouped){var st=(signs.some(function(t){return t.signin===DK;})?"Check two-step sign-in (MFA) is on, and turn it on where it is not,":"Turn on two-step sign-in (MFA)")+(sole?"":" for everyone")+" in "+names(signs)+", so a password alone is not enough.";
-    addLine({k:0,themes:["safe","people"],text:st,sum:st,old:st,who:sole?"":"Each tool's person responsible",id:"signin",members:keys(signs)});}
+    addLine({k:0,themes:["safe","people"],text:st,sum:st,old:st,who:sole?"":"Whoever is responsible for each tool",id:"signin",members:keys(signs)});}
   if(grouped)addLine({k:sole?2:0,themes:["independence","safe"],text:sole?"Write down the backup sign-in codes for "+names(solo)+", and tell someone you trust where they are.":"Give a second person full access to "+names(solo)+".",
-    old:sole?"Write down the recovery codes for "+names(solo)+", and tell someone you trust where they are.":"Give a second person full access to "+names(solo)+".",who:sole?"":"Each tool's person responsible",id:"admins",members:keys(solo)});
+    old:sole?"Write down the recovery codes for "+names(solo)+", and tell someone you trust where they are.":"Give a second person full access to "+names(solo)+".",who:sole?"":"Whoever is responsible for each tool",id:"admins",members:keys(solo)});
   pri.forEach(function(p){var k=p.c==="now"?0:p.c==="dec"?1:2,t=p.t,rs=[].concat(why(t).mission).join(" "),code=p.c==="dec"?"m"+missionCode(t):fixCode(t,grouped,sGrouped),
       txt=p.c==="dec"?rs+" "+(sole?"Decide whether you accept it.":"Take it to your "+TR()+"."):nextStep(t,grouped,sGrouped),sum=txt;
     if(p.c==="dec")sum=ours(rs)+" "+(sole?"I need to decide whether I accept it.":"Please decide whether we accept it.");
@@ -263,7 +263,8 @@ function planLines(done){
     addLine({k:k,themes:toolThemes(t),text:t.name+": "+txt,sum:t.name+": "+sum,old:t.name+": "+txt,who:who,id:id,t:t});});
   fix.filter(pendingMission).forEach(function(t){var rs=[].concat(why(t).mission).join(" ");
     addLine({k:1,themes:["purpose","people"],text:t.name+", after the fix above: "+rs+" "+(sole?"Decide whether you accept that.":"Ask your "+TR()+" to decide whether to accept that."),
-      sum:t.name+", after the fix above: "+ours(rs)+" "+(sole?"I need to decide whether I accept that.":"Please decide whether we accept that."),
+      // Fix round (audience item 9): in the summary the fix is in section 2, not "above".
+      sum:t.name+", once its fix in section 2 is done: "+ours(rs)+" "+(sole?"I need to decide whether I accept that.":"Please decide whether we accept that."),
       old:t.name+", after the fix above: "+rs+" "+(sole?"Decide whether you accept that.":"Your "+TR()+" decide whether to accept that."),who:cardMeta("dec",t).who,id:"later|"+t.key+"|"+missionCode(t),t:t});});
   orgCards(done).forEach(function(c){var tx=c.title+(c.first?": "+c.first:c.list?": "+names(c.list):"")+".";
     addLine({k:c.kind==="now"?0:2,themes:c.themes,text:tx,sum:tx,old:(c.oldTitle||c.title)+(c.list?": "+names(c.list):"")+".",who:c.meta.who,id:"org|"+c.id+(c.code?"|"+c.code:""),members:c.list?keys(c.list):null});});
@@ -290,6 +291,7 @@ function fixCode(t,skipAdmin,skipSignin){
 function missionCode(t){return (t.fits==="No"?"f":"")+(t.rights==="Serious concern"?"h":"")+(t.env==="Serious concern"?"v":"")+(t.ai==="Yes"&&personal(t)?"i":"");}
 // A line in the copied summary: its summary words, who (not "Nobody yet": the line already says to name someone; a sole
 // trader's "You" is left out), and "Done." for a ticked one. my() in board() makes a sole trader's lines "I".
+// Fix round (audience item 9): a grouped line's who is "Whoever is responsible for each tool" (was "Each tool's person responsible"), read on its own.
 function sumLine(l){var who=l.who==="Nobody yet"||(SOLE()&&l.who==="You")?"":l.who;return oneLine(l.sum||l.text)+(who?" ("+oneLine(who)+")":"")+(lineDone(l)?" Done.":"");}
 function djb(x){var h=5381;for(var i=0;i<x.length;i++)h=((h*33)^x.charCodeAt(i))>>>0;return "a"+h.toString(36);}
 // A ticked action is remembered by a short key made from its id (the tool, the kind and the fix), kept in this browser
@@ -1860,7 +1862,13 @@ function board(){
     L.push("");}
   var open=state.tools.length-d.length;
   L.push(me?"1. What I depend on":"1. What we depend on");
-  L.push((me?"I use ":"We use ")+state.tools.length+" tool"+(state.tools.length===1?"":"s")+(ai?", including "+ai+" AI tool"+(ai===1?"":"s"):"")+". "+(me?"I could":"We could")+" not work without "+crit+". "+pers+" "+(pers===1?"holds":"hold")+" information about people."+(cost>0?" Together they cost "+money(cost)+" a year.":""));
+  // Fix round (audience item 9): with tools still waiting, the counts say they are of the tools answered so far; and the
+  // critical count says how many are devices or desktop apps, as the lines after it count those apart.
+  var crT=d.filter(function(t){return t.depend==="Critical"&&!dev(t)&&!app(t);}).length,crD=crit-crT,
+    critW=crit+(crT&&crD?" ("+plural(crT,"tool")+" and "+plural(crD,"device or desktop app","devices or desktop apps")+")":"");
+  L.push((me?"I use ":"We use ")+state.tools.length+" tool"+(state.tools.length===1?"":"s")+(ai?", including "+ai+" AI tool"+(ai===1?"":"s"):"")+". "+
+    (open&&!d.length?"None of them is answered yet.":open?(me?"So far I have answered for ":"So far we have answered for ")+d.length+" of them. Of those, "+(me?"I":"we")+" could not work without "+critW+", and "+pers+" "+(pers===1?"holds":"hold")+" information about people.":
+      (me?"I could":"We could")+" not work without "+critW+". "+pers+" "+(pers===1?"holds":"hold")+" information about people.")+(cost>0?" Together they cost "+money(cost)+" a year.":""));
   // Exit for critical tools (Paul, 16 Nov 2026, decisions/2026-11-16-stack-check-open-source.md, item 2): how many
   // could be moved, from the Exit answers the tool already has, in place of an open-source count. Summary only: the
   // lights and the suggested action are unchanged. Devices and desktop apps have no export question, so they are counted

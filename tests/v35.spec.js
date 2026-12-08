@@ -66,7 +66,7 @@ test("item 1: a charity with grouped lines, an organisation card and a decision 
   ]));
   // 3.5 r3 (F7, text review no. 4): the plan asks the trustees; the summary, written to them, asks them directly.
   expect(plan[1].lines.map((l) => l.text)).toContain("ChatGPT, after the fix above: The supplier uses information about people that you keep in it to train its AI. Ask your trustees to decide whether to accept that.");
-  expect(pb.secs[1].items[0]).toMatch(/^- ChatGPT, after the fix above: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept that\. \(/);
+  expect(pb.secs[1].items[0]).toMatch(/^- ChatGPT, once its fix in section 2 is done: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept that\. \(/);
   expect(pb.secs[1].options).toHaveLength(3);
   expect(board).not.toMatch(/Also on our list|To decide after the fix|Also to decide|for everyone in these/);
   // The tools are counted by the chips: Zoom, Slack, Xero, Canva, ChatGPT and Sage need something.

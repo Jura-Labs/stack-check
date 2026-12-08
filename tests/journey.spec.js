@@ -98,7 +98,7 @@ test("the board summary: one line for second admins, no £0 costs, a date, and u
   });
   expect(text).toMatch(/summary for our trustees, \d{1,2} \w+ \d{4}/);
   // 3.5: the summary's line is the plan's line, with who does it.
-  expect(text).toContain("- Give a second person full access to Xero, Canva, Trello. (Each tool's person responsible)");
+  expect(text).toContain("- Give a second person full access to Xero, Canva, Trello. (Whoever is responsible for each tool)");
   expect(text).not.toMatch(/- (Xero|Canva|Trello): /);
   expect(text).not.toContain("Listed licence costs");
   expect(text).toContain("1 tool is not answered yet and not included below.");
@@ -234,7 +234,7 @@ test("a Mission concern on a tool that needs a fix still reaches the trustees", 
   expect(dec.n).toBe(1);
   expect(dec.items).toHaveLength(1);
   // 3.5 r3 (F7): the summary is written to the trustees, so it asks them directly.
-  expect(dec.items[0]).toMatch(/^- Stripe, after the fix above: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept that\. \(/);
+  expect(dec.items[0]).toMatch(/^- Stripe, once its fix in section 2 is done: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept that\. \(/);
   expect(dec.lines).not.toContain("- None");
 });
 

@@ -106,7 +106,7 @@ function orgCards(done){
   if(sup.length)out.push({id:"suppliers",kind:"year",themes:["independence","safe"],title:"Know where you stand with your critical suppliers",list:sup,
     problem:"For these critical tools you do not know who to contact, whether they warn you before changes, or who else handles your information for them.",
     steps:["Find the supplier's support contact and account manager, and write them next to the tool.","Check the terms for how much notice they give of changes and price rises.","Ask for their list of sub-processors (the other companies that handle your information for them). The supplier email on each tool's questions asks this."],
-    meta:{who:sole?"You":"Each tool's person responsible",when:"Within the next few months",look:"In six months"}});
+    meta:{who:sole?"You":"Whoever is responsible for each tool",when:"Within the next few months",look:"In six months"}});
   return out;
 }
 function orgCardHtml(c){
