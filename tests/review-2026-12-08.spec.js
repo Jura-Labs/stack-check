@@ -174,3 +174,21 @@ test("1a-6: with only the main values question answered, Fits our values shows C
   await expect(key).toContainText("Not checked not answered yet. For Fits our values: none of its four questions is answered");
   await expect(key).not.toContainText("the values questions are not answered");
 });
+
+// ---------- 1a-7: a sole trader is not asked about staff's laptops ----------
+test("1a-7: a sole trader's job 10 offers personal laptops or phones also used for work, and keeps that name", async ({ page }) => {
+  await fresh(page);
+  await page.click("#org-2");
+  await page.click("#startNew");
+  await page.waitForFunction(() => state.step === 2 && state.org === "sole");
+  await page.evaluate(() => { state.job = 9; render(); });
+  const chip = page.locator('[data-lib="byod"]');
+  await expect(chip).toContainText("Personal laptops or phones also used for work");
+  await expect(page.locator("section.job:not([hidden])")).not.toContainText("Staff's own");
+  await chip.click();
+  await expect(page.locator("#pickCount")).toContainText("Added Personal laptops or phones also used for work.");
+  expect(await page.evaluate(() => state.tools[0].name)).toBe("Personal laptops or phones also used for work");
+  // A charity keeps the library's own name.
+  await page.evaluate(() => { state.org = "nonprofit"; render(); });
+  await expect(page.locator('[data-lib="byod"]')).toContainText("Staff's own laptops or phones");
+});

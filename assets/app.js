@@ -722,7 +722,7 @@ function renderPick(){
     var nearX=extra.filter(function(t){return !farTool(t);}),allExtra=extra.length===g.items.length,names=nearX.map(function(t){return t.name.replace(/ \(.*\)$/,"");}).join(", ");
     var shown=g.items.filter(function(t){return !(SEARCH_ONLY[t.id]||farTool(t))||chosen[t.id];}).length;
     h+='<div class="group"'+(!shown&&!nearX.length?' data-empty="1"'+(findQ?"":" hidden"):"")+'><h3>'+esc(g.g)+'</h3><div class="chips">';
-    byRegion(g.items,state.loc,state.home).forEach(function(t){h+='<button type="button" class="chip"'+(SEARCH_ONLY[t.id]||farTool(t)?' data-more="1"'+(chosen[t.id]?"":" hidden"):"")+' data-find="'+esc((t.name+" "+(t.job||"")+" "+(ALIASES[t.id]||"")).trim().toLowerCase())+'" data-lib="'+t.id+'" aria-pressed="'+(chosen[t.id]?"true":"false")+'"><span class="tick" aria-hidden="true">✓</span>'+esc(t.name)+'</button>';});
+    byRegion(g.items,state.loc,state.home).forEach(function(t){h+='<button type="button" class="chip"'+(SEARCH_ONLY[t.id]||farTool(t)?' data-more="1"'+(chosen[t.id]?"":" hidden"):"")+' data-find="'+esc((t.name+" "+libName(t)+" "+(t.job||"")+" "+(ALIASES[t.id]||"")).trim().toLowerCase())+'" data-lib="'+t.id+'" aria-pressed="'+(chosen[t.id]?"true":"false")+'"><span class="tick" aria-hidden="true">✓</span>'+esc(libName(t))+'</button>';});
     h+='</div>'+(!nearX.length?"":allExtra?'<p class="small muted groupmore">Such as '+esc(names)+': type a name in Find a tool.</p>':'<p class="small muted groupmore">More, such as '+esc(names)+': type a name in Find a tool.</p>')+'</div>';
   });
   h+='</section>';});
@@ -804,7 +804,7 @@ function bindPick(){
     leaveExample();state.cur=0;render();
     var again=view.querySelector('[data-lib="'+id+'"]');if(again)again.focus();
     // The time estimate rides on this one announcement, so it is heard no more often than the count.
-    announceCount(idx>=0?"Removed":"Added",BYID[id].name);
+    announceCount(idx>=0?"Removed":"Added",libName(BYID[id]));
   });});
   view.querySelectorAll("[data-remove]").forEach(function(b){b.addEventListener("click",function(){
     var idx=state.tools.findIndex(function(t){return t.key===b.dataset.remove;});if(idx<0)return;UNDO={t:state.tools.splice(idx,1)[0],i:idx,s:state};render();document.getElementById("newName").focus();announceCount("Removed",UNDO.t.name);});});

@@ -1,10 +1,13 @@
 /* example.js: The worked example: the same fictional charity as the guide and the register
    Split from the prototype (artifact version 18, 29 September 2026) by tools/split-prototype.py. */
 "use strict";
+// W48-19 review (bug 7): a sole trader has no staff, so the shared-devices entry reads in their words. The library id is the same.
+var SOLE_NAME={byod:"Personal laptops or phones also used for work"};
+function libName(l){return l&&l.id&&SOLE_NAME[l.id]&&typeof SOLE==="function"&&SOLE()?SOLE_NAME[l.id]:(l&&l.name)||"";}
 function fromLib(l){
   var t={key:(l.id||"custom")+"-"+Math.random().toString(36).slice(2,7),lib:l.id||null,note:l.note||""};
   FIELDS.forEach(function(f){t[f]="";});
-  t.name=l.name||"";t.job=l.job||"";t.kind=l.k||"";
+  t.name=libName(l);t.job=l.job||"";t.kind=l.k||"";
   if(l.k==="Devices"){t.signin=l.signin||"";}
   else if(l.id){
     // A supplier fact of "Don't know" is not pre-filled as the person's answer: "Not sure" scores
