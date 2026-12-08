@@ -32,3 +32,47 @@ test("phase 6 (leftovers): the updates question's hints follow the device, and t
   await page.evaluate(() => { state = example(); render(); go(4); });
   await expect(page.locator("section.todo p.small").filter({ hasText: /Ticking marks/ })).toContainText("To update the checks, change your answer in step 2.");
 });
+
+test("phase 6 (role chips): after the first answer, the roles used are one tap away, by keyboard too; a sole trader has Me", async ({ page }) => {
+  const errors = watchErrors(page);
+  await fresh(page);
+  await ownList(page, [{ lib: "microsoft-365" }, { lib: "mailchimp" }, { lib: "zoom" }]);
+  await toTool(page, 0);
+  // Nothing used yet: no buttons.
+  await expect(page.locator(".rolechips")).toHaveCount(0);
+  await page.fill("#owner-" + (await page.evaluate(() => state.tools[0].key)), "Treasurer");
+  await page.click("#nextT");
+  const chips = page.getByRole("group", { name: /Already used in your list, for Mailchimp/ });
+  await expect(chips.getByRole("button", { name: "Treasurer" })).toBeVisible();
+  // By keyboard: from the text box, Tab reaches the button, and Enter answers.
+  const key = await page.evaluate(() => state.tools[1].key);
+  await page.focus("#owner-" + key);
+  await page.keyboard.press("Tab");
+  await expect(chips.getByRole("button", { name: "Treasurer" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#owner-" + key)).toHaveValue("Treasurer");
+  expect(await page.evaluate(() => state.tools[1].owner)).toBe("Treasurer");
+  await expect(page.locator("#askStatus")).toContainText("Responsible: Treasurer.");
+  // Written as first typed, once each.
+  await page.click("#nextT");
+  await expect(page.locator(".rolechips .rchip")).toHaveText(["Treasurer"]);
+  // The grid offers them as the box's suggestions.
+  await page.evaluate(() => { state.grid = true; render(); });
+  await expect(page.locator("#roleList option")).toHaveCount(1);
+  expect(await page.locator("#roleList option").first().getAttribute("value")).toBe("Treasurer");
+  // A sole trader is offered "Me" from the start.
+  await ownList(page, [{ lib: "xero" }], "sole");
+  await toTool(page, 0);
+  await page.getByRole("button", { name: "Me", exact: true }).click();
+  expect(await page.evaluate(() => state.tools[0].owner)).toBe("Me");
+  expect(errors).toEqual([]);
+});
+
+test("phase 6 (role chips): in the example, a role button is stopped like typing, and nothing changes", async ({ page }) => {
+  await fresh(page);
+  await page.evaluate(() => { state = example(); state.step = 3; state.cur = 3; render(); });
+  const before = await page.evaluate(() => state.tools[3].owner);
+  await page.locator(".rolechips .rchip").first().click();
+  await expect(page.locator("#exampleEdit")).toBeVisible();
+  expect(await page.evaluate(() => state.tools[3].owner)).toBe(before);
+});

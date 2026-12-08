@@ -1089,9 +1089,10 @@ function renderGrid(){
     '<div class="tablewrap" role="region" aria-label="All tools, scrolls sideways" tabindex="0"><table class="grid"><thead><tr><th scope="col">Tool</th><th scope="col">Who is responsible</th>'+GRID_COLS.map(function(c){return '<th scope="col">'+esc(colName(c))+'</th>';}).join("")+'<th scope="col">So far</th></tr></thead><tbody>'+
     ts.map(function(t,i){var more=(!t.lib&&!dev(t)&&!app(t))||(t.signin==="Yes"&&!dev(t)&&!app(t));
       return '<tr><th scope="row"><button type="button" class="linkbtn" data-page="'+i+'">'+esc(t.name)+'</button>'+(more?'<div class="small muted">'+(!t.lib&&!dev(t)&&!app(t)?"On its page: can you download everything, and where is it kept? (for Free to leave)":"On its page: backup sign-in codes")+'</div>':"")+'</th>'+
-        '<td><input type="text" class="gowner" data-owner="'+esc(t.key)+'" aria-label="Who is responsible for '+esc(t.name)+'" value="'+esc(t.owner)+'" placeholder="'+(SOLE()?"Me":"A role")+'"></td>'+
+        '<td><input type="text" class="gowner" list="roleList" data-owner="'+esc(t.key)+'" aria-label="Who is responsible for '+esc(t.name)+'" value="'+esc(t.owner)+'" placeholder="'+(SOLE()?"Me":"A role")+'"></td>'+
         GRID_COLS.map(function(c){return gridCell(t,c[0],c[2]);}).join("")+'<td class="gstat" data-stat="'+esc(t.key)+'">'+gridStatus(t)+'</td></tr>';}).join("")+
-    '</tbody></table></div></section><div class="navrow"><button type="button" class="btn" id="gridBack">Back to the list</button><button type="button" class="btn ghost" id="gridHow">'+(SOLE()?"How I work":"How we work")+'</button><button type="button" class="btn primary" id="gridDone">See what to do</button></div>'+SAVE_ROW;
+    // W48-19 review (phase 6): in the grid, the roles already used are offered as the box's suggestions (a chip on every row would crowd it).
+    '</tbody></table></div><datalist id="roleList">'+usedRoles().map(function(x){return '<option value="'+esc(x)+'"></option>';}).join("")+'</datalist></section><div class="navrow"><button type="button" class="btn" id="gridBack">Back to the list</button><button type="button" class="btn ghost" id="gridHow">'+(SOLE()?"How I work":"How we work")+'</button><button type="button" class="btn primary" id="gridDone">See what to do</button></div>'+SAVE_ROW;
   view.innerHTML=h;bindSaveRow();
   ts.forEach(function(t){view.querySelectorAll('input[type=radio][name$="-'+t.key+'"]').forEach(function(r){var f0=r.name.slice(0,r.name.length-t.key.length-1);
     r.addEventListener("click",function(){if(r.checked&&isPre(t,f0)){answeredPre(t,f0);r.closest("td").classList.remove("gpre");save();}});
@@ -1240,7 +1241,19 @@ function toolQs(t){
   return L;
 }
 // Who is responsible, on a tool's page: the text box, and the roles already used in the list as one-tap chips.
-function ownerField(t){var sole=SOLE();return txt("owner",t,"Who is responsible for it?",sole?"Usually you. Write \"Me\" if so.":"A role, such as Treasurer. Leave it blank if nobody is: naming someone is the first fix.",sole?"Me":"For example: Treasurer");}
+function ownerField(t){var sole=SOLE();return txt("owner",t,"Who is responsible for it?",sole?"Usually you. Write \"Me\" if so.":"A role, such as Treasurer. Leave it blank if nobody is: naming someone is the first fix.",sole?"Me":"For example: Treasurer")+roleChips(t,"owner-"+t.key);}
+// W48-19 review (phase 6): once one tool has someone responsible, the roles and names already used in this list are
+// offered as one-tap buttons (most used first, at most six). A sole trader is offered "Me" from the start. A button
+// writes the text box as typing would (an input event), so the example stays read-only and nothing else changes.
+function usedRoles(){var n={},first={},order=[];state.tools.forEach(function(t){var o=String(t.owner||"").trim();if(!o)return;var k=o.toLowerCase();if(!n[k]){n[k]=0;first[k]=o;order.push(k);}n[k]++;});
+  var r=order.sort(function(a,b){return n[b]-n[a];}).map(function(k){return first[k];}).slice(0,6);
+  if(SOLE()&&!r.some(function(x){return x.toLowerCase()==="me";}))r.unshift("Me");
+  return r;}
+function roleChips(t,forId){var r=usedRoles();if(!r.length)return "";
+  return '<div class="rolechips" role="group" aria-label="Already used in your list, for '+esc(t.name)+'" data-for="'+esc(forId)+'"><span class="small muted" aria-hidden="true">Already used in your list:</span> '+
+    r.map(function(x){return '<button type="button" class="chip rchip" data-role="'+esc(x)+'">'+esc(x)+'</button>';}).join("")+'</div>';}
+function bindRoleChips(root,said){root.querySelectorAll(".rolechips[data-for]").forEach(function(g){g.querySelectorAll("[data-role]").forEach(function(b){b.addEventListener("click",function(){
+  var e=document.getElementById(g.dataset.for);if(!e)return;e.value=b.dataset.role;e.dispatchEvent(new Event("input",{bubbles:true}));if(said)said(b.dataset.role);});});});}
 function renderAsk(){
   // 3.5 r3 (F17): with no tools there is nothing to ask; say so, rather than showing the list without a word.
   if(!state.tools.length){view.innerHTML='<section class="panel stack" aria-labelledby="askH"><h2 id="askH">The questions</h2><p>There are no tools on your list yet, so there are no questions to answer. Tick the tools you use first.</p><div class="row"><button type="button" class="btn primary" id="toTools1">Find your tools</button></div></section>';document.getElementById("toTools1").addEventListener("click",function(){go(2);});return;}
@@ -1316,6 +1329,7 @@ function renderAsk(){
     if(rerender[f]){render();var e=document.getElementById(r.id);if(e)e.focus();
       if(f==="kind"){var st=document.getElementById("askStatus");if(st)st.textContent="Questions changed for "+r.value+": "+view.querySelectorAll("fieldset.q").length+" questions now.";}}else partial();});});});
   ["job","owner","renewal","approved"].forEach(function(f){var e=document.getElementById(f+"-"+k);e.addEventListener("input",function(){t[f]=e.value;leaveExample();partial();});});
+  bindRoleChips(view,function(r){if(state.mode!=="example")say("Responsible: "+r+".");});
   ["loc","hq","renewalDate"].forEach(function(f){var e=document.getElementById(f+"-"+k);if(e)e.addEventListener("change",function(){t[f]=e.value;leaveExample();answeredPre(t,f);save();});});
   var asks=document.getElementById("askSupplier");if(asks)asks.addEventListener("click",function(){copy(supplierEmail(t));});
   var kf=document.getElementById("kindFold-"+k);if(kf)kf.addEventListener("toggle",function(){KIND_OPEN[k]=kf.open;});

@@ -604,3 +604,6 @@ td .prefill{margin:.25rem 0 0;font-size:.8rem;white-space:normal;}
 .jobmode p{margin:0}
 .quick{margin:.8rem 0 0;padding:.6rem .8rem;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--surface)}
 .quick p{margin:0 0 .4rem}
+/* W48-19 review (phase 6): roles already used in the list, as one-tap buttons under "Who is responsible?" */
+.rolechips{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin-top:.4rem}
+.rolechips .rchip{min-height:32px;padding:.22rem .7rem;max-width:100%;overflow-wrap:anywhere}
