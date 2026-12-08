@@ -75,3 +75,16 @@ test("1a-1: over many answer sets, every Problem light has an action, a card, or
   });
   expect(bad.slice(0, 5)).toEqual([]);
 });
+
+// ---------- 1a-2: one action, one time ----------
+test("1a-2: no action card says both Start this week and a later time", async ({ page }) => {
+  await fresh(page);
+  // The example answers How we work with "Some of them", "No" and "Not sure": the Agree how we work card has all three steps.
+  await step(page, 4);
+  const cards = await page.$$eval("ol.prio > li", (ls) => ls.map((l) => l.textContent));
+  expect(cards.length).toBeGreaterThan(3);
+  const how = cards.find((c) => c.includes("Agree how we work"));
+  expect(how).toContain("When: Start this week");
+  expect(how).toContain("Start with one tool.");
+  for (const c of cards) if (c.includes("Start this week")) expect(c, c).not.toMatch(/Within the next few months|Before it next renews/);
+});
