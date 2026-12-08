@@ -78,7 +78,7 @@ test("phase 4a: a sole trader is asked in their own words, and a tool typed in t
   await ownList(page, [{ lib: "xero" }, { name: "Old laptop" }], "sole");
   await toAll(page);
   await expect(page.getByRole("group", { name: "Do you sign in to other tools with your Microsoft or Google account?" })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Are your tools’ accounts usually in your business’s name?" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Are your tools’ accounts usually work accounts, in your own trading name?" })).toBeVisible();
   await page.getByRole("group", { name: "If you were ill for a month, could someone you trust get into most of your tools?" }).getByLabel("No, only me").check();
   await expect(page.locator("#view")).not.toContainText(/trustee|supporter|charity/i);
   expect(await vals(page, "admins")).toEqual(["One person", "One person"]);

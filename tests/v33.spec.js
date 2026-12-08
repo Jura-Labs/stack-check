@@ -188,7 +188,7 @@ const lineIds = (page, p) => page.evaluate((p) => p.map((l) => {
     let code;
     if (l.k === 1) code = "m" + m();
     else if (l.k === 2) code = has(/Check whether you still need it/) ? "r" : (has(/Keep your own copy|Keep a spare copy|Copy the files/) ? "e" : "") + (has(/Find out where/) ? "w" : has(/Sort out who/) ? "c" : "");
-    else code = (has(/two-step sign-in/) ? "s" : has(/device locking|security updates/) ? "d" + (has(/device locking/) ? "e" : "") + (has(/security updates/) ? "u" : "") : has(/locked if lost/) ? "q" : "") + (has(/Name someone responsible/) ? "o" : "") + (has(/Give a second person full access|second person can get into/) ? "a" : "") + (has(/Move the work to an account|business account|personal devices for work/) ? "p" : "");
+    else code = (has(/two-step sign-in/) ? "s" : has(/device locking|security updates/) ? "d" + (has(/device locking/) ? "e" : "") + (has(/security updates/) ? "u" : "") : has(/locked if lost/) ? "q" : "") + (has(/Name someone responsible/) ? "o" : "") + (has(/Give a second person full access|second person can get into/) ? "a" : "") + (has(/Move the work to an account|business account|work account in your trading name|personal devices for work/) ? "p" : "");
     return "t" + l.k + "|" + t.key + "|" + code;
   }
   if (/^(Turn on two-step sign-in|Check two-step sign-in)/.test(l.text)) return "signin";

@@ -583,12 +583,12 @@ S.soleValues = {
       ownerTask: ["You", "After the fix, decide whether you accept the values concern. It does not fit your values."],
       step: ["Turn on two-step sign-in (MFA). Then decide whether you accept the values concern."], noStep: ["for everyone"], reasons: ["It does not fit your values."] },
     { lib: "dropbox", name: "Dropbox", a: g({ owner: "Me", account: "Personal", data: "Personal", where: ELSE, based: ELSE }), L: "GRGGN", act: "Fix it ourselves, now", zone: "out", map: "United States", owner: "Me",
-      step: ["Move it to a business account."], reasons: ["It is in your personal account."], noReasons: ["someone's"] },
+      step: ["Move it to a work account in your trading name."], reasons: ["It is in your personal account."], noReasons: ["someone's"] },
   ],
   // 3.5: actions per kind, worked out by hand: Canva and Dropbox; ChatGPT, and Canva after the fix; the costs card for ChatGPT.
   plan: [2, 2, 1],
   tiles: { tools: 3, pers: 3, fix: 2, dec: 2, year: 0 }, zones: [0, 3, 0, 0], decSub: "including 1 once Canva is fixed",
-  board: { fix: 2, dec: 1, year: 0, ren: 0, also: 1, lines: ["- Canva: Turn on two-step sign-in (MFA). (Me)\n", "- Dropbox: Move it to a business account.", "3. What I need to decide (2)\n", "- ChatGPT: The supplier uses information about people that I keep in it to train its AI. I need to decide whether I accept it.", "- Canva, once its fix in section 2 is done: It does not fit my values. I need to decide whether I accept that."], noLines: ["- Nothing", "What we", "Your decisions", "your values"] }, // 3.5 r3: the summary's own words (F7, F18)
+  board: { fix: 2, dec: 1, year: 0, ren: 0, also: 1, lines: ["- Canva: Turn on two-step sign-in (MFA). (Me)\n", "- Dropbox: Move it to a work account in my trading name.", "3. What I need to decide (2)\n", "- ChatGPT: The supplier uses information about people that I keep in it to train its AI. I need to decide whether I accept it.", "- Canva, once its fix in section 2 is done: It does not fit my values. I need to decide whether I accept that."], noLines: ["- Nothing", "What we", "Your decisions", "your values"] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.ukTrustee = {

@@ -235,6 +235,32 @@ test("item 16: with nothing to fix now, the verdict counts the plan's actions; W
   expect(b.split("Worth a look")[1] || "").not.toContain("backup sign-in codes");
 });
 
+test("item 10: the list's group headings and a sole trader's account words follow who it is for; stored values unchanged", async ({ page }) => {
+  await fresh(page);
+  const heads = async (org) => { await ownList(page, [], org); await page.evaluate(() => { go(2); state.allJobs = true; render(); }); return page.locator(".group h3").allTextContents(); };
+  const n = await heads("nonprofit");
+  expect(n).toContain("Supporters and fundraising");
+  expect(n).toContain("Staff, payroll and HR");
+  const c = await heads("cci");
+  expect(c).toContain("Audiences, supporters and fundraising");
+  const s = await heads("sole");
+  expect(s).toContain("Clients and contacts");
+  expect(s).toContain("Payroll and HR");
+  expect(s.join(" ")).not.toMatch(/Supporters|Staff/);
+  // A sole trader's account question: their work account in their trading name, stored as before.
+  await ownList(page, [{ lib: "dropbox" }, { lib: "win11" }], "sole");
+  await toTool(page, 0);
+  const g = page.getByRole("group", { name: "Whose name is the account in?" });
+  await expect(g.getByRole("radio", { name: /My work account, in my trading name/ })).toHaveCount(1);
+  await g.getByRole("radio", { name: /My work account, in my trading name/ }).check();
+  expect(await page.evaluate(() => state.tools[0].account)).toBe("Organisation");
+  await toTool(page, 1);
+  await expect(page.getByRole("group", { name: "Are they work devices, or your personal ones?" })).toHaveCount(1);
+  await page.evaluate(() => { state.allPage = true; render(); });
+  await expect(page.getByRole("group", { name: "Are your tools’ accounts usually work accounts, in your own trading name?" })).toHaveCount(1);
+  await expect(page.locator("main")).not.toContainText(/business’s|business's/);
+});
+
 test("key tools: a file saved before the decision opens with the key tools' Critical as the person's answer", async ({ page }) => {
   await fresh(page);
   const out = await page.evaluate(() => {

@@ -358,7 +358,7 @@ function gapItems(t){
     // (and, for Free to leave, when you could not work without it).
     var held=personal(t)?"":"it holds nothing about people";
     if(x[0]==="exit")out.push({c:"exit",s:head+" It is not on the plan, because "+held+(held?" and ":"")+"it is not a tool you could not work without. If it were either, keeping your own copy would be a "+YEAR+" action."});
-    else out.push({c:"control",s:head+" It is not on the plan, because "+(held||"of how it is set up")+". If it held people's details, "+(c.account==="Personal"&&!app(c)?(SOLE()?"moving it to a business account":"moving it to an account in the organisation's name")+" would be a fix to do now.":"finding out where it is kept would be a "+YEAR+" action.")});
+    else out.push({c:"control",s:head+" It is not on the plan, because "+(held||"of how it is set up")+". If it held people's details, "+(c.account==="Personal"&&!app(c)?(SOLE()?"moving it to a work account in your trading name":"moving it to an account in the organisation's name")+" would be a fix to do now.":"finding out where it is kept would be a "+YEAR+" action.")});
   });
   return out;
 }
@@ -497,7 +497,7 @@ function nextParts(t,skipAdmin,skipSignin){
     }
     if(!own(t))add("o","Name someone responsible.");
     if(oneAdmin(t)&&!(skipAdmin&&!app(t)))add("a",app(t)?"Make sure someone else can open the files"+(t.lib==="keepassxc"?", and knows where the master password is kept.":"."):dev(t)?"Make sure a second person can get into them if the user leaves.":"Give a second person full access.");
-    if(t.account==="Personal"&&personal(t)&&!app(t))add("p",dev(t)?"Agree rules for using personal devices for work, or provide work devices.":SOLE()?"Move it to a business account.":"Move the work to an account in the organisation's name.");
+    if(t.account==="Personal"&&personal(t)&&!app(t))add("p",dev(t)?"Agree rules for using personal devices for work, or provide work devices.":SOLE()?"Move it to a work account in your trading name.":"Move the work to an account in the organisation's name.");
     return s;
   }
   if(a===DECIDE){add("m",SOLE()?"Decide whether you accept this "+ML()+" concern, and write down your decision.":"Take the "+ML()+" concern to your "+TR()+". Record who approved the trade-off, or plan a change.");return s;}
@@ -940,6 +940,12 @@ var JOBS=[["How do you send email, keep shared files and keep passwords?",["Emai
   ["Does anyone use AI tools for work, even on their own account?",["AI tools"]],
   ["What other everyday tools do you use, for tasks, notes or graphics?",["Other everyday tools","Design"]],
   ["What laptops and phones do people use for work?",["Laptops and phones"]]];
+// Fix round (audience item 10): two library groups' headings follow who it is for, as the job questions do. Display only:
+// the group names stay the library's keys (JOBS, BYID[...].group).
+function groupName(g){var sole=SOLE(),cci=state.org==="cci";
+  if(g==="Supporters and fundraising")return sole?"Clients and contacts":cci?"Audiences, supporters and fundraising":g;
+  if(g==="Staff, payroll and HR")return sole?"Payroll and HR":g;
+  return g;}
 function farTool(t){var near=regionRank(state.loc,state.home);return (t.region==="DK"&&near.indexOf("DK")<0)||(t.region==="UK"&&state.loc!=="UK");}
 // 3.5 r3 (F11): a sole trader is asked about their own work, not a team's or staff's.
 var JOBS_SOLE={1:"How do you talk to and meet people?",4:"How do you do the accounts and invoices?",7:"Do you use AI tools for work?",9:"What laptops and phones do you use for work?"};
@@ -1035,7 +1041,7 @@ function renderPick(){
     // 3.5 r3 (F14): the hint names only tools from near you, and a heading with nothing under it is left out.
     var nearX=extra.filter(function(t){return !farTool(t);}),allExtra=extra.length===g.items.length,names=nearX.map(function(t){return t.name.replace(/ \(.*\)$/,"");}).join(", ");
     var shown=g.items.filter(function(t){return !(searchOnly(t.id)||farTool(t))||chosen[t.id];}).length;
-    h+='<div class="group"'+(!shown&&!nearX.length?' data-empty="1"'+(findQ?"":" hidden"):"")+'><h3>'+esc(g.g)+'</h3><div class="chips">';
+    h+='<div class="group"'+(!shown&&!nearX.length?' data-empty="1"'+(findQ?"":" hidden"):"")+'><h3>'+esc(groupName(g.g))+'</h3><div class="chips">';
     function chip(t){var more=searchOnly(t.id)||farTool(t);return '<button type="button" class="chip"'+(more?' data-more="1"'+(chosen[t.id]?"":" hidden"):"")+' data-find="'+esc((t.name+" "+libName(t)+" "+(t.job||"")+" "+(ALIASES[t.id]||"")).trim().toLowerCase())+'" data-lib="'+t.id+'" aria-pressed="'+(chosen[t.id]?"true":"false")+'"><span class="tick" aria-hidden="true"></span>'+esc(libName(t))+'</button>';}
     // W48-19 review (job list): tools mainly used in another part of Europe come after the rest, under "Also listed". The
     // order within each is the library's: there is no measure of how common each tool is to sort by.
@@ -1293,7 +1299,7 @@ function renderAll(){
     '<p class="muted">Answer these once. Where you give one answer for most of your tools, we fill it in on each of them, marked “We filled this in, check it”. You can change it on any tool.</p><div class="bigqs">'+
     allQ("sso",sole?"Do you sign in to other tools with your Microsoft or Google account?":"Do people sign in to other tools with their Microsoft or Google account?",[["Most","Yes, for most tools","With a “Sign in with Microsoft” or “Sign in with Google” button"],["Some","For some tools",""],["No","No",""],[DK,"Not sure",""]],"")+
     (sso==="Most"||sso==="Some"||allIdp()?allQ("mfa",sole?"Is two-step sign-in (MFA) on for that account?":"Is two-step sign-in (MFA) on for everyone’s Microsoft or Google account?",[["Yes",sole?"Yes":"Yes, for everyone","A code from a phone app or a text, as well as the password"],["No","No, just a password",""],[DK,"Not sure",""]],sso==="Most"?"We fill this in for the Microsoft or Google account, and for the tools you sign in to with it.":"We fill this in for the Microsoft or Google account itself."):"")+
-    allQ("account",sole?"Are your tools’ accounts usually in your business’s name?":"Are your tools’ accounts usually in the organisation’s name?",[["Organisation","Yes, usually",""],["Mixed","It varies, or not sure","You answer it on each tool"]],sole?"Not your personal account, such as a personal Gmail.":"Not one person’s, such as a personal Gmail.")+
+    allQ("account",sole?"Are your tools’ accounts usually work accounts, in your own trading name?":"Are your tools’ accounts usually in the organisation’s name?",[["Organisation","Yes, usually",""],["Mixed","It varies, or not sure","You answer it on each tool"]],sole?"Not your personal account, such as a personal Gmail.":"Not one person’s, such as a personal Gmail.")+
     allQ("admins",sole?"If you were ill for a month, could someone you trust get into most of your tools?":"Do two or more people have full access to most of your tools?",sole?[["Two or more","Yes, someone else can",""],["One person","No, only me",""],["Mixed","It varies, or not sure","You answer it on each tool"]]:[["Two or more","Yes, two or more",""],["One person","No, usually only one",""],["Mixed","It varies, or not sure","You answer it on each tool"]],sole?"":"Full access means they can change settings and add or remove people.")+
     '</div><p class="small muted">Laptops, phones and programs on your computers have their own questions, so nothing is filled in for them.</p><p id="allStatus" class="small" role="status" aria-live="polite"></p></section>'+
     '<div class="navrow"><button type="button" class="btn" id="allBack">Back to your list</button><button type="button" class="btn primary" id="allNext">'+(state.tools.length?"Next: "+esc(state.tools[0].name):"Next")+'</button></div>'+SAVE_ROW;
@@ -1316,8 +1322,10 @@ function toolQs(t){
   function a(f,legend,opts,why){L.push({f:f,legend:legend,opts:opts,why:why||""});}
   if(!t.lib)a("kind","What kind of tool is it?",[["Software","Online software",""],["AI tool","An AI tool",""],["Devices","Laptops or phones",""],["App on our computers",sole?"A program on my computers":"A program on our computers","No online account, such as GIMP or KeePassXC"],["Account on a platform","A social media or public page","Such as Facebook, LinkedIn or Bluesky"],["Other","Something else",""]],"");
   L.push({f:"owner",legend:"Who is responsible for it?"});
-  if(!loc){if(d)a("account",sole?"Are they your business's devices, or your own?":"Who owns the devices?",[["Organisation",sole?"My business's":"The organisation's",""],["Personal",sole?"My own":"Staff's own","Used for work, but owned by the person"]],"Rules for work on personal devices matter if someone leaves.");
-    else a("account","Whose name is the account in?",[["Organisation",sole?"My business's":"The organisation's",""],["Personal",sole?"My own personal account":"One person's (for example, a personal Gmail)",""]],sole?"A personal account mixes work with private things, and nobody else can take it over.":"If it is in one person's name and they leave, you can lose everything in it.");}
+  // Fix round (audience item 10): a sole trader is not asked about "my business's" things: a work account in their own
+  // trading name, or work devices, against their personal ones. The stored values are unchanged.
+  if(!loc){if(d)a("account",sole?"Are they work devices, or your personal ones?":"Who owns the devices?",[["Organisation",sole?"Work devices":"The organisation's",sole?"Kept for work":""],["Personal",sole?"My personal devices":"Staff's own",sole?"Also used for personal things":"Used for work, but owned by the person"]],"Rules for work on personal devices matter if someone leaves.");
+    else a("account","Whose name is the account in?",[["Organisation",sole?"My work account, in my trading name":"The organisation's",""],["Personal",sole?"My own personal account":"One person's (for example, a personal Gmail)",""]],sole?"A personal account mixes work with private things, and nobody else can take it over.":"If it is in one person's name and they leave, you can lose everything in it.");}
   if(d)a("admins",sole?"If you were ill for a month, could someone you trust get into them?":"If someone leaves, can another person get into their laptop or phone?",[["Two or more","Yes",""],["One person","No",""],[DK,"Not sure",""]],"");
   else if(loc)a("admins","If the person who uses it left, could someone else open the files?",[["Two or more","Yes",""],["One person","No",""],[DK,"Not sure",""]],"");
   else a("admins",sole?"If you were ill for a month, could someone you trust get into it?":"How many people can change its settings and add or remove people?",sole?[["Two or more","Yes, someone else can",""],["One person","Only me",""],[DK,"Not sure",""]]:[["Two or more","Two or more",""],["One person","Only one",""],[DK,"Not sure",""]],sole?"":"If the only person with full access is ill or leaves, nobody can reset passwords, pay the bill or get your information out.");
@@ -1460,7 +1468,7 @@ function renderAsk(){
   var sole=SOLE(),loc=app(t),plat=platform(t),records=!!(t.lib&&BYID[t.lib]&&BYID[t.lib].group==="Money"),custom=!t.lib&&!d&&!loc;
   // 3.2 (Paul, 1 Dec 2026): one page per tool in plain English, with answers that explain themselves and a line on why
   // each question is asked (concept A, plain-English audit). Stored values are unchanged, so the rules are too.
-  var org=sole?"my business's":"the organisation's",people=sole?"clients":state.org==="cci"?"audiences, artists, staff and volunteers":"supporters, staff and volunteers";
+  var people=sole?"clients":state.org==="cci"?"audiences, artists, staff and volunteers":"supporters, staff and volunteers";
   h+='<p id="askStatus" class="vh" role="status" aria-live="polite"></p><div class="bigqs">'+
     toolQs(t).map(function(x){return x.f==="owner"?ownerField(t):qBig(x.f,t,x.legend,x.opts,x.why)+(x.f==="where"?'<div class="qgrid">'+supplierPlace(t)+'</div>':"");}).join("")+
     '</div>';
