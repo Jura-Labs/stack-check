@@ -90,6 +90,18 @@ for testing only and never reach the page.
 Changes go through pull requests, so the checks run. Every merge to
 `main` deploys to https://check.juralabs.org.
 
+To try a branch before it goes live, push it to the staging copy at
+https://test.check.juralabs.org (not indexed, no visit count, a "Test
+version" banner):
+
+```sh
+git remote add staging https://github.com/Jura-Labs/stack-check-staging.git   # once
+git push staging <branch>:staging --force
+```
+
+`tools/make-staging.sh` makes the staging changes at deploy time; the files
+in this repository stay the same as the live site.
+
 ## Licences
 
 - **Code:** MIT, © 2026 Paul - Jura Labs ([LICENSE](LICENSE)).

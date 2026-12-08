@@ -1,0 +1,62 @@
+# Deploys the staging copy at test.check.juralabs.org
+# (decisions/2026-12-08-technology-check-staging.md, W48-19, off-switch 30 Jun 2027).
+#
+# Runs only in Jura-Labs/stack-check-staging, on its `staging` branch (that
+# repo's default branch). stack-check pushes a branch there with:
+#   git push staging <branch>:staging --force
+# The live site (deploy.yml) is untouched: it runs only on main of stack-check.
+name: Deploy staging
+
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository == 'Jura-Labs/stack-check-staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+        env:
+          CI: "1"
+      - name: Collect the site files, then make them the staging copy
+        run: |
+          mkdir _site
+          cp -R index.html 404.html CNAME robots.txt favicon.svg favicon.png assets downloads research \
+                LICENSE LICENSE-CONTENT NOTICE CHANGELOG.md SECURITY.md _site/
+          tools/make-staging.sh _site
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
