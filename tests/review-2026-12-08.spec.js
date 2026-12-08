@@ -22,8 +22,12 @@ test("1a-1: Microsoft 365 behind a fix: its Free to leave Problem says why it is
   expect(await page.evaluate(() => action(state.tools[0]))).toBe("Fix it ourselves, now");
   const gaps = page.locator("section.todo #gaps");
   await expect(gaps).toBeVisible();
-  await expect(gaps).toContainText("Microsoft 365: Free to leave shows Problem: You can only download some of the information. You have no spare copy you have tried, and you rely on this tool.");
+  // Fix round (audience item 6): in plain words, without "Free to leave shows Problem:".
+  await expect(gaps).toContainText("Microsoft 365: You can only download some of the information. You have no copy of Microsoft 365's information that you have tried opening, and you rely on it.");
   await expect(gaps).toContainText("After the fix, this becomes a This year action: Keep your own copy of everything in it, and check you can open it.");
+  await expect(gaps.locator("summary")).toHaveText("Problems that get an action once the first fix is done (1)");
+  await expect(gaps.locator("p").first()).toHaveText("Each tool shows one fix at a time, the most urgent first. These come next.");
+  await expect(gaps).not.toContainText("shows Problem");
   // The same note is in the tool's reasons in the five checks table.
   await page.evaluate(() => { const h = document.querySelector('details[data-fold="health"]'); h.open = true; });
   await page.click("[data-hwhy]");
@@ -36,7 +40,8 @@ test("1a-1: a tool with no action and one Problem says why it is not on the plan
   await ownList(page, [{ lib: "canva", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", recovery: "Yes", depend: "Minor", data: "None", signin: "Yes", exp: "No", copy: "No", value: "Green", fits: "Yes" } }]);
   await page.evaluate(() => go(4));
   expect(await page.evaluate(() => [action(state.tools[0]), exitL(state.tools[0])])).toEqual(["Keep", "Red"]);
-  await expect(page.locator("#gaps")).toContainText("Canva: Free to leave shows Problem:");
+  await expect(page.locator("#gaps")).toContainText("Canva: You may not be able to get your information out. You have no copy of Canva's information that you have tried opening.");
+  await expect(page.locator("#gaps summary")).toHaveText("Problems not on the plan, and why (1)");
   await expect(page.locator("#gaps")).toContainText("It is not on the plan, because it holds nothing about people and it is not a tool you could not work without. If it were either, keeping your own copy would be a This year action.");
 });
 
@@ -57,7 +62,8 @@ test("1a-1: over many answer sets, every Problem light has an action, a card, or
         if (t.kind === "Devices") { t.enc = pickOne(OPT.enc); t.upd = pickOne(OPT.upd); t.signin = deviceSignin(t); }
         state.tools = [t];
         if (!scored(t)) continue;
-        const a = action(t), notes = gapNotes(t).join(" "), cards = orgCards([t]).map((c) => c.id);
+        // Fix round: the notes no longer name the check in their words; gapItems says which check each note is about.
+        const a = action(t), gi = gapItems(t), notes = { includes: (k) => gi.some((x) => x.c.split(" ").some((c) => k === checkName(c) + " shows Problem")) }, cards = orgCards([t]).map((c) => c.id);
         const covered = {
           safety: a === "Fix it ourselves, now",
           control: a === "Fix it ourselves, now" || a === "This year" || notes.includes(checkName("control") + " shows Problem"),
@@ -445,7 +451,7 @@ test("1a-1: the tool's card in Every action, in order points to the note when it
   await ownList(page, [{ lib: "microsoft-365", a: { owner: "", account: "Organisation", admins: "One person", depend: "Critical", data: "Personal", signin: "No", copy: "No", value: "Green", fits: "Yes" } }]);
   await page.evaluate(() => go(4));
   const card = page.locator("ol.prio > li", { has: page.locator("h3", { hasText: "Microsoft 365" }) });
-  await expect(card.locator(".gapref")).toHaveText("This step does not cover every Problem above. See Problems with no action of their own yet.");
+  await expect(card.locator(".gapref")).toHaveText("This step does not cover every Problem above. See Problems that get an action once the first fix is done.");
   await expect(card.locator('.gapref a[href="#gaps"]')).toHaveCount(1);
   await expect(page.locator("#gaps")).toHaveCount(1);
 });

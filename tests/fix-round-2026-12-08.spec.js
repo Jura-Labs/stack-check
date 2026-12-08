@@ -189,6 +189,16 @@ test("item 14: question-first mode offers the first results once the key tools a
   expect(errors).toEqual([]);
 });
 
+test("item 6: two steps that come after a fix are numbered, not run together", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "dropbox", a: Object.assign({}, FULL, { owner: "", where: "Don't know", exp: "No", copy: "No", depend: "Critical" }) }]);
+  const r = await page.evaluate(() => { const t = state.tools[0]; go(4); return { a: action(t), notes: gapNotes(t), next: nextStep(t) }; });
+  expect(r.a).toBe("Fix it ourselves, now");
+  expect(r.notes.join(" ")).toMatch(/After the fix, there are 2 This year actions: 1\. .+\. 2\. .+\.$/);
+  expect(r.notes.join(" ")).not.toContain("shows Problem");
+  await expect(page.locator("#gaps summary")).toHaveText("Problems that get an action once the first fix is done (1)");
+});
+
 test("key tools: a file saved before the decision opens with the key tools' Critical as the person's answer", async ({ page }) => {
   await fresh(page);
   const out = await page.evaluate(() => {

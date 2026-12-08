@@ -319,11 +319,18 @@ function allReasons(t){var w=why(t),r=[].concat(w.safety,w.control,w.exit,w.miss
 // Problem on Free to leave or Someone in charge can sit behind a fix and have no action of its own. The rule is
 // unchanged (scoring.js); this says why, worked out from the same rules: the tool as it would be once its fix or
 // decision is done. Safety always gets a fix, Fits our values a decision, and Worth the cost the costs card.
-function gapNotes(t){
+// Fix round (audience item 6): in plain words. Each note is the Problem's own reasons (no "Free to leave shows
+// Problem:"), with "you have no spare copy you have tried" said as what it means for this tool, and what happens to it.
+// gapItems gives each note with the check it is about (c) and whether it becomes an action once the fix is done (next).
+function gapItems(t){
   if(!scored(t))return [];
   var a=action(t),out=[];
+  function plain(x){var cr=x.indexOf("and you rely on this tool")>=0;
+    if(x.indexOf("You have no spare copy you have tried")!==0)return x;
+    return "You have no copy "+(dev(t)?"of what is on "+t.name:app(t)?"of "+t.name+"'s files":"of "+t.name+"'s information")+" that you have tried opening"+(cr?", and you rely on it.":".");}
+  function reasons(l){return l.map(plain).join(" ");}
   // A Problem on Fits our values that someone has agreed to: the decision is taken, so there is nothing to do.
-  if(mission(t)==="Red"&&t.approved&&String(t.approved).trim())out.push(checkName("mission")+" shows Problem: "+why(t).mission.join(" ")+" It is not on the plan, because you recorded who agreed to keep using it: "+oneLine(t.approved).trim()+".");
+  if(mission(t)==="Red"&&t.approved&&String(t.approved).trim())out.push({c:"mission",s:reasons(why(t).mission)+" It is not on the plan, because you recorded who agreed to keep using it: "+oneLine(t.approved).trim()+"."});
   // A This year action covers what is left: its step names a red Free to leave or Someone in charge, or asks whether you still need the tool.
   if(a===YEAR)return out;
   var c=Object.assign({},t),what=a===FIX?"the fix":a===DECIDE?"the decision":"";
@@ -333,17 +340,26 @@ function gapNotes(t){
   var after=action(c),w=why(c);
   if(after===FIX||after===DECIDE)return out;
   var reds=[["control",control(c),w.control],["exit",exitL(c),w.exit]].filter(function(x){return x[1]==="Red";});
-  if(after===YEAR&&reds.length)out.push(reds.map(function(x){return checkName(x[0])+" shows Problem: "+x[2].join(" ");}).join(" ")+" After "+what+", "+(reds.length>1?"these become":"this becomes")+" a "+YEAR+" action: "+nextStep(c));
+  // The steps that come next, each its own sentence, numbered when there are two (they were run together before).
+  if(after===YEAR&&reds.length){var ps=nextParts(c).map(function(p){return p.s;});
+    out.push({c:reds.map(function(x){return x[0];}).join(" "),next:true,s:reds.map(function(x){return reasons(x[2]);}).join(" ")+" After "+what+", "+(ps.length>1?"there are "+ps.length+" "+YEAR+" actions: "+ps.map(function(p,i){return (i+1)+". "+p;}).join(" "):"this becomes a "+YEAR+" action: "+ps[0])});}
   else reds.forEach(function(x){
-    var head=checkName(x[0])+" shows Problem: "+x[2].join(" ");
+    var head=reasons(x[2]);
     // Still "Keep" once any fix is done: the register asks for an action here only when people's details are in it
     // (and, for Free to leave, when you could not work without it).
     var held=personal(t)?"":"it holds nothing about people";
-    if(x[0]==="exit")out.push(head+" It is not on the plan, because "+held+(held?" and ":"")+"it is not a tool you could not work without. If it were either, keeping your own copy would be a "+YEAR+" action.");
-    else out.push(head+" It is not on the plan, because "+(held||"of how it is set up")+". If it held people's details, "+(c.account==="Personal"&&!app(c)?(SOLE()?"moving it to a business account":"moving it to an account in the organisation's name")+" would be a fix to do now.":"finding out where it is kept would be a "+YEAR+" action."));
+    if(x[0]==="exit")out.push({c:"exit",s:head+" It is not on the plan, because "+held+(held?" and ":"")+"it is not a tool you could not work without. If it were either, keeping your own copy would be a "+YEAR+" action."});
+    else out.push({c:"control",s:head+" It is not on the plan, because "+(held||"of how it is set up")+". If it held people's details, "+(c.account==="Personal"&&!app(c)?(SOLE()?"moving it to a business account":"moving it to an account in the organisation's name")+" would be a fix to do now.":"finding out where it is kept would be a "+YEAR+" action.")});
   });
   return out;
 }
+function gapNotes(t){return gapItems(t).map(function(x){return x.s;});}
+// The fold's heading and first line, by what is in it: Problems that come next, ones that are not on the plan, or both.
+function gapWords(done){var it=[];done.forEach(function(t){it=it.concat(gapItems(t));});
+  var nx=it.filter(function(x){return x.next;}).length,lead="Each tool shows one fix at a time, the most urgent first.";
+  return nx===it.length?{h:"Problems that get an action once the first fix is done",p:lead+" These come next."}:
+    !nx?{h:"Problems not on the plan, and why",p:lead+" These are not on the plan: each says why."}:
+    {h:"Problems that get an action later, or are not on the plan",p:lead+" Some of these come next; the others say why they are not on the plan."};}
 // W48-19 review (phase 2, item 1): the verdict, numbers first: how many tools need fixing now, a decision or a look this
 // year (each tool's one suggested action, scoring.js), then the most urgent tool on the plan and its reasons (why()).
 function verdictText(done,lines){
@@ -395,8 +411,8 @@ function gapHtml(done){
   var g=done.map(function(t){return {t:t,n:gapNotes(t)};}).filter(function(x){return x.n.length;});
   if(!g.length)return "";
   // W48-19 review (phase 2): folded, so the plan stays near the top; a card's "See Problems with no action..." link opens it.
-  var n=g.reduce(function(a,x){return a+x.n.length;},0);
-  return '<details class="gaps" id="gaps"><summary>Problems with no action of their own yet ('+n+')</summary><p class="small muted">Each tool gets one action, the most urgent first.</p><ul class="small">'+
+  var n=g.reduce(function(a,x){return a+x.n.length;},0),gw=gapWords(done);
+  return '<details class="gaps" id="gaps"><summary>'+esc(gw.h)+' ('+n+')</summary><p class="small muted">'+esc(gw.p)+'</p><ul class="small">'+
     g.map(function(x){return x.n.map(function(n){return '<li><b>'+esc(x.t.name)+':</b> '+esc(n)+'</li>';}).join("");}).join("")+'</ul></details>';
 }
 // Decision 3 (Paul, 1 Dec 2026): the rule for Fits our values is unchanged; where its Check is only for want of answers,
@@ -1556,7 +1572,7 @@ function renderResults(){
   var items=pri.map(function(p){if(!nextStep(p.t,grouped,sGrouped)&&!(p.t.next&&String(p.t.next).trim())&&p.c!=="dec")return "";var w=why(p.t),r=[].concat(w.safety.filter(function(){return safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t));}),w.control.filter(function(x){return !(grouped&&!app(p.t)&&x==="Only one person has full access.");}),w.exit.filter(function(){return exitL(p.t)==="Red";}),w.mission);
     return '<li><span class="when '+p.c+'">'+esc(p.w)+'</span><div class="s15 stack"><h3>'+esc(p.t.name)+'</h3>'+(r.length?'<p class="small muted">'+esc(r.join(" "))+'</p>':"")+(function(n){if(!n)return "";anyNote=true;return '<p class="small muted srcnote">'+esc(n)+' <button type="button" class="btn ghost small" data-detail="'+esc(p.t.key)+'">Check it in step 2<span class="vh"> for '+esc(p.t.name)+'</span></button></p>';})(detailNote(p.t,r))+'<p class="small"><b>'+esc(nextStep(p.t,grouped,sGrouped))+(p.c!=="dec"&&pendingMission(p.t)?" "+(SOLE()?"Then decide whether you accept the "+ML()+" concern.":"Then take the "+ML()+" concern to your "+TR()+"."):"")+'</b></p>'+(p.t.next?'<p class="small">Your next step: '+esc(p.t.next)+' '+dueChip(p.t.due)+'</p>':"")+
       // W48-19 review (bug 1): where a Problem named above has no action of its own yet, say so, and where it is explained.
-      (gapNotes(p.t).length?'<p class="small muted gapref">This step does not cover every Problem above. See <a href="#gaps">Problems with no action of their own yet</a>.</p>':"")+
+      (gapNotes(p.t).length?'<p class="small muted gapref">This step does not cover every Problem above. See <a href="#gaps">'+esc(gapWords(done).h)+'</a>.</p>':"")+
       prioLine(toolThemes(p.t))+(p.t.kind==="AI tool"&&pendingMission(p.t)?aiChoice():"")+metaHtml(cardMeta(p.c,p.t,p.c==="year"&&nextStep(p.t)==="Check whether you still need it, before it next renews."),p.c==="now"?helpFor(null,safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t))?(dev(p.t)?"devices":"passwords and two-step sign-in"):p.t.account==="Personal"&&personal(p.t)?"accounts":""):"")+'</div></li>';});
   items.forEach(function(html,i){var p=pri[i];if(!html)return;entries.push({k:p.c==="now"?0:p.c==="dec"?1:2,themes:toolThemes(p.t),html:html});});
   var orgs=orgCards(done);orgs.forEach(function(c){entries.push({k:c.kind==="now"?0:2,themes:c.themes,html:orgCardHtml(c),org:1});});
