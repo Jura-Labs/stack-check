@@ -26,8 +26,9 @@ function tile(t,main){
 }
 var LAYERS=[["devices","Devices","Laptops and phones everything is opened on"],["accounts","Accounts and sign-in","The main account people sign in with"],["everyday","Everyday tools","Email, files, newsletters, money, bookings"],["ai","AI tools","Chat assistants and AI features"]];
 // W48-19 review (bug 3): tools not fully answered are not checked (3.5 r3, F2), so they get no tile; a layer says how many
-// are waiting for answers, with a button to the first of them, instead of "None listed".
-function waitHtml(wl,more){if(!wl.length)return "";return '<p class="small muted waiting">'+(more?"":"None checked yet: ")+'<button type="button" class="linkbtn" data-wait="'+esc(wl[0].key)+'">'+(more?wl.length+" more waiting":wl.length+" waiting")+' for answers<span class="vh">: '+esc(wl.map(function(t){return t.name;}).join(", "))+'</span></button></p>';}
+// are waiting for answers, with a button to the first of them, instead of "None listed". Their names stay out of the glance
+// (F2): the banner above What to do names them.
+function waitHtml(wl,more){if(!wl.length)return "";return '<p class="small muted waiting">'+(more?"":"None checked yet: ")+'<button type="button" class="linkbtn" data-wait="'+esc(wl[0].key)+'">'+(more?wl.length+" more waiting":wl.length+" waiting")+' for answers</button></p>';}
 function layersView(ts,waiting){
   var main=mainAccount(ts),pers=ts.filter(function(t){return t.account==="Personal"&&!dev(t)&&!app(t);});
   // 3.5 r3 (text review no. 11): the key as three short rows; the marks' order is in each mark's own label.
@@ -50,7 +51,7 @@ function companyOf3(t){var l=libOf(t);
 function zoneOf3(t){if(dev(t)||app(t))return "own";return t.where===EU?"ukeu":t.where===ELSE?"else":"unknown";}
 var ZONES3=[["ukeu","Kept in the UK or EU","Covered by UK or EU data protection law where it is kept."],["else","Kept elsewhere","Outside the UK, EU and EEA: write down where, and who agreed to it."],["unknown","Not known","Nobody has checked where this information is kept."],["own","On your own devices and computers","Kept on laptops, phones or programs you run."]];
 function holdersView(ts,waiting){
-  var h=(waiting&&waiting.length?'<p class="small muted waiting">Not shown yet: <button type="button" class="linkbtn" data-wait="'+esc(waiting[0].key)+'">'+plural(waiting.length,"tool")+' waiting for answers<span class="vh">: '+esc(waiting.map(function(t){return t.name;}).join(", "))+'</span></button></p>':"")+'<p class="small">'+ZONES3.map(function(z){return '<b>'+ts.filter(function(t){return zoneOf3(t)===z[0];}).length+'</b> '+{ukeu:"kept in the UK or EU",else:"kept elsewhere",unknown:"not known",own:"on your own devices and computers"}[z[0]];}).join(" · ")+'.</p><div class="zones3">';
+  var h=(waiting&&waiting.length?'<p class="small muted waiting">Not shown yet: <button type="button" class="linkbtn" data-wait="'+esc(waiting[0].key)+'">'+plural(waiting.length,"tool")+' waiting for answers</button></p>':"")+'<p class="small">'+ZONES3.map(function(z){return '<b>'+ts.filter(function(t){return zoneOf3(t)===z[0];}).length+'</b> '+{ukeu:"kept in the UK or EU",else:"kept elsewhere",unknown:"not known",own:"on your own devices and computers"}[z[0]];}).join(" · ")+'.</p><div class="zones3">';
   ZONES3.forEach(function(z){var tz=ts.filter(function(t){return zoneOf3(t)===z[0];}).sort(stackSort),groups={},order=[];
     tz.forEach(function(t){var c=companyOf3(t);if(!groups[c.key]){groups[c.key]={c:c,tools:[]};order.push(c.key);}groups[c.key].tools.push(t);});
     h+='<div class="zone3 z-'+z[0]+'" role="group" aria-labelledby="zn-'+z[0]+'"><h3 id="zn-'+z[0]+'">'+z[1]+' <span class="small muted">('+tz.length+')</span></h3><p class="small muted">'+z[2]+'</p>'+

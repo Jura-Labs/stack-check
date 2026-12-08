@@ -103,7 +103,9 @@ test("1a-3: devices not yet answered show as waiting for answers, with a button 
   const devices = page.locator(".layer", { has: page.locator("#ly-devices") });
   await expect(devices).not.toContainText("None listed");
   const b = devices.locator("[data-wait]");
-  await expect(b).toHaveText("2 waiting for answers: Laptops on Windows 11, Macs");
+  await expect(b).toHaveText("2 waiting for answers");
+  // Their names are in the banner, not the glance (3.5 r3, F2).
+  expect(await page.locator("section.glance").textContent()).not.toContain("Macs");
   await expect(devices).toContainText("None checked yet: 2 waiting for answers");
   // A layer with nothing at all still says None listed.
   await expect(page.locator(".layer", { has: page.locator("#ly-ai") })).toContainText("None listed.");
