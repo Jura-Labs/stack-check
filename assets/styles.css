@@ -538,3 +538,7 @@ details.healthfold>summary,details.fits>summary{font-weight:600}
 .twsec{border-top:1px solid var(--line);padding-top:.8rem}
 .twchg{margin:.2rem 0 0;padding-left:1.1rem;display:grid;gap:.2rem}
 .twchg li,.twsec p,.twfacts p{overflow-wrap:anywhere}
+/* W48-19 review (bug 1): Problems with no action of their own yet, under the plan. */
+.gaps{display:grid;gap:.35rem;border-left:4px solid var(--bad);padding:.2rem 0 .2rem .8rem}
+.gaps ul{margin:0;padding-left:1.1rem;display:grid;gap:.35rem}
+.gaps li{max-width:70ch;overflow-wrap:anywhere}

@@ -296,6 +296,41 @@ function scored(t){return essentialsDone(t);}
 function healthKey(){return '<div class="legend small hkey"><span>'+pill("Green")+' no problem found</span><span>'+pill("Amber")+' something is unclear or could be better</span><span>'+pill("Red")+' something is wrong</span><span>'+pill("")+' the values questions are not answered</span></div>';}
 // Every reason a tool gets a Check or Problem, and the value answer's own (used by the health table and Worth a look).
 function allReasons(t){var w=why(t),r=[].concat(w.safety,w.control,w.exit,w.mission);if(t.value==="Amber")r.push("You said it is only partly worth the cost.");if(t.value==="Red")r.push("You said it is hardly used, or you cannot afford it.");return r;}
+// W48-19 (review of 8 Dec 2026, bug 1): the register gives each tool one suggested action, the most urgent, so a
+// Problem on Free to leave or Someone in charge can sit behind a fix and have no action of its own. The rule is
+// unchanged (scoring.js); this says why, worked out from the same rules: the tool as it would be once its fix or
+// decision is done. Safety always gets a fix, Fits our values a decision, and Worth the cost the costs card.
+function gapNotes(t){
+  if(!scored(t))return [];
+  var a=action(t),out=[];
+  // A Problem on Fits our values that someone has agreed to: the decision is taken, so there is nothing to do.
+  if(mission(t)==="Red"&&t.approved&&String(t.approved).trim())out.push(checkName("mission")+" shows Problem: "+why(t).mission.join(" ")+" It is not on the plan, because you recorded who agreed to keep using it: "+oneLine(t.approved).trim()+".");
+  // A This year action covers what is left: its step names a red Free to leave or Someone in charge, or asks whether you still need the tool.
+  if(a===YEAR)return out;
+  var c=Object.assign({},t),what=a===FIX?"the fix":a===DECIDE?"the decision":"";
+  if(a===FIX){c.owner=own(t)?t.owner:"Someone";if(oneAdmin(t))c.admins="Two or more";if(t.account==="Personal"&&personal(t)&&!app(t))c.account="Organisation";
+    if(safety(t)==="Red"){if(dev(t)){c.enc="Yes";c.upd="Yes";}c.signin="Yes";}}
+  if(mission(c)==="Red"&&!(c.approved&&String(c.approved).trim()))c.approved="Decided";
+  var after=action(c),w=why(c);
+  if(after===FIX||after===DECIDE)return out;
+  var reds=[["control",control(c),w.control],["exit",exitL(c),w.exit]].filter(function(x){return x[1]==="Red";});
+  if(after===YEAR&&reds.length)out.push(reds.map(function(x){return checkName(x[0])+" shows Problem: "+x[2].join(" ");}).join(" ")+" After "+what+", "+(reds.length>1?"these become":"this becomes")+" a "+YEAR+" action: "+nextStep(c));
+  else reds.forEach(function(x){
+    var head=checkName(x[0])+" shows Problem: "+x[2].join(" ");
+    // Still "Keep" once any fix is done: the register asks for an action here only when people's details are in it
+    // (and, for Free to leave, when you could not work without it).
+    var held=personal(t)?"":"it holds nothing about people";
+    if(x[0]==="exit")out.push(head+" It is not on the plan, because "+held+(held?" and ":"")+"it is not a tool you could not work without. If it were either, keeping your own copy would be a "+YEAR+" action.");
+    else out.push(head+" It is not on the plan, because "+(held||"of how it is set up")+". If it held people's details, "+(c.account==="Personal"&&!app(c)?(SOLE()?"moving it to a business account":"moving it to an account in the organisation's name")+" would be a fix to do now.":"finding out where it is kept would be a "+YEAR+" action."));
+  });
+  return out;
+}
+function gapHtml(done){
+  var g=done.map(function(t){return {t:t,n:gapNotes(t)};}).filter(function(x){return x.n.length;});
+  if(!g.length)return "";
+  return '<div class="gaps" id="gaps"><h3>Problems with no action of their own yet</h3><p class="small muted">Each tool gets one action, the most urgent first.</p><ul class="small">'+
+    g.map(function(x){return x.n.map(function(n){return '<li><b>'+esc(x.t.name)+':</b> '+esc(n)+'</li>';}).join("");}).join("")+'</ul></div>';
+}
 // Decision 3 (Paul, 1 Dec 2026): the rule for Fits our values is unchanged; where its Check is only for want of answers,
 // a button opens that tool's More questions, where the three values questions are.
 function valuesOpen(t){return mission(t)==="Amber"&&valuesMissing(t).length>0;}
@@ -306,7 +341,7 @@ function healthTable(done){
   return healthKey()+'<details class="facts"><summary>What the five checks mean</summary><ul class="small">'+CHECKS.map(function(c){return '<li><b>'+esc(checkName(c[0]))+':</b> '+esc(checkLine(c))+'</li>';}).join("")+'<li>The colours show what we found. The action beside each tool says what to do and when.</li></ul></details>'+
     '<p id="hfStatus" class="vh" role="status" aria-live="polite"></p><div class="filters row" role="group" aria-label="Filter tools"><button type="button" class="chip" data-hf="all" aria-pressed="true">All '+done.length+'</button><button type="button" class="chip" data-hf="act" aria-pressed="false">Needs something ('+done.filter(function(t){return action(t)!=="Keep";}).length+')</button><button type="button" class="chip" data-hf="ok" aria-pressed="false">No action needed ('+done.filter(function(t){return action(t)==="Keep";}).length+')</button></div>'+
     '<div class="tablewrap" role="region" aria-label="Each tool\'s checks, scrolls sideways" tabindex="0"><table class="health"><thead><tr><th scope="col">Tool</th>'+CHECKS.map(function(c){return '<th scope="col">'+esc(checkName(c[0]))+'</th>';}).join("")+'<th scope="col">What to do</th><th scope="col"><span class="vh">Reasons</span></th></tr></thead><tbody>'+
-    rows.map(function(t){var a=action(t),r=allReasons(t),ns=nextStep(t),id="hw-"+esc(t.key);
+    rows.map(function(t){var a=action(t),r=allReasons(t).concat(gapNotes(t)),ns=nextStep(t),id="hw-"+esc(t.key);
       return '<tr data-hrow="'+(a==="Keep"?"ok":"act")+'"><th scope="row">'+esc(t.name)+'<div class="small muted">'+(own(t)?esc(ownerName(t)):"Nobody responsible yet")+'</div></th>'+CHECKS.map(function(c){return '<td data-label="'+esc(checkName(c[0]))+'">'+pill(checkVal(t,c[0]))+'</td>';}).join("")+
         '<td data-label="What to do"><span class="when '+(a===FIX?"now":a===DECIDE?"dec":a===YEAR?"year":"ok")+'">'+esc(ACT(a))+'</span></td><td>'+(r.length||ns?'<button type="button" class="btn ghost small" aria-expanded="false" aria-controls="'+id+'" data-hwhy>Why<span class="vh"> for '+esc(t.name)+'</span></button>':"")+'</td></tr>'+
         (r.length||ns?'<tr class="hwhy" id="'+id+'" hidden><td colspan="8"><span class="vh">Reasons for '+esc(t.name)+': </span>'+esc(r.join(" "))+(ns?' <b>'+esc(ns)+'</b>':"")+valuesBtn(t)+'</td></tr>':"");}).join("")+'</tbody></table></div>';
@@ -1122,7 +1157,7 @@ function renderResults(){
     (lines.length?'<p class="small"><b>'+plural(lines.length,"action")+'.</b> Tick each one when it is done. A check changes only when you change the answer in step 2.</p><p class="small" id="planProgress" role="status" aria-live="polite">'+planProgress(lines)+'</p><div class="plan">':"")+
     [[0,ACT(FIX)],[1,ACT(DECIDE)],[2,YEAR]].map(function(g){var ls=lines.filter(function(l){return l.k===g[0];});if(!ls.length)return "";
       return '<div class="todogroup pcol k'+g[0]+'"><h3><span class="when '+["now","dec","year"][g[0]]+'">'+esc(g[1])+'</span> <span class="small muted">('+ls.length+')</span></h3><ul>'+ls.map(function(l){var key=lineKey(l),on=lineDone(l);
-        return '<li class="pcard'+(on?" done":"")+'"><label><input type="checkbox" data-done="'+key+'"'+(on?" checked":"")+'><span>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</span></label>'+prioTag(l)+'</li>';}).join("")+'</ul></div>';}).join("")+(lines.length?'</div>':"")+
+        return '<li class="pcard'+(on?" done":"")+'"><label><input type="checkbox" data-done="'+key+'"'+(on?" checked":"")+'><span>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</span></label>'+prioTag(l)+'</li>';}).join("")+'</ul></div>';}).join("")+(lines.length?'</div>':"")+gapHtml(done)+
     // Worth a look: every reason, and the values questions' button where that is all that is missing (F16, decision 3).
     (wl.length?'<div class="worthlook"><h3>Worth a look</h3><p class="small muted">No action needed, but each has something unclear or that could be better.</p><ul class="small">'+wl.map(function(t){return '<li><b>'+esc(t.name)+':</b> '+esc(allReasons(t).join(" "))+valuesBtn(t)+'</li>';}).join("")+'</ul></div>':"")+
     (fine0.length&&needs?'<p class="small"><b>No action needed:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+

@@ -1,0 +1,77 @@
+// Technology Check review of 8 December 2026 (W48-19), phase 1: bugs, the job list, the start screen and wording.
+// One test or more per item, named by its number in the review.
+const { test, expect } = require("@playwright/test");
+const { watchErrors, fresh, step, pick } = require("./helpers");
+
+// A new list of the person's own, with the given tools from the library and their answers.
+async function ownList(page, tools, org = "nonprofit", loc = "UK") {
+  await page.evaluate(({ tools, org, loc }) => {
+    state = blank(); state.mode = "own"; state.org = org; state.loc = loc; state.howSeen = true;
+    tools.forEach((x) => state.tools.push(Object.assign(fromLib(x.lib ? BYID[x.lib] : { name: x.name, job: "", k: x.k || "Software" }), x.a)));
+    render();
+  }, { tools, org, loc });
+}
+
+// ---------- 1a-1: every Problem light gets an action, or says why not ----------
+test("1a-1: Microsoft 365 behind a fix: its Free to leave Problem says why it is not an action yet, and what it becomes", async ({ page }) => {
+  const errors = watchErrors(page);
+  await fresh(page);
+  await ownList(page, [{ lib: "microsoft-365", a: { owner: "", account: "Organisation", admins: "One person", depend: "Critical", data: "Personal", signin: "No", copy: "No", value: "Green", fits: "Yes" } }]);
+  await page.evaluate(() => go(4));
+  // The register's rule is unchanged: one action, the fix.
+  expect(await page.evaluate(() => action(state.tools[0]))).toBe("Fix it ourselves, now");
+  const gaps = page.locator("section.todo #gaps");
+  await expect(gaps).toBeVisible();
+  await expect(gaps).toContainText("Microsoft 365: Free to leave shows Problem: You can only download some of the information. You have no spare copy you have tried, and you rely on this tool.");
+  await expect(gaps).toContainText("After the fix, this becomes a This year action: Keep your own copy of everything in it, and check you can open it.");
+  // The same note is in the tool's reasons in the five checks table.
+  await page.evaluate(() => { const h = document.querySelector('details[data-fold="health"]'); h.open = true; });
+  await page.click("[data-hwhy]");
+  await expect(page.locator("tr.hwhy")).toContainText("After the fix, this becomes a This year action");
+  expect(errors).toEqual([]);
+});
+
+test("1a-1: a tool with no action and one Problem says why it is not on the plan", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "canva", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", recovery: "Yes", depend: "Minor", data: "None", signin: "Yes", exp: "No", copy: "No", value: "Green", fits: "Yes" } }]);
+  await page.evaluate(() => go(4));
+  expect(await page.evaluate(() => [action(state.tools[0]), exitL(state.tools[0])])).toEqual(["Keep", "Red"]);
+  await expect(page.locator("#gaps")).toContainText("Canva: Free to leave shows Problem:");
+  await expect(page.locator("#gaps")).toContainText("It is not on the plan, because it holds nothing about people and it is not a tool you could not work without. If it were either, keeping your own copy would be a This year action.");
+});
+
+test("1a-1: over many answer sets, every Problem light has an action, a card, or a reason why not", async ({ page }) => {
+  await fresh(page);
+  const bad = await page.evaluate(() => {
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const pickOne = (a) => a[Math.floor(rnd() * a.length)];
+    const kinds = ["Software", "AI tool", "Devices", "App on our computers", "Account on a platform", "Other"];
+    const out = [];
+    for (const org of ["nonprofit", "cci", "sole"]) {
+      state = blank(); state.mode = "own"; state.org = org;
+      for (let i = 0; i < 400; i++) {
+        const t = fromLib({ name: "Tool " + i, job: "", k: pickOne(kinds) });
+        Object.assign(t, { owner: pickOne(["", "Treasurer"]), account: pickOne(OPT.account), admins: pickOne(OPT.admins), depend: pickOne(OPT.depend), data: pickOne(OPT.data),
+          signin: pickOne(OPT.signin), recovery: pickOne(["", ...OPT.recovery]), copy: pickOne(OPT.copy), exp: pickOne(["", ...OPT.exp]), where: pickOne(["", ...OPT.where]), based: pickOne(["", ...OPT.based]),
+          terms: pickOne(["", ...OPT.terms]), value: pickOne(OPT.value), fits: pickOne(["", ...OPT.fits]), ai: pickOne(["", ...OPT.ai]), rights: pickOne(["", ...OPT.rights]), env: pickOne(["", ...OPT.env]), approved: pickOne(["", "", "Chair, May"]) });
+        if (t.kind === "Devices") { t.enc = pickOne(OPT.enc); t.upd = pickOne(OPT.upd); t.signin = deviceSignin(t); }
+        state.tools = [t];
+        if (!scored(t)) continue;
+        const a = action(t), notes = gapNotes(t).join(" "), cards = orgCards([t]).map((c) => c.id);
+        const covered = {
+          safety: a === "Fix it ourselves, now",
+          control: a === "Fix it ourselves, now" || a === "This year" || notes.includes(checkName("control") + " shows Problem"),
+          exit: a === "This year" || notes.includes(checkName("exit") + " shows Problem"),
+          value: cards.includes("costs"),
+          mission: a === "A decision for the trustees" || pendingMission(t) || notes.includes(checkName("mission") + " shows Problem"),
+        };
+        // A Problem on Someone in charge behind a fix that the fix does not cure is named in a note too.
+        if (a === "Fix it ourselves, now" && control(t) === "Red") { const c = Object.assign({}, t, { owner: "x", admins: oneAdmin(t) ? "Two or more" : t.admins, account: t.account === "Personal" && personal(t) && !app(t) ? "Organisation" : t.account }); if (control(c) === "Red" && !notes.includes(checkName("control") + " shows Problem")) covered.control = false; }
+        if (a === "Fix it ourselves, now" || a === "A decision for the trustees") { if (exitL(t) === "Red" && !notes.includes(checkName("exit") + " shows Problem")) covered.exit = false; }
+        for (const k of ["safety", "control", "exit", "value", "mission"]) if (checkVal(t, k) === "Red" && !covered[k]) out.push(org + " " + k + " " + JSON.stringify(t));
+      }
+    }
+    return out;
+  });
+  expect(bad.slice(0, 5)).toEqual([]);
+});
