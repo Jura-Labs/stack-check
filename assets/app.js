@@ -858,6 +858,8 @@ function bindPick(){
 }
 
 // ---------- Step 2: all tools in one grid (3.2, Paul 1 Dec 2026) ----------
+// W48-19 review (wording): the values column names the people who would know, in the organisation's words.
+function colName(c){return c[0]==="fits"?"Comfortable if your "+knowers()+" knew":c[1];}
 var GRID_COLS=[["account","Whose name is the account in?",[["Organisation","Ours"],["Personal","One person's"]]],
   ["admins","People with full access",[["Two or more","2 or more"],["One person","1"],[DK,"?"]]],
   ["depend","How much you rely on it",[["Critical","Can't work without"],["Important","Would hurt"],["Minor","Could manage"]]],
@@ -865,7 +867,7 @@ var GRID_COLS=[["account","Whose name is the account in?",[["Organisation","Ours
   ["signin","Second step at sign-in",[["Yes","Yes"],["No","No"],["Not offered","Not offered"],[DK,"?"]]],
   ["copy","Own copy you have tried",[["Yes","Yes"],["No","No"],[DK,"?"]]],
   ["value","Worth it",[["Green","Yes"],["Amber","Partly"],["Red","No"]]],
-  ["fits","Comfortable if they knew you used it",[["Yes","Yes"],["Needs discussion","Talk about it"],["No","No"]]]];
+  ["fits","Comfortable if your supporters knew",[["Yes","Yes"],["Needs discussion","Talk about it"],["No","No"]]]];
 function gridCell(t,f,opts){
   // 3.5 r3 (F11): a sole trader's answers in their own words (the stored values are the same).
   if(SOLE()&&f==="account")opts=[["Organisation","My business's"],["Personal","My own"]];
@@ -873,7 +875,7 @@ function gridCell(t,f,opts){
   if(f==="account"&&app(t))return '<td class="muted small">Not asked</td>';
   if(f==="signin"&&dev(t))return '<td>'+segGroup(t,"enc",[["Yes","Locked"],["Some of them","Some"],["No","Not locked"],[DK,"?"]],"locked if lost")+'<div class="seg2">'+segGroup(t,"upd",[["Yes","Updated"],["No","Not updated"],[DK,"?"]],"still gets security updates")+'</div></td>';
   var name=f+"-"+t.key;
-  return '<td><div class="seg" role="radiogroup" aria-label="'+esc(t.name)+': '+esc(GRID_COLS.find(function(c){return c[0]===f||(f==="enc"&&c[0]==="signin");})[1])+'">'+opts.map(function(o,i){var id="g-"+name+"-"+i;
+  return '<td><div class="seg" role="radiogroup" aria-label="'+esc(t.name)+': '+esc(colName(GRID_COLS.find(function(c){return c[0]===f||(f==="enc"&&c[0]==="signin");})))+'">'+opts.map(function(o,i){var id="g-"+name+"-"+i;
     return '<label class="segopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+segText(o[1])+'</span></label>';}).join("")+'</div></td>';
 }
 var SEG_FULL={"?":"Not sure","1":"Only one","2 or more":"Two or more"};
@@ -884,7 +886,7 @@ function renderGrid(){
   var ts=state.tools;
   var h='<section class="panel stack" aria-labelledby="gridH"><div class="cardhead"><h2 id="gridH">Answer for all your tools at once</h2><button type="button" class="btn ghost" id="toPages">One tool at a time</button></div>'+
     '<p id="gridLive" class="vh" role="status" aria-live="polite"></p><p class="muted">One row per tool. "?" means not sure. Laptops and phones show "locked if lost" in the sign-in column. A few tools have one or two more questions on their own page.</p>'+
-    '<div class="tablewrap" role="region" aria-label="All tools, scrolls sideways" tabindex="0"><table class="grid"><thead><tr><th scope="col">Tool</th><th scope="col">Who is responsible</th>'+GRID_COLS.map(function(c){return '<th scope="col">'+esc(c[1])+'</th>';}).join("")+'<th scope="col">So far</th></tr></thead><tbody>'+
+    '<div class="tablewrap" role="region" aria-label="All tools, scrolls sideways" tabindex="0"><table class="grid"><thead><tr><th scope="col">Tool</th><th scope="col">Who is responsible</th>'+GRID_COLS.map(function(c){return '<th scope="col">'+esc(colName(c))+'</th>';}).join("")+'<th scope="col">So far</th></tr></thead><tbody>'+
     ts.map(function(t,i){var more=(!t.lib&&!dev(t)&&!app(t))||(t.signin==="Yes"&&!dev(t)&&!app(t));
       return '<tr><th scope="row"><button type="button" class="linkbtn" data-page="'+i+'">'+esc(t.name)+'</button>'+(more?'<div class="small muted">'+(!t.lib&&!dev(t)&&!app(t)?"On its page: can you download everything, and where is it kept? (for Free to leave)":"On its page: backup sign-in codes")+'</div>':"")+'</th>'+
         '<td><input type="text" class="gowner" data-owner="'+esc(t.key)+'" aria-label="Who is responsible for '+esc(t.name)+'" value="'+esc(t.owner)+'" placeholder="'+(SOLE()?"Me":"A role")+'"></td>'+
@@ -1089,6 +1091,8 @@ function renderResults(){
   if(signCard)entries.push({k:0,themes:["safe","people"],html:signCard});
   var items=pri.map(function(p){if(!nextStep(p.t,grouped,sGrouped)&&!(p.t.next&&String(p.t.next).trim())&&p.c!=="dec")return "";var w=why(p.t),r=[].concat(w.safety.filter(function(){return safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t));}),w.control.filter(function(x){return !(grouped&&!app(p.t)&&x==="Only one person has full access.");}),w.exit.filter(function(){return exitL(p.t)==="Red";}),w.mission);
     return '<li><span class="when '+p.c+'">'+esc(p.w)+'</span><div class="s15 stack"><h3>'+esc(p.t.name)+'</h3>'+(r.length?'<p class="small muted">'+esc(r.join(" "))+'</p>':"")+(function(n){if(!n)return "";anyNote=true;return '<p class="small muted srcnote">'+esc(n)+' <button type="button" class="btn ghost small" data-detail="'+esc(p.t.key)+'">Check it in step 2<span class="vh"> for '+esc(p.t.name)+'</span></button></p>';})(detailNote(p.t,r))+'<p class="small"><b>'+esc(nextStep(p.t,grouped,sGrouped))+(p.c!=="dec"&&pendingMission(p.t)?" "+(SOLE()?"Then decide whether you accept the "+ML()+" concern.":"Then take the "+ML()+" concern to your "+TR()+"."):"")+'</b></p>'+(p.t.next?'<p class="small">Your next step: '+esc(p.t.next)+' '+dueChip(p.t.due)+'</p>':"")+
+      // W48-19 review (bug 1): where a Problem named above has no action of its own yet, say so, and where it is explained.
+      (gapNotes(p.t).length?'<p class="small muted gapref">This step does not cover every Problem above. See <a href="#gaps">Problems with no action of their own yet</a>.</p>':"")+
       prioLine(toolThemes(p.t))+(p.t.kind==="AI tool"&&pendingMission(p.t)?aiChoice():"")+metaHtml(cardMeta(p.c,p.t,p.c==="year"&&nextStep(p.t)==="Check whether you still need it, before it next renews."),p.c==="now"?helpFor(null,safety(p.t)==="Red"&&!(sGrouped&&!dev(p.t))?(dev(p.t)?"devices":"passwords and two-step sign-in"):p.t.account==="Personal"&&personal(p.t)?"accounts":""):"")+'</div></li>';});
   items.forEach(function(html,i){var p=pri[i];if(!html)return;entries.push({k:p.c==="now"?0:p.c==="dec"?1:2,themes:toolThemes(p.t),html:html});});
   var orgs=orgCards(done);orgs.forEach(function(c){entries.push({k:c.kind==="now"?0:2,themes:c.themes,html:orgCardHtml(c),org:1});});

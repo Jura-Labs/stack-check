@@ -435,3 +435,47 @@ test("1d: More questions are in labelled groups, each with what it unlocks and h
   expect(unlocks[2]).toBe("Unlocks the map, and counts towards Someone in charge and Free to leave.");
   expect(unlocks[4]).toBe("Unlocks the Fits our values check: it can show OK only once the three concern questions here and the question above are answered.");
 });
+
+// ---------- After the advisor's review ----------
+test("1a-1: the tool's card in Every action, in order points to the note when its step does not cover a Problem it names", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "microsoft-365", a: { owner: "", account: "Organisation", admins: "One person", depend: "Critical", data: "Personal", signin: "No", copy: "No", value: "Green", fits: "Yes" } }]);
+  await page.evaluate(() => go(4));
+  const card = page.locator("ol.prio > li", { has: page.locator("h3", { hasText: "Microsoft 365" }) });
+  await expect(card.locator(".gapref")).toHaveText("This step does not cover every Problem above. See Problems with no action of their own yet.");
+  await expect(card.locator('.gapref a[href="#gaps"]')).toHaveCount(1);
+  await expect(page.locator("#gaps")).toHaveCount(1);
+});
+
+test("1a-2: a sole trader's How I work card has one time too", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "canva", a: {} }], "sole");
+  await page.evaluate(() => { state.how = { rule: "No" }; go(4); });
+  const card = page.locator("ol.prio > li", { has: page.locator("h3", { hasText: "Agree how I work" }) });
+  await expect(card).toContainText("Start this week");
+  await expect(card).toContainText("This week: write three short rules for yourself");
+  await expect(card).not.toContainText("This month");
+});
+
+test("1a-8: the delete warning is not printed", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "canva", a: {} }]);
+  await page.evaluate(() => go(4));
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".dangerzone")).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  await expect(page.locator(".dangerzone")).toBeVisible();
+});
+
+test("1d: the all-tools grid's values column names who would know, by organisation", async ({ page }) => {
+  await fresh(page);
+  for (const [org, who] of [["nonprofit", "supporters"], ["cci", "audiences"], ["sole", "clients"]]) {
+    await ownList(page, [{ lib: "canva", a: {} }, { lib: "xero", a: {} }], org);
+    await page.evaluate(() => go(3));
+    await page.click("#toGrid");
+    expect(await page.locator("table.grid th[scope=col]").allTextContents()).toContain(`Comfortable if your ${who} knew`);
+    await expect(page.locator("table.grid [role=radiogroup]").first()).toBeAttached();
+    expect(await page.locator("table.grid [role=radiogroup]").evaluateAll((g) => g.map((x) => x.getAttribute("aria-label")))).toContain(`Canva: Comfortable if your ${who} knew`);
+    await page.evaluate(() => { state.grid = false; });
+  }
+});
