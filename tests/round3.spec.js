@@ -455,7 +455,7 @@ test("T29: a sole trader's questions, answers, summary and page title are in the
   const b = await page.evaluate(() => board());
   seen.push(...b.split("\n").map((l) => ["summary", l]));
   // The sweep reached the questions, the answers, How I work, What matters and the summary.
-  for (const x of ["Do you sign in with a second step, such as a code from your phone?", "I could not work for a week without it", "I need to think about it", "Have you set yourself rules for accounts, AI and new tools?", "Supporting my purpose and values", "Do you use AI tools for work?"]) expect(seen.map(([, y]) => y).join("\n"), x).toContain(x);
+  for (const x of ["Do you sign in with a second step, such as a code from your phone?", "I could not work for a week without it", "I need to think about it", "Which of these have you set yourself rules for: accounts, AI and bringing in new tools?" /* W48-19 review (wording) */, "Supporting my purpose and values", "Do you use AI tools for work?"]) expect(seen.map(([, y]) => y).join("\n"), x).toContain(x);
   expect(seen.filter(([w]) => w === "summary").length).toBeGreaterThan(10);
   expect(seen.filter(([, x]) => WORDS.test(x)), "words for an organisation, said to a sole trader").toEqual([]);
   expect(b).not.toContain("(You)");
@@ -693,7 +693,7 @@ test("F11: a sole trader's Worth a look lines in the summary are in 'I', with no
   const wl = b.split("Worth a look (no action needed):\n")[1].split("\n\n")[0];
   expect(wl.split("\n").length).toBe(3);
   expect(wl).not.toMatch(/\byou\b|\byour\b/i);
-  expect(wl).toContain("I said I need to think about whether I am happy to say in public that I use it.");
+  expect(wl).toContain("I said I need to think about whether I would be comfortable if my clients knew I used it."); // W48-19 review (wording)
 });
 
 // ---------- After review: acceptance lines from the fix list ----------

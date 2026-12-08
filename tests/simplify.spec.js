@@ -152,7 +152,7 @@ test("1: step 2 says that some answers are pre-filled", async ({ page }) => {
   await expect(page.locator("details.moredetail")).not.toHaveAttribute("open", "");
   await expect(page.locator("#preNote")).toHaveCount(0);
   await page.locator("details.moredetail > summary").click();
-  await expect(page.locator("details.moredetail h3", { hasText: "Where the information is" })).toContainText( /* 3.5 r3 (F18) */"(some answers filled in from the supplier's pages: check them)");
+  await expect(page.locator("details.moredetail h3", { hasText: "Where information is kept" }) /* W48-19 review (wording) */).toContainText( /* 3.5 r3 (F18) */"(some answers filled in from the supplier's pages: check them)");
   await page.click("#nextT");
   await expect(page.locator("details.moredetail")).not.toContainText("filled in from the supplier's pages");
 });

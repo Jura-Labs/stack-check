@@ -376,3 +376,62 @@ test("1c-6: the three principles, word for word, each with its checks, for an or
   ]);
   expect(await page.locator("#view .principles b").allTextContents()).toEqual(["Your data is yours.", "People make the decisions.", "Use what works, not what's biggest."]);
 });
+
+// ---------- 1d: wording ----------
+test("1d: the values question asks about supporters, audiences or clients, with the new hint", async ({ page }) => {
+  await fresh(page);
+  const HINT = "Think about how it uses your information for AI, and its record on people and the planet.";
+  for (const [org, who] of [["nonprofit", "supporters"], ["cci", "audiences"], ["sole", "clients"]]) {
+    await ownList(page, [{ lib: "canva", a: {} }], org);
+    await page.evaluate(() => go(3));
+    const k = await page.evaluate(() => state.tools[0].key);
+    const fs = page.locator("fieldset.q.big", { has: page.locator(`input[name="fits-${k}"]`) });
+    await expect(fs.locator("legend")).toHaveText(`Would you be comfortable if your ${who} knew you used it?`);
+    await expect(fs.locator(".hint")).toHaveText(HINT);
+    await expect(page.locator("#view")).not.toContainText("charity's values check");
+    expect(await page.evaluate(() => checkLine(CHECKS[4]))).toBe(`You would be comfortable if your ${who} knew you used it.`);
+  }
+  // The register download keeps the register's own column name.
+  expect(await page.evaluate(() => registerRows()[0])).toContain("Happy to say in public that we use it");
+});
+
+test("1d: the account question's second answer gives an example, not a line that reads like a third answer", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "canva", a: {} }]);
+  await page.evaluate(() => go(3));
+  const k = await page.evaluate(() => state.tools[0].key);
+  await expect(page.locator(`label[for="account-${k}-1"]`)).toHaveText("One person's (for example, a personal Gmail)");
+  await expect(page.locator(`label[for="account-${k}-1"] small`)).toHaveCount(0);
+  await expect(page.locator("#view")).not.toContainText("Their own account, used for work");
+});
+
+test("1d: the rules question asks one thing, with the same stored answers, so old saved answers still show", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "canva", a: {} }]);
+  await page.evaluate(() => { state.how = { rule: "Some of them" }; state.howPage = true; go(3); state.howPage = true; render(); });
+  const fs = page.locator("fieldset.q", { has: page.locator('input[name="how-rule"]') });
+  await expect(fs.locator("legend")).toHaveText("Which of these have agreed rules: accounts, AI and bringing in new tools?");
+  expect(await fs.locator("label").allInnerTexts()).toEqual(["All three", "Some of them", "None of them"]);
+  expect(await fs.locator("input").evaluateAll((is) => is.map((i) => i.value))).toEqual(["Yes", "Some of them", "No"]);
+  await expect(fs.locator('input[value="Some of them"]')).toBeChecked();
+  await fs.locator("label", { hasText: "None of them" }).click();
+  expect(await page.evaluate(() => state.how.rule)).toBe("No");
+  // A file saved before keeps its answer.
+  expect(await page.evaluate(() => stateFromFile(JSON.stringify({ app: "stack-check", state: { v: 7, how: { rule: "Yes" }, tools: [{ name: "X" }] } })).how.rule)).toBe("Yes");
+});
+
+test("1d: More questions are in labelled groups, each with what it unlocks and how many questions", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "canva", a: { depend: "Critical" } }]);
+  await page.evaluate(() => go(3));
+  await page.locator("details.moredetail > summary").click();
+  const heads = await page.locator("details.moredetail .sect > h3").allInnerTexts();
+  expect(heads.map((h) => h.replace(/\s+/g, " ").toLowerCase())).toEqual([
+    "about this tool (2 questions)", "costs and renewals (5 questions)", "where information is kept (some answers filled in from the supplier's pages: check them) (7 questions)",
+    "people and the supplier (5 questions)", "values (4 questions)",
+  ].map((h) => h.toLowerCase()));
+  const unlocks = await page.locator("details.moredetail .unlocks").allInnerTexts();
+  expect(unlocks[1]).toBe("Unlocks your renewal list (Coming up) and the yearly cost in the results.");
+  expect(unlocks[2]).toBe("Unlocks the map, and counts towards Someone in charge and Free to leave.");
+  expect(unlocks[4]).toBe("Unlocks the Fits our values check: it can show OK only once the three concern questions here and the question above are answered.");
+});

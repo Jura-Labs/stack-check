@@ -13,7 +13,9 @@ var PRIO_W={High:3,Important:2,Lower:1};
 var PACE=[["wait","We would rather wait until others have tried it"],["careful","We test new tools carefully before bringing them in"],["quick","We are happy to try new tools early"]];
 // How we work: asked once, about the organisation (methodology review, recommendation 3).
 var HOW=[["written","Are the steps for your key tools written down where others can find them?","Are the steps for your key tools written down where someone you trust could find them?",["Yes","Some of them","No"]],
-  ["rule","Have you agreed rules for accounts, AI and new tools?","Have you set yourself rules for accounts, AI and new tools?",["Yes","Some of them","No"]],
+  // W48-19 review (wording): one thing at a time: how many of the three have rules. The stored answers are the same (Yes, Some of
+  // them, No), so saved files open as before; the fifth item is the answers' own words.
+  ["rule","Which of these have agreed rules: accounts, AI and bringing in new tools?","Which of these have you set yourself rules for: accounts, AI and bringing in new tools?",["Yes","Some of them","No"],["All three","Some of them","None of them"]],
   ["call","If someone took over one of your accounts, would you know who to call?","If someone took over one of your accounts, would you know who to call?",["Yes","Not sure"]],
   ["skills","Do skills or time hold you back from using your tools well?","Do skills or time hold you back from using your tools well?",["Often","Sometimes","Rarely"]]];
 function themeName(id){if(id==="safe")return SAFE_NAME;if(id==="skills"&&SOLE())return "My skills and confidence";for(var i=0;i<THEMES.length;i++)if(THEMES[i][0]===id)return SOLE()?THEMES[i][1].replace(/\bour\b/,"my"):THEMES[i][1];return "";}
@@ -133,7 +135,7 @@ function mattersHtml(){
 function howHtml(){
   var sole=SOLE();
   return '<section class="panel stack" aria-labelledby="howH"><div class="s4 stack"><h2 id="howH">'+(sole?"How I work":"How we work")+'</h2><p class="muted">Last, four questions about how '+(sole?"you work":"your organisation works")+', not about one tool. They are optional: skip them if you like.</p></div><div class="qgrid">'+
-    HOW.map(function(x){return '<fieldset class="q"><legend>'+esc(sole?x[2]:x[1])+'</legend>'+radios("how-"+x[0],x[3],howAns(x[0]))+'</fieldset>';}).join("")+'</div></section>';
+    HOW.map(function(x){return '<fieldset class="q"><legend>'+esc(sole?x[2]:x[1])+'</legend>'+radios("how-"+x[0],x[3],howAns(x[0]),x[4])+'</fieldset>';}).join("")+'</div></section>';
 }
 function bindHow(){HOW.forEach(function(x){view.querySelectorAll('input[name="how-'+x[0]+'"]').forEach(function(r){r.addEventListener("change",function(){state.how=Object.assign({},state.how||{});state.how[x[0]]=r.value;leaveExample();save();});});});}
 function bindMatters(){

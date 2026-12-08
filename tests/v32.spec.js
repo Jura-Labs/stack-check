@@ -140,7 +140,7 @@ const LEGENDS = {
   signin: "Does everyone sign in with a second step, such as a code from their phone?",
   copy: "Do you keep your own copy, and have you tried getting it back?",
   value: "Is it worth the money and staff time?",
-  fits: "Would you be happy to say in public that you use it?",
+  fits: "Would you be comfortable if your supporters knew you used it?", // W48-19 review (wording)
 };
 const bigs = (page) => page.$$eval("fieldset.q.big", (fs) => fs.map((f) => {
   const ins = [...f.querySelectorAll("input[type=radio]")];

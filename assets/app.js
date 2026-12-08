@@ -172,8 +172,8 @@ function why(t){
   if((cf==="Amber"||cf==="Red")&&!w.control.length)w.control.push(platform(t)?"Check who can manage the account, and that it is in the organisation's name.":"Some of who is in charge is not answered or not in place: see More questions (who has full access, where the information is kept, a written agreement).");
   if((ef==="Amber"||ef==="Red")&&!w.exit.length)w.exit.push(t.exp?"You can only download some of the information, or you have no copy of your own.":"You have not said whether you can download everything: see More questions.");
   if(mf==="Amber"){
-    if(t.fits==="Needs discussion")w.mission.push(SOLE()?"You said you need to think about whether you are happy to say in public that you use it.":"You said you need to talk about whether you are happy to say in public that you use it.");
-    if(!t.fits)w.mission.push("You have not said whether you are happy to say in public that you use it.");
+    if(t.fits==="Needs discussion")w.mission.push(SOLE()?"You said you need to think about whether you would be comfortable if your "+knowers()+" knew you used it.":"You said you need to talk about whether you would be comfortable if your "+knowers()+" knew you used it.");
+    if(!t.fits)w.mission.push("You have not said whether you would be comfortable if your "+knowers()+" knew you used it.");
     if(t.rights==="Some concerns")w.mission.push("You noted some concern about its human rights record.");
     if(t.env==="Some concerns")w.mission.push("You noted some concern about its effect on the environment.");
     if(t.ai==="Yes"&&!personal(t))w.mission.push("The supplier trains its AI on what you keep in it.");
@@ -214,11 +214,14 @@ function money(n){return SYM()+Number(n||0).toLocaleString("en-GB");}
 function TR(){return BOARD()||"records";}
 // The register says "Keep"; the tool says "Working well" (Paul, 30 Nov 2026, register v2.3 plan choice C).
 // A sole trader reads "Fix now" and "A decision for you", so "Your decision" is only the column of four decision words (Paul, 30 Nov 2026).
-var CHECKS=[["safety","Safe to use","A stolen password or laptop is not enough to get in."],["control","Someone in charge","A named person is responsible, the account is the organisation's, a second person can get in, and you know where the information is kept."],["exit","Free to leave","You have your own copy you have tried, and can download everything."],["value","Worth the cost","Used, and worth the money and staff time."],["mission","Fits our values","You would be happy to say in public that you use it."]];
+var CHECKS=[["safety","Safe to use","A stolen password or laptop is not enough to get in."],["control","Someone in charge","A named person is responsible, the account is the organisation's, a second person can get in, and you know where the information is kept."],["exit","Free to leave","You have your own copy you have tried, and can download everything."],["value","Worth the cost","Used, and worth the money and staff time."],["mission","Fits our values","You would be comfortable if your supporters knew you used it."]];
+// W48-19 review (wording): the values question asks about the people who would know, in the organisation's own words
+// (stack-check-audience: supporters for a charity, audiences for a cultural organisation, clients for a sole trader).
+function knowers(){return SOLE()?"clients":state.org==="cci"?"audiences":state.org==="business"?"customers":"supporters";}
 // Decision 4 (Paul, 1 Dec 2026): a sole trader reads "Not just me" and "Fits my values" on screen and in the summary; the
 // register and its CSV keep the register's words.
 function checkName(k){return k==="control"&&SOLE()?"Not just me":k==="mission"&&SOLE()?"Fits my values":CHECKS.find(function(c){return c[0]===k;})[1];}
-function checkLine(c){if(!SOLE())return c[2];return {control:"Someone you trust could get in if you could not, and you know where the information is kept.",value:"Used, and worth the money and your time."}[c[0]]||c[2];}
+function checkLine(c){if(c[0]==="mission")return "You would be comfortable if your "+knowers()+" knew you used it.";if(!SOLE())return c[2];return {control:"Someone you trust could get in if you could not, and you know where the information is kept.",value:"Used, and worth the money and your time."}[c[0]]||c[2];}
 function checkVal(t,k){return k==="safety"?safety(t):k==="control"?control(t):k==="exit"?exitL(t):k==="value"?t.value:mission(t);}
 function pill(v){var c=v==="Green"?"ok":v==="Amber"?"warn":v==="Red"?"bad":"none",w=v==="Green"?"OK":v==="Amber"?"Check":v==="Red"?"Problem":"Not checked";return '<span class="pill '+c+'"><i aria-hidden="true"></i>'+w+'</span>';}
 // Report concept B (Paul, 1 Dec 2026): each tool's five checks at a glance, and what to do, with the reasons one click away.
@@ -862,7 +865,7 @@ var GRID_COLS=[["account","Whose name is the account in?",[["Organisation","Ours
   ["signin","Second step at sign-in",[["Yes","Yes"],["No","No"],["Not offered","Not offered"],[DK,"?"]]],
   ["copy","Own copy you have tried",[["Yes","Yes"],["No","No"],[DK,"?"]]],
   ["value","Worth it",[["Green","Yes"],["Amber","Partly"],["Red","No"]]],
-  ["fits","Happy to say you use it",[["Yes","Yes"],["Needs discussion","Talk about it"],["No","No"]]]];
+  ["fits","Comfortable if they knew you used it",[["Yes","Yes"],["Needs discussion","Talk about it"],["No","No"]]]];
 function gridCell(t,f,opts){
   // 3.5 r3 (F11): a sole trader's answers in their own words (the stored values are the same).
   if(SOLE()&&f==="account")opts=[["Organisation","My business's"],["Personal","My own"]];
@@ -924,6 +927,10 @@ function renderHowWork(){
   document.getElementById("howSkip").addEventListener("click",function(){state.howSeen=true;go(4);});
   document.getElementById("howNext").addEventListener("click",function(){state.howSeen=true;go(4);});
 }
+// W48-19 review (wording): one group of optional questions: its heading, how many questions, and what answering them unlocks.
+// The title may hold markup the caller wrote (a fixed note); everything else is fixed text or escaped by the caller.
+function grp(title,unlock,inner,after,before){var n=(inner.match(/<fieldset class="q"|<div class="field"/g)||[]).length;
+  return '<div class="sect"><h3>'+title+' <span class="qcount">('+plural(n,"question")+')</span></h3><p class="small muted unlocks">'+unlock+'</p>'+(before||"")+'<div class="qgrid">'+inner+'</div>'+(after||"")+'</div>';}
 function renderAsk(){
   // 3.5 r3 (F17): with no tools there is nothing to ask; say so, rather than showing the list without a word.
   if(!state.tools.length){view.innerHTML='<section class="panel stack" aria-labelledby="askH"><h2 id="askH">The questions</h2><p>There are no tools on your list yet, so there are no questions to answer. Tick the tools you use first.</p><div class="row"><button type="button" class="btn primary" id="toTools1">Find your tools</button></div></section>';document.getElementById("toTools1").addEventListener("click",function(){go(2);});return;}
@@ -949,7 +956,7 @@ function renderAsk(){
     (t.lib?"":qBig("kind",t,"What kind of tool is it?",[["Software","Online software",""],["AI tool","An AI tool",""],["Devices","Laptops or phones",""],["App on our computers",sole?"A program on my computers":"A program on our computers","No online account, such as GIMP or KeePassXC"],["Account on a platform","A social media or public page","Such as Facebook, LinkedIn or Bluesky"],["Other","Something else",""]],""))+
     txt("owner",t,"Who is responsible for it?",sole?"Usually you. Write \"Me\" if so.":"A role, such as Treasurer. Leave it blank if nobody is: naming someone is the first fix.",sole?"Me":"For example: Treasurer")+
     (loc?"":d?qBig("account",t,sole?"Are they your business's devices, or your own?":"Who owns the devices?",[["Organisation",sole?"My business's":"The organisation's",""],["Personal",sole?"My own":"Staff's own","Used for work, but owned by the person"]],"Rules for work on personal devices matter if someone leaves."):
-      qBig("account",t,"Whose name is the account in?",[["Organisation",sole?"My business's":"The organisation's",""],["Personal",sole?"My own personal account":"One person's",sole?"":"Their own account, used for work"]],sole?"A personal account mixes work with private things, and nobody else can take it over.":"If it is in one person's name and they leave, you can lose everything in it."))+
+      qBig("account",t,"Whose name is the account in?",[["Organisation",sole?"My business's":"The organisation's",""],["Personal",sole?"My own personal account":"One person's (for example, a personal Gmail)",""]],sole?"A personal account mixes work with private things, and nobody else can take it over.":"If it is in one person's name and they leave, you can lose everything in it."))+
     (d?qBig("admins",t,sole?"If you were ill for a month, could someone you trust get into them?":"If someone leaves, can another person get into their laptop or phone?",[["Two or more","Yes",""],["One person","No",""],[DK,"Not sure",""]],""):
       loc?qBig("admins",t,"If the person who uses it left, could someone else open the files?",[["Two or more","Yes",""],["One person","No",""],[DK,"Not sure",""]],""):
       qBig("admins",t,sole?"If you were ill for a month, could someone you trust get into it?":"How many people can change its settings and add or remove people?",sole?[["Two or more","Yes, someone else can",""],["One person","Only me",""],[DK,"Not sure",""]]:[["Two or more","Two or more",""],["One person","Only one",""],[DK,"Not sure",""]],sole?"":"If the only person with full access is ill or leaves, nobody can reset passwords, pay the bill or get your information out."))+
@@ -965,48 +972,42 @@ function renderAsk(){
       // 3.5 r3 (F15): for a tool typed in, where the supplier is and the two countries sit here, not in a closed fold.
       '<div class="qgrid">'+supplierPlace(t)+'</div>':"")+
     qBig("value",t,SOLE()?"Is it worth the money and your time?":"Is it worth the money and staff time?",[["Green","Yes","Used, and worth it"],["Amber","Partly","Another tool does the same, or the price keeps rising"],["Red","No",sole?"Hardly used, or I cannot afford it":"Hardly used, or we cannot afford it"]],"")+
-    qBig("fits",t,"Would you be happy to say in public that you use it?",[["Yes","Yes",""],["Needs discussion",sole?"I need to think about it":"We need to talk about it",""],["No","No",""]],NP()?"This is the "+(sole?"":state.org==="nonprofit"?"charity's ":"organisation's ")+"values check: how the supplier uses your information for AI, its record on people and the planet.":"")+
+    qBig("fits",t,"Would you be comfortable if your "+knowers()+" knew you used it?",[["Yes","Yes",""],["Needs discussion",sole?"I need to think about it":"We need to talk about it",""],["No","No",""]],"Think about how it uses your information for AI, and its record on people and the planet.")+
     '</div>';
   // Only where people's information is held, and not for devices (journey review: it told laptop owners to sign a contract).
   if(personal(t)&&!d&&!loc)h+='<div class="pause" role="note"><b>It holds people\'s details.</b><span>You need a written agreement with the supplier about people\'s information, and you may need a written risk check (a DPIA).</span></div>';
   // More about this tool: optional, and closed unless opened on this tool before.
   var crit=t.depend==="Critical"&&!d&&!loc;
   h+='<details class="facts moredetail" data-key="'+esc(k)+'"'+(MORE_OPEN[k]?" open":"")+'><summary>More questions (optional)</summary><div class="s11 stack">'+factsPanel(t)+
-    '<div class="qgrid">'+txt("job",t,sole?"What I use it for":"What we use it for","Writing it down makes duplicates obvious.","For example: shared files")+(t.lib?kindQ(t):"")+
-    txt("users",t,"How many people use it","","0","number")+
+    // W48-19 review (wording): the optional questions in labelled groups, each saying what it unlocks and how many questions it has.
+    grp("About this tool","Shows tools that may do the same job.",txt("job",t,sole?"What I use it for":"What we use it for","Writing it down makes duplicates obvious.","For example: shared files")+(t.lib?kindQ(t):""))+
+    grp("Costs and renewals","Unlocks your renewal list (Coming up) and the yearly cost in the results.",txt("users",t,"How many people use it","","0","number")+
     txt("cost",t,"What it costs a year ("+SYM()+")","","0","number")+
     txt("hours",t,"Hours a month spent running it or working around it","","0","number")+
     txt("renewal",t,"When it renews, and notice needed to cancel","A decision is cheapest just before it renews.","For example: Annual, April")+
-    '<div class="field"><label for="renewalDate-'+esc(t.key)+'">Next renewal date</label><input type="date" id="renewalDate-'+esc(t.key)+'" value="'+esc(t.renewalDate)+'"><span class="small muted">Used for the "Coming up" list in the detail.</span></div></div>';
-  if(loc)h+='<div class="sect"><h3>Control</h3><div class="qgrid">'+q("open",t,"Could another supplier run the same software for you? (open source)","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+'</div></div>';
+    '<div class="field"><label for="renewalDate-'+esc(t.key)+'">Next renewal date</label><input type="date" id="renewalDate-'+esc(t.key)+'" value="'+esc(t.renewalDate)+'"><span class="small muted">Used for the "Coming up" list in the detail.</span></div>');
+  if(loc)h+=grp("Control","Kept in the register you can download.",q("open",t,"Could another supplier run the same software for you? (open source)","Open source does not mean safer or cheaper. It means another provider could run the same software for you."));
   else if(!d){
-    h+='<div class="sect"><h3>Where the information is'+(prefilledAny(t)?' <span class="s12 muted">(some answers filled in from the supplier\'s pages: check them)</span>':"")+'</h3>'+OUTSIDE_NOTE()+'<div class="qgrid">'+
+    h+=grp("Where information is kept"+(prefilledAny(t)?' <span class="s12 muted">(some answers filled in from the supplier\'s pages: check them)</span>':""),"Unlocks the map, and counts towards "+checkName("control")+" and "+checkName("exit")+".",
       (custom?"":q("where",t,"Where is the information kept?",(plat?"Most platforms do not say. If you cannot find it, answer Not sure. ":"")+"The EEA is the EU plus Norway, Iceland and Liechtenstein. Switzerland counts as Elsewhere.",["UK, EU or EEA","Elsewhere","Not sure"]))+
       (custom?"":supplierPlace(t))+
       q("terms",t,"Do you have a written agreement about people's information?",plat?"Not needed for an account on a platform.":"A contract or written agreement (a data processing agreement) that says what the supplier may do with your information.",["Yes","No","Not sure"])+
       q("open",t,"Could another supplier run the same software for you? (open source)","Open source does not mean safer or cheaper. It means another provider could run the same software for you.")+
-      (custom?"":q("exp",t,"Can you download all your information?","In a standard format, such as a spreadsheet (CSV) or calendar file.",["Yes","Some of it","No","Not sure"]))+
-
-      '</div></div>';
+      (custom?"":q("exp",t,"Can you download all your information?","In a standard format, such as a spreadsheet (CSV) or calendar file.",["Yes","Some of it","No","Not sure"])),"",OUTSIDE_NOTE());
     if(loc||plat||(t.lib&&NO_EMAIL[t.lib]))h+='<p class="small muted">This organisation does not usually answer questions from individual customers.</p>';
     else h+='<div class="s13 row small"><button type="button" class="btn" id="askSupplier">Copy an email to ask the supplier</button><span class="muted">It asks about anything you answered Not sure, and how much notice they give of changes.</span><span id="copied" class="toast" role="status" aria-live="polite"></span></div><textarea id="copyArea" class="copyout" readonly aria-label="Copied text" hidden></textarea>';
   }
-  if(t.kind==="AI tool")h+='<div class="sect"><h3>AI</h3><div class="qgrid">'+
-    q("reads",t,"Does it read content from outside, such as email, web pages, shared documents or meetings?","An email or web page can hide text that tells the AI to do something you did not ask for.",["Yes","No","Not sure"])+
+  if(t.kind==="AI tool")h+=grp("AI","Unlocks the warning below when the combination needs care.",q("reads",t,"Does it read content from outside, such as email, web pages, shared documents or meetings?","An email or web page can hide text that tells the AI to do something you did not ask for.",["Yes","No","Not sure"])+
     q("act",t,"Can it send, change or delete things without a person approving?","For example sending email, editing files or posting. Answer No if a person approves each action first.",["Yes","No","Not sure"])+
-    q("keep",t,"Do you keep your own copy of what you have put into it?","Instructions, documents, saved prompts, memory, transcripts.",["Yes, and set it up in another tool to check","Yes, a copy, not tried elsewhere","No copy","Nothing put in it yet","Not sure"])+
-    '</div><div id="aiFlag" aria-live="polite">'+aiFlag(t)+'</div></div>';
-  h+='<div class="sect"><h3>People'+(crit?" and the supplier":"")+'</h3><div class="qgrid">'+
-    (d?"":q("access",t,"Can the people who need it use it?","Including people using a screen reader, an old phone or another language.",["Yes","Some people cannot","Not sure"]))+
+    q("keep",t,"Do you keep your own copy of what you have put into it?","Instructions, documents, saved prompts, memory, transcripts.",["Yes, and set it up in another tool to check","Yes, a copy, not tried elsewhere","No copy","Nothing put in it yet","Not sure"]),"",'<div id="aiFlag" aria-live="polite">'+aiFlag(t)+'</div>');
+  h+=grp("People"+(crit?" and the supplier":""),(d?"For the summary":"Unlocks an action if some people cannot use it, and the summary")+(crit?", and an action on what you do not know about the supplier.":"."),(d?"":q("access",t,"Can the people who need it use it?","Including people using a screen reader, an old phone or another language.",["Yes","Some people cannot","Not sure"]))+
     q("whyhave",t,sole?"Why do you have it?":"Why do we have it?","",sole?["I chose it","A client or partner asked for it","It came free or discounted","It is what others use"]:null)+
-    (crit?q("supc",t,"Do you know who to contact at the supplier?","")+q("notice",t,"Do they tell you before they change prices, terms or features?","")+q("others",t,"Do you know who else handles your information for them?","Suppliers call these sub-processors."):"")+
-    '</div></div>';
-  h+='<div class="sect"><h3>'+esc(checkName("mission"))+'</h3><div class="qgrid">'+
-    q("ai",t,"Does the supplier use "+(sole?"my":"our")+" information to train its AI?","Check its privacy or AI page."+(t.lib&&BYID[t.lib]&&BYID[t.lib].ai?' <b>What we found: '+esc({"yes":"yes, by default","no":"no","depends-on-plan":"it depends on the plan","not-applicable":"not applicable","unclear":"unknown"}[BYID[t.lib].ai]||BYID[t.lib].ai)+'.</b>':""),["No","No, "+(sole?"I":"we")+" switched it off","Yes","Not sure","Not relevant"])+
+    (crit?q("supc",t,"Do you know who to contact at the supplier?","")+q("notice",t,"Do they tell you before they change prices, terms or features?","")+q("others",t,"Do you know who else handles your information for them?","Suppliers call these sub-processors."):""));
+  h+=grp("Values","Unlocks the "+esc(checkName("mission"))+" check: it can show OK only once the three concern questions here and the question above are answered.",q("ai",t,"Does the supplier use "+(sole?"my":"our")+" information to train its AI?","Check its privacy or AI page."+(t.lib&&BYID[t.lib]&&BYID[t.lib].ai?' <b>What we found: '+esc({"yes":"yes, by default","no":"no","depends-on-plan":"it depends on the plan","not-applicable":"not applicable","unclear":"unknown"}[BYID[t.lib].ai]||BYID[t.lib].ai)+'.</b>':""),["No","No, "+(sole?"I":"we")+" switched it off","Yes","Not sure","Not relevant"])+
     q("rights",t,"Are there human rights concerns?",'For example surveillance, discrimination or exploitation of workers. The <a href="https://www.business-humanrights.org" target="_blank" rel="noopener noreferrer">Business and Human Rights Resource Centre<span class="vh"> (opens in a new tab)</span></a> is a good place to look.')+
     q("env",t,"Are there environmental concerns?","Energy use, the energy AI uses, duplicate tools, and how long your devices last.")+
-    txt("approved",t,"Who agreed to keep using it despite the concerns, and when?","",sole?"For example: Me, June 2026":"For example: Chair, June 2026")+
-    '</div></div></div></details>';
+    txt("approved",t,"Who agreed to keep using it despite the concerns, and when?","",sole?"For example: Me, June 2026":"For example: Chair, June 2026"))+
+    '</div></details>';
   h+='</section><div class="navrow"><button type="button" class="btn" id="prevT">'+(i===0?"Back to the list":"Previous tool")+'</button><span class="row">'+(i<n-1?'<button type="button" class="btn ghost" id="toResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="nextT">'+(i===n-1?"See what to do":"Next tool")+'</button></span></div>'+SAVE_ROW;
   view.innerHTML=h;
   var rerender={kind:1,data:1,depend:1,signin:1};
