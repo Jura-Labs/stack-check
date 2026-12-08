@@ -213,6 +213,23 @@ test("item 9: the summary reads on its own: counts of the tools answered, critic
   expect(b).not.toContain("Each tool's person responsible");
   expect(b).toMatch(/- ChatGPT, once its fix in section 2 is done: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept that\./);
   expect(b).not.toContain("after the fix above");
+  // Nothing answered yet: no counts of nothing.
+  await ownList(page, [{ lib: "zoom" }, { lib: "canva" }]);
+  const b0 = await page.evaluate(() => board());
+  expect(b0).toContain("We use 2 tools. None of them is answered yet.");
+  expect(b0).not.toContain("could not work without 0");
+});
+
+test("item 12 (report): a typed-in tool's Fits our values is Green only from the person's own four answers", async ({ page }) => {
+  await fresh(page);
+  const r = await page.evaluate(() => {
+    const t = Object.assign(fromLib({ name: "My own tool", job: "" }), { owner: "A", account: "Organisation", admins: "Two or more", depend: "Important", data: "Personal", signin: "Yes", recovery: "Yes", copy: "Yes", value: "Green" });
+    const out = [[t.fits, t.rights, t.env, t.ai].join("|"), mission(t)];
+    Object.assign(t, { fits: "Yes", rights: "None known", env: "None known", ai: "No" }); out.push(mission(t));
+    t.env = ""; out.push(mission(t));
+    return out;
+  });
+  expect(r).toEqual(["|||", "Not checked", "Green", "Amber"]);
 });
 
 test("item 16: with nothing to fix now, the verdict counts the plan's actions; Worth a look does not repeat an action", async ({ page }) => {
@@ -223,7 +240,7 @@ test("item 16: with nothing to fix now, the verdict counts the plan's actions; W
   expect(r.acts).toEqual(["Keep", "Keep", "Keep"]);
   const yr = r.lines.filter((l) => l[0] === 2).length;
   expect(yr).toBeGreaterThan(0);
-  await expect(page.locator("#verdict")).toHaveText(new RegExp(`^Nothing needs fixing now\\. ${yr} things? to do this year\\.`));
+  await expect(page.locator("#verdict")).toHaveText(`Nothing needs fixing now. ${yr} thing${yr === 1 ? "" : "s"} to do this year.`);
   // The backup sign-in codes are an action already: Worth a look does not say them again.
   expect(r.lines.some((l) => /backup sign-in codes/.test(l[1]))).toBe(true);
   const wl = page.locator(".worthlook");
@@ -255,7 +272,11 @@ test("item 10: the list's group headings and a sole trader's account words follo
   await g.getByRole("radio", { name: /My work account, in my trading name/ }).check();
   expect(await page.evaluate(() => state.tools[0].account)).toBe("Organisation");
   await toTool(page, 1);
-  await expect(page.getByRole("group", { name: "Are they work devices, or your personal ones?" })).toHaveCount(1);
+  const dv = page.getByRole("group", { name: "Are they work devices, or your personal ones?" });
+  await expect(dv).toHaveCount(1);
+  // Still about who owns them, as the stored value means.
+  await expect(dv).toContainText("Bought for my work");
+  await expect(dv).toContainText("Bought for myself, and used for work too");
   await page.evaluate(() => { state.allPage = true; render(); });
   await expect(page.getByRole("group", { name: "Are your tools’ accounts usually work accounts, in your own trading name?" })).toHaveCount(1);
   await expect(page.locator("main")).not.toContainText(/business’s|business's/);
