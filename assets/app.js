@@ -346,10 +346,14 @@ function gapNotes(t){
 function verdictText(done,lines){
   var n=[FIX,DECIDE,YEAR].map(function(a){return done.filter(function(t){return action(t)===a;}).length;});
   if(!n[0]&&!n[1]&&!n[2])return "";
-  var who=SOLE()?"your decision":"a decision from your "+TR(),parts=[];
-  if(n[1])parts.push(n[1]+" "+(n[1]===1?"needs ":"need ")+who);
-  if(n[2])parts.push(n[2]+" "+(n[2]===1?"is":"are")+" for this year");
-  var s=n[0]?n[0]+" "+(n[0]===1?"needs":"need")+" fixing now"+(parts.length?", "+parts.join(" and "):"")+".":"Nothing needs fixing now. "+parts.join(" and ").replace(/^./,function(c){return c.toUpperCase();})+".";
+  // Tools, not actions (the plan counts actions): a decision waiting on a fix counts as a decision too.
+  n[1]+=done.filter(function(t){return action(t)===FIX&&pendingMission(t);}).length;
+  var who=SOLE()?"your decision":"a decision from your "+TR(),first=n[0]?0:n[1]?1:2,parts=[];
+  function c(i){return n[i]+" "+(i===first?(n[i]===1?"tool ":"tools "):"");}
+  if(n[0])parts.push(c(0)+(n[0]===1?"needs":"need")+" fixing now");
+  if(n[1])parts.push(c(1)+(n[1]===1?"needs ":"need ")+who);
+  if(n[2])parts.push(c(2)+(n[2]===1?"is":"are")+" for this year");
+  var s=(n[0]?"":"Nothing needs fixing now. ")+(parts.length>1?parts.slice(0,-1).join(", ")+" and "+parts[parts.length-1]:parts[0])+".";
   // The most urgent: the first tool with a line of its own on the plan, or the first tool to fix in a grouped line.
   var l=lines.filter(function(x){return x.t;})[0],u=n[0]&&!(l&&action(l.t)===FIX)?done.filter(function(t){return action(t)===FIX;})[0]:l&&l.t;
   if(!u)return s;
@@ -369,7 +373,8 @@ function pictureHtml(done){
 // W48-19 review (phase 2, item 7): a reason to come back. The line about the monthly terms check shows only when the
 // watch covers one of the person's checked tools (twSection's own rule); the calendar file is made in this browser.
 function comeBackHtml(){
-  var watched=twRun()&&twTools().length,n=state.tools.filter(function(t){return typeof t.renewalDate==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(t.renewalDate)&&daysTo(t.renewalDate)>=0;}).length;
+  // The renewals counted are the ones the file will hold: its events, less the yearly reminder.
+  var watched=twRun()&&twTools().length,n=(icsText(state.tools).match(/\r\nBEGIN:VEVENT\r\n/g)||[]).length-1;
   return '<div class="comeback stack" id="comeBack"><h3 id="comeBackH">Come back to it</h3>'+
     (watched?'<p class="small">We check these suppliers\' terms every month. Open your saved file to see changes.</p>':'<p class="small">Your answers are only in this browser. Save them to a file, and open it here when you look again.</p>')+
     '<div class="row"><button type="button" class="btn" id="saveHook">Save to a file</button><button type="button" class="btn" id="icsHook">Add reminders to your calendar</button><span id="hookStatus" class="toast" role="status" aria-live="polite"></span></div>'+
@@ -991,18 +996,20 @@ function liveVals(t){
 }
 function liveWord(v){return v==="Green"?"OK":v==="Amber"?"Check":v==="Red"?"Problem":v==="Not checked"?"Not checked":"not answered yet";}
 // The first time a Problem appears (in this visit), one line says what it means, on that tool.
-var LIVE={key:"",vals:null},PROBLEM_KEY=null;
+var LIVE={key:"",vals:null},PROBLEM_KEY=null,LIVE_OF=null;
+// All of this belongs to one list: a new list (the example, Start your own, an opened file, Delete all) starts it again.
+function liveSync(){if(LIVE_OF===state)return;LIVE_OF=state;LIVE={key:"",vals:null};PROBLEM_KEY=null;SAVE_SEEN=null;SAVE_SHOW=false;}
 function liveReason(t,vals){var i=vals.indexOf("Red");if(i<0)return "";var k=CHECKS[i][0],w=why(t);
   return k==="value"?"You said it is hardly used, or you cannot afford it.":(w[k]||[])[0]||"";}
 function liveHtml(t){
-  var v=liveVals(t);if(PROBLEM_KEY===null&&v.indexOf("Red")>=0)PROBLEM_KEY=t.key;
+  liveSync();var v=liveVals(t);if(PROBLEM_KEY===null&&v.indexOf("Red")>=0)PROBLEM_KEY=t.key;
   return '<p class="small muted livehead">The five checks so far</p><ul class="live5">'+CHECKS.map(function(c,i){var x=v[i],cl=x==="Green"?"ok":x==="Amber"?"warn":x==="Red"?"bad":"none";
     return '<li class="pill '+cl+'"><i aria-hidden="true"></i>'+esc(checkName(c[0]))+': '+liveWord(x)+'</li>';}).join("")+'</ul>'+
     (PROBLEM_KEY===t.key&&v.indexOf("Red")>=0?'<p class="small problemnote"><b>Problem</b> means something is wrong. '+esc(checkName(CHECKS[v.indexOf("Red")][0])+": "+liveReason(t,v))+'</p>':"");
 }
 // Said once per change, politely, only when a check's value changes (not on every key press), and never on arrival.
 function liveUpdate(t,later){
-  var v=liveVals(t),box=document.getElementById("liveLights");
+  liveSync();var v=liveVals(t),box=document.getElementById("liveLights");
   if(box){var html=liveHtml(t);if(box.innerHTML!==html)box.innerHTML=html;}
   var msg="";
   if(LIVE.key===t.key&&LIVE.vals){var ch=[];v.forEach(function(x,i){if(x&&x!==LIVE.vals[i])ch.push(checkName(CHECKS[i][0])+" now shows "+liveWord(x)+".");});msg=ch.join(" ");
@@ -1015,13 +1022,13 @@ function say(msg,later){function put(){var st=document.getElementById("askStatus
 // stop anything: it sits above the buttons, says itself once, and goes with "Not now" or a save.
 var SAVE_SEEN=null,SAVE_SHOW=false;
 function savePromptCheck(later){
-  if(state.mode==="example")return;
+  liveSync();if(state.mode==="example")return;
   var a=state.tools.filter(essentialsDone).length,m=Math.floor(a/5);
   if(SAVE_SEEN===null)SAVE_SEEN=m;
   if(m>SAVE_SEEN){SAVE_SEEN=m;SAVE_SHOW=true;drawSavePrompt();say(plural(a,"tool")+" answered. Your answers are only in this browser: you can save them to a file now.",later);}
 }
 function drawSavePrompt(){
-  var s=document.getElementById("savePromptSlot");if(!s)return;
+  liveSync();var s=document.getElementById("savePromptSlot");if(!s)return;
   if(!SAVE_SHOW){s.innerHTML="";return;}
   var a=state.tools.filter(essentialsDone).length;
   s.innerHTML='<div class="saveprompt" role="group" aria-labelledby="savePromptT"><p id="savePromptT"><b>'+plural(a,"tool")+' answered.</b> Your answers are only in this browser. Save them to a file, so you can carry on later or on another computer.</p><div class="row"><button type="button" class="btn primary" id="savePromptSave">Save to a file</button><button type="button" class="btn ghost" id="savePromptLater">Not now</button></div></div>';
@@ -1570,7 +1577,7 @@ function padForSteps(){var nav=document.querySelector("nav.steps");if(!nav)retur
   document.documentElement.style.scrollPaddingTop=getComputedStyle(nav).position==="sticky"?(h+8)+"px":"";}
 window.addEventListener("resize",padForSteps);
 var PRINT_OPENED=null;
-window.addEventListener("beforeprint",function(){PRINT_OPENED=[];document.querySelectorAll('#view details[data-fold="detail"], #view details[data-fold="fits"], #view details[data-fold="health"]').forEach(function(d){if(!d.open){d.open=true;PRINT_OPENED.push(d);}});});
+window.addEventListener("beforeprint",function(){PRINT_OPENED=[];document.querySelectorAll('#view details[data-fold="detail"], #view details[data-fold="fits"], #view details[data-fold="health"], #view details.gaps').forEach(function(d){if(!d.open){d.open=true;PRINT_OPENED.push(d);}});});
 window.addEventListener("afterprint",function(){if(PRINT_OPENED){PRINT_OPENED.forEach(function(d){d.open=false;});PRINT_OPENED=null;}});
 // Text size can change without a resize, so the bar's own size is watched too.
 if(window.ResizeObserver&&document.querySelector("nav.steps"))new ResizeObserver(function(){padForSteps();}).observe(document.querySelector("nav.steps"));

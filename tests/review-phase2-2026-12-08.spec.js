@@ -59,11 +59,14 @@ test("1: the verdict says how many need fixing now, then the most urgent tool an
   ]);
   await page.evaluate(() => go(4));
   await expect(page.locator("section.todo p.lead")).toHaveText("1 of your 2 tools needs attention. 1 is fine.");
-  await expect(page.locator("#verdict")).toHaveText("1 needs fixing now. Most urgent: Microsoft 365. It holds people's details, and a password alone gets in. Nobody is responsible for it.");
+  await expect(page.locator("#verdict")).toHaveText("1 tool needs fixing now. Most urgent: Microsoft 365. It holds people's details, and a password alone gets in. Nobody is responsible for it.");
   // Nothing to fix: the verdict says so, in the organisation's words.
   await ownList(page, [{ lib: "instagram-professional", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", depend: "Important", data: "Internal", signin: "Yes", where: "Don't know", based: "Elsewhere", copy: "Yes", fits: "No", value: "Green" } }], "cci");
   await page.evaluate(() => go(4));
-  await expect(page.locator("#verdict")).toHaveText("Nothing needs fixing now. 1 needs a decision from your board. Most urgent: Facebook and Instagram. It does not fit your values.");
+  await expect(page.locator("#verdict")).toHaveText("Nothing needs fixing now. 1 tool needs a decision from your board. Most urgent: Facebook and Instagram. It does not fit your values.");
+  // The example: tools, not actions, and the decision waiting on ChatGPT's fix counts as a decision.
+  await page.evaluate(() => { state = example(); go(4); });
+  await expect(page.locator("#verdict")).toHaveText(/^4 tools need fixing now, 1 needs a decision from your trustees and 1 is for this year\. Most urgent: /);
   // All fine: no verdict line (the lead says it).
   await ownList(page, [{ lib: "canva", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", recovery: "Yes", depend: "Minor", data: "None", signin: "Yes", exp: "Yes", copy: "Yes", value: "Green", fits: "Yes" } }]);
   await page.evaluate(() => go(4));
@@ -218,7 +221,7 @@ test("7: the way back: the monthly check line, Save to a file, and the calendar 
 const ESS = { owner: "Office manager", account: "Organisation", admins: "Two or more", depend: "Important", data: "Internal", signin: "Yes", recovery: "Yes", copy: "Yes", value: "Green", fits: "Yes" };
 const pickAnswer = (page, field, key, i) => page.click(`label[for="${field}-${key}-${i}"]`);
 // Counts every change to the polite status line, to show a change is said once and not on every key press.
-const watchStatus = (page) => page.evaluate(() => { window.__said = []; new MutationObserver(() => window.__said.push(document.getElementById("askStatus") && document.getElementById("askStatus").textContent)).observe(document.getElementById("view"), { subtree: true, childList: true, characterData: true }); });
+const watchStatus = (page) => page.evaluate(() => { const st = document.getElementById("askStatus"); window.__said = []; new MutationObserver(() => window.__said.push(st.textContent)).observe(st, { subtree: true, childList: true, characterData: true }); });
 
 test("phase 3: the five checks sit at the top of the tool's questions and follow each answer, with shape and word", async ({ page }) => {
   const errors = watchErrors(page);
@@ -258,7 +261,8 @@ test("phase 3: typing a name says a change once, not on every key press, and the
   await watchStatus(page);
   await page.locator(`#owner-${key}`).pressSequentially("Treasurer", { delay: 20 });
   await expect(page.locator("#liveLights li").nth(1)).toHaveText(/^Someone in charge: (OK|Check)$/);
-  const said = await page.evaluate(() => [...new Set(window.__said.filter(Boolean))]);
+  // The status line is the same node throughout (no redraw while typing), and it changed once.
+  const said = await page.evaluate(() => window.__said);
   expect(said).toHaveLength(1);
   expect(said[0]).toMatch(/^Someone in charge now shows (OK|Check)\.$/);
   // The next tool's Problem has no explaining line: it was shown once already.
@@ -293,6 +297,38 @@ test("phase 3: after five tools are answered, a prompt to save to a file, which 
   expect(dl.suggestedFilename()).toMatch(/\.json$/);
   await expect(page.locator("#savePromptDone")).toHaveText("Saved. Look in your downloads folder.");
   expect(requests.filter((u) => !u.startsWith("blob:"))).toEqual([]);
+});
+
+test("phase 3: a new list starts again: the first-Problem line and the save count belong to one list", async ({ page }) => {
+  await fresh(page);
+  // The example's questions show a Problem and its line...
+  await page.evaluate(() => go(3));
+  await page.evaluate(() => { state.cur = state.tools.findIndex((t) => liveVals(t).indexOf("Red") >= 0); render(); });
+  await expect(page.locator("#liveLights .problemnote")).toHaveCount(1);
+  // ...and the person's own list still gets it on its first Problem.
+  await ownList(page, [{ lib: "microsoft-365", a: { ...ESS, owner: "", data: "Personal" } }]);
+  await page.evaluate(() => go(3));
+  await expect(page.locator("#liveLights .problemnote")).toContainText("Nobody is responsible for it.");
+  // A list that arrives with 12 tools answered (an opened file) is not greeted with a prompt.
+  await ownList(page, Array.from({ length: 12 }, () => ({ lib: "canva", a: ESS })));
+  await page.evaluate(() => go(3));
+  await expect(page.locator("#savePromptSlot")).toBeEmpty();
+  // After Delete all, a new list is prompted again at five.
+  await ownList(page, ["microsoft-365", "slack", "zoom", "canva", "xero"].map((lib, i) => ({ lib, a: i < 4 ? ESS : { ...ESS, copy: "" } })));
+  await page.evaluate(() => { state.cur = 4; go(3); });
+  await pickAnswer(page, "copy", await page.evaluate(() => state.tools[4].key), 0);
+  await expect(page.locator("#savePromptSlot .saveprompt")).toBeVisible();
+});
+
+test("print: the folded Problems with no action of their own yet is printed open, and closed again after", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "microsoft-365", a: { owner: "", account: "Organisation", admins: "One person", depend: "Critical", data: "Personal", signin: "No", copy: "No", value: "Green", fits: "Yes" } }]);
+  await page.evaluate(() => go(4));
+  await expect(page.locator("#gaps")).not.toHaveAttribute("open", "");
+  await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+  await expect(page.locator("#gaps")).toHaveAttribute("open", "");
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await expect(page.locator("#gaps")).not.toHaveAttribute("open", "");
 });
 
 test("phase 3: the example never asks to save", async ({ page }) => {
