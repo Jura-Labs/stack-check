@@ -551,6 +551,13 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
 .sumprev pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:28rem;overflow:auto;color:var(--ink)}
 .comeback{border-top:1px solid var(--line);padding-top:.8rem}
 .comeback h3{margin:0}
+/* W48-19 review (phase 3): the tool's five checks at the top of its questions, and the save prompt. */
+.live .livehead{margin:0 0 .2rem}
+.live5{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.3rem}
+.live5 .pill{white-space:normal}
+.problemnote{margin:.35rem 0 0;padding:.3rem .6rem;border-left:4px solid var(--bad);background:var(--bad-bg);color:var(--ink);border-radius:4px}
+.saveprompt{margin:.8rem 0 0;padding:.6rem .8rem;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--surface)}
+.saveprompt p{margin:0 0 .4rem}.saveprompt.done{margin-top:.8rem}
 li.pcard .whyprio{display:block;margin:.1rem 0 0 1.9rem}
 details.healthfold>summary,details.fits>summary{font-weight:600}
 .hkey{margin:.4rem 0}

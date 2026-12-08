@@ -981,6 +981,53 @@ function whyList(t){
 // It counts the questions on the tool's page (not More questions); a tool is Answered once its essentials are, as before.
 function askFields(t){var d=dev(t),loc=app(t),custom=!t.lib&&!d&&!loc;
   return (t.lib?[]:["kind"]).concat(loc?[]:["account"],["admins","depend","data"],d?["enc","upd"]:["signin"],!d&&!loc&&t.signin==="Yes"?["recovery"]:[],["copy"],custom?["exp","where","based"]:[],["value","fits"]);}
+// W48-19 review (phase 3): the tool's five checks at the top of its questions, as the answers come in. Worked out by
+// scoring.js's own functions; a check shows "not answered yet" until its own questions on this page are answered, so
+// a blank is never shown as a Problem the person did not give (the results score only finished tools, as before).
+function liveVals(t){
+  if(!answered(t))return ["","","","",""];
+  var ctl=t.admins&&(app(t)||t.account)?control(t):"",ex=t.copy&&(dev(t)||app(t)||t.lib||t.exp)?exitL(t):"";
+  return [safety(t),ctl,ex,t.value||"",mission(t)];
+}
+function liveWord(v){return v==="Green"?"OK":v==="Amber"?"Check":v==="Red"?"Problem":v==="Not checked"?"Not checked":"not answered yet";}
+// The first time a Problem appears (in this visit), one line says what it means, on that tool.
+var LIVE={key:"",vals:null},PROBLEM_KEY=null;
+function liveReason(t,vals){var i=vals.indexOf("Red");if(i<0)return "";var k=CHECKS[i][0],w=why(t);
+  return k==="value"?"You said it is hardly used, or you cannot afford it.":(w[k]||[])[0]||"";}
+function liveHtml(t){
+  var v=liveVals(t);if(PROBLEM_KEY===null&&v.indexOf("Red")>=0)PROBLEM_KEY=t.key;
+  return '<p class="small muted livehead">The five checks so far</p><ul class="live5">'+CHECKS.map(function(c,i){var x=v[i],cl=x==="Green"?"ok":x==="Amber"?"warn":x==="Red"?"bad":"none";
+    return '<li class="pill '+cl+'"><i aria-hidden="true"></i>'+esc(checkName(c[0]))+': '+liveWord(x)+'</li>';}).join("")+'</ul>'+
+    (PROBLEM_KEY===t.key&&v.indexOf("Red")>=0?'<p class="small problemnote"><b>Problem</b> means something is wrong. '+esc(checkName(CHECKS[v.indexOf("Red")][0])+": "+liveReason(t,v))+'</p>':"");
+}
+// Said once per change, politely, only when a check's value changes (not on every key press), and never on arrival.
+function liveUpdate(t,later){
+  var v=liveVals(t),box=document.getElementById("liveLights");
+  if(box){var html=liveHtml(t);if(box.innerHTML!==html)box.innerHTML=html;}
+  var msg="";
+  if(LIVE.key===t.key&&LIVE.vals){var ch=[];v.forEach(function(x,i){if(x&&x!==LIVE.vals[i])ch.push(checkName(CHECKS[i][0])+" now shows "+liveWord(x)+".");});msg=ch.join(" ");
+    if(msg&&PROBLEM_KEY===t.key&&v.indexOf("Red")>=0&&LIVE.vals.indexOf("Red")<0)msg+=" "+liveReason(t,v)};
+  LIVE={key:t.key,vals:v};
+  if(msg)say(msg,later);
+}
+function say(msg,later){function put(){var st=document.getElementById("askStatus");if(st)st.textContent=(later&&st.textContent?st.textContent+" ":"")+msg;}if(later)setTimeout(put,150);else put();}
+// W48-19 review (phase 3): after every five tools answered (in this visit), a prompt to save to a file. It does not
+// stop anything: it sits above the buttons, says itself once, and goes with "Not now" or a save.
+var SAVE_SEEN=null,SAVE_SHOW=false;
+function savePromptCheck(later){
+  if(state.mode==="example")return;
+  var a=state.tools.filter(essentialsDone).length,m=Math.floor(a/5);
+  if(SAVE_SEEN===null)SAVE_SEEN=m;
+  if(m>SAVE_SEEN){SAVE_SEEN=m;SAVE_SHOW=true;drawSavePrompt();say(plural(a,"tool")+" answered. Your answers are only in this browser: you can save them to a file now.",later);}
+}
+function drawSavePrompt(){
+  var s=document.getElementById("savePromptSlot");if(!s)return;
+  if(!SAVE_SHOW){s.innerHTML="";return;}
+  var a=state.tools.filter(essentialsDone).length;
+  s.innerHTML='<div class="saveprompt" role="group" aria-labelledby="savePromptT"><p id="savePromptT"><b>'+plural(a,"tool")+' answered.</b> Your answers are only in this browser. Save them to a file, so you can carry on later or on another computer.</p><div class="row"><button type="button" class="btn primary" id="savePromptSave">Save to a file</button><button type="button" class="btn ghost" id="savePromptLater">Not now</button></div></div>';
+  document.getElementById("savePromptSave").addEventListener("click",function(){saveToFile();SAVE_SHOW=false;s.innerHTML='<p class="small saveprompt done" tabindex="-1" id="savePromptDone">Saved. Look in your downloads folder.</p>';document.getElementById("savePromptDone").focus();});
+  document.getElementById("savePromptLater").addEventListener("click",function(){SAVE_SHOW=false;s.innerHTML="";var nx=document.getElementById("nextT");if(nx)nx.focus();});
+}
 function askCount(t,i,n){var a=state.tools.filter(essentialsDone).length,f=askFields(t),q=f.filter(function(x){return !!t[x];}).length;
   return "Tool "+(i+1)+" of "+n+". "+(essentialsDone(t)?(q===f.length?"Answered.":"Answered: "+q+" of "+f.length+" questions."):q+" of "+f.length+" questions answered.")+(n>1?" "+a+" of "+n+" tools answered.":"");}
 function toHowPage(){state.howPage=true;render();window.scrollTo({top:0});focusHeading("#howH");}
@@ -1009,6 +1056,7 @@ function renderAsk(){
   var h='<ul class="progress" aria-label="Your tools">'+state.tools.map(function(x,j){
     return '<li><button type="button" class="pdot'+(essentialsDone(x)?" done":"")+'" data-jump="'+j+'"'+(j===i?' aria-current="true"':"")+'>'+pdotLabel(x)+'</button></li>';}).join("")+'</ul>'+'<p class="small"><button type="button" class="linkbtn" id="toHowW">'+(SOLE()?"How I work":"How we work")+'</button> <span class="muted">(four questions, asked after the last tool)</span></p>';
   h+='<section class="panel stack" aria-labelledby="askH"><div class="cardhead"><h2 id="askH">'+esc(t.name)+'</h2><span class="muted small" id="askCount">'+askCount(t,i,n)+'</span></div>'+
+    '<div class="live" id="liveLights">'+liveHtml(t)+'</div>'+
     (n>1?'<div class="row small"><button type="button" class="btn ghost" id="toGrid">Answer all tools in one grid</button><span class="muted">The same questions, one row per tool.</span></div>':"");
   // 3.1 (Paul, 1 Dec 2026, "8 + safeguards"): the questions that set the lights are on screen; everything else is
   // in one fold, More about this tool. Export and data location are asked on screen only for a tool added by hand,
@@ -1073,7 +1121,7 @@ function renderAsk(){
     q("env",t,"Are there environmental concerns?","Energy use, the energy AI uses, duplicate tools, and how long your devices last.")+
     txt("approved",t,"Who agreed to keep using it despite the concerns, and when?","",sole?"For example: Me, June 2026":"For example: Chair, June 2026"))+
     '</div></details>';
-  h+='</section><div class="navrow"><button type="button" class="btn" id="prevT">'+(i===0?"Back to the list":"Previous tool")+'</button><span class="row">'+(i<n-1?'<button type="button" class="btn ghost" id="toResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="nextT">'+(i===n-1?"See what to do":"Next tool")+'</button></span></div>'+SAVE_ROW;
+  h+='</section><div id="savePromptSlot"></div><div class="navrow"><button type="button" class="btn" id="prevT">'+(i===0?"Back to the list":"Previous tool")+'</button><span class="row">'+(i<n-1?'<button type="button" class="btn ghost" id="toResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="nextT">'+(i===n-1?"See what to do":"Next tool")+'</button></span></div>'+SAVE_ROW;
   view.innerHTML=h;
   var rerender={kind:1,data:1,depend:1,signin:1};
   Object.keys(OPT).forEach(function(f){view.querySelectorAll('input[name="'+f+'-'+k+'"]').forEach(function(r){r.addEventListener("change",function(){
@@ -1094,8 +1142,10 @@ function renderAsk(){
   var tg=document.getElementById("toGrid");if(tg)tg.addEventListener("click",function(){state.grid=true;render();focusHeading("#gridH");});
   bindSaveRow();
   document.getElementById("nextT").addEventListener("click",function(){if(i===n-1){if(state.howSeen)go(4);else toHowPage();}else{state.cur++;render();window.scrollTo({top:0});focusHeading("#askH");}});
+  // W48-19 review (phase 3): the live checks and the save prompt, after a redraw (said a moment later, once drawn).
+  drawSavePrompt();liveUpdate(t,true);savePromptCheck(true);
   function partial(){
-
+    liveUpdate(t,false);savePromptCheck(false);
     // Write the note only when it changes: a live region re-reads a replaced node on every keystroke (a11y audit of PR #47).
     var af=document.getElementById("aiFlag"),fh=aiFlag(t);if(af&&af.innerHTML!==fh)af.innerHTML=fh;
     var ps=document.getElementById("peopleSum");if(ps){var cr=t.depend==="Critical"&&!dev(t)&&!app(t),fs=["access","whyhave"].concat(cr?["supc","notice","others"]:[]);ps.textContent="People"+(cr?" and the supplier":"")+" (optional, "+fs.filter(function(f){return t[f];}).length+" of "+fs.length+" answered)";}

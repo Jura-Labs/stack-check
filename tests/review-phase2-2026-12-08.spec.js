@@ -214,6 +214,94 @@ test("7: the way back: the monthly check line, Save to a file, and the calendar 
   expect(errors).toEqual([]);
 });
 
+// ---------- Phase 3: the tool's five checks while answering, and the save prompt ----------
+const ESS = { owner: "Office manager", account: "Organisation", admins: "Two or more", depend: "Important", data: "Internal", signin: "Yes", recovery: "Yes", copy: "Yes", value: "Green", fits: "Yes" };
+const pickAnswer = (page, field, key, i) => page.click(`label[for="${field}-${key}-${i}"]`);
+// Counts every change to the polite status line, to show a change is said once and not on every key press.
+const watchStatus = (page) => page.evaluate(() => { window.__said = []; new MutationObserver(() => window.__said.push(document.getElementById("askStatus") && document.getElementById("askStatus").textContent)).observe(document.getElementById("view"), { subtree: true, childList: true, characterData: true }); });
+
+test("phase 3: the five checks sit at the top of the tool's questions and follow each answer, with shape and word", async ({ page }) => {
+  const errors = watchErrors(page);
+  await fresh(page);
+  await ownList(page, [{ lib: "microsoft-365", a: {} }]);
+  await page.evaluate(() => { PROBLEM_KEY = null; go(3); });
+  const key = await page.evaluate(() => state.tools[0].key);
+  const live = page.locator("#liveLights");
+  // At the top of the card, before the first question; not itself a live region.
+  expect(await page.evaluate(() => !!(document.getElementById("liveLights").compareDocumentPosition(document.querySelector(".bigqs")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await expect(live).not.toHaveAttribute("aria-live", /.*/);
+  await expect(page.locator("#askStatus")).toHaveAttribute("role", "status");
+  await expect(live.locator("li")).toHaveText(["Safe to use: not answered yet", "Someone in charge: not answered yet", "Free to leave: not answered yet", "Worth the cost: not answered yet", "Fits our values: not answered yet"]);
+  // What it keeps (a redraw), then no two-step sign-in (a redraw): Safe to use is a Problem, with one line on why.
+  await pickAnswer(page, "data", key, 2);
+  await pickAnswer(page, "signin", key, 1);
+  await expect(page.locator(`#signin-${key}-1`)).toBeFocused(); // focus stays on the answer
+  await expect(live.locator("li").first()).toHaveText("Safe to use: Problem");
+  await expect(live.locator("li").first()).toHaveClass(/bad/);
+  await expect(live.locator(".problemnote")).toHaveText("Problem means something is wrong. Safe to use: It holds people's details, and a password alone gets in.");
+  await expect(page.locator("#askStatus")).toContainText("Safe to use now shows Problem. It holds people's details, and a password alone gets in.");
+  // A blank is not shown as a Problem: Free to leave waits for its own question.
+  await expect(live.locator("li").nth(2)).toHaveText("Free to leave: not answered yet");
+  await pickAnswer(page, "copy", key, 0);
+  await expect(live.locator("li").nth(2)).toHaveText(/^Free to leave: (OK|Check|Problem)$/);
+  await expect(page.locator("#askStatus")).toContainText("Free to leave now shows");
+  expect(errors).toEqual([]);
+});
+
+test("phase 3: typing a name says a change once, not on every key press, and the first-Problem line is shown once", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "microsoft-365", a: { ...ESS, owner: "", data: "Personal" } }, { lib: "slack", a: { ...ESS, owner: "", data: "Personal" } }]);
+  await page.evaluate(() => { PROBLEM_KEY = null; state.cur = 0; go(3); });
+  const key = await page.evaluate(() => state.tools[0].key);
+  await expect(page.locator("#liveLights li").nth(1)).toHaveText("Someone in charge: Problem");
+  await expect(page.locator("#liveLights .problemnote")).toContainText("Nobody is responsible for it.");
+  await watchStatus(page);
+  await page.locator(`#owner-${key}`).pressSequentially("Treasurer", { delay: 20 });
+  await expect(page.locator("#liveLights li").nth(1)).toHaveText(/^Someone in charge: (OK|Check)$/);
+  const said = await page.evaluate(() => [...new Set(window.__said.filter(Boolean))]);
+  expect(said).toHaveLength(1);
+  expect(said[0]).toMatch(/^Someone in charge now shows (OK|Check)\.$/);
+  // The next tool's Problem has no explaining line: it was shown once already.
+  await page.click("#nextT");
+  await expect(page.locator("#liveLights li").nth(1)).toHaveText("Someone in charge: Problem");
+  await expect(page.locator("#liveLights .problemnote")).toHaveCount(0);
+});
+
+test("phase 3: after five tools are answered, a prompt to save to a file, which does not block and sends nothing", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, ["microsoft-365", "slack", "zoom", "canva", "xero", "mailchimp"].map((lib, i) => ({ lib, a: i < 4 ? ESS : { ...ESS, copy: "" } })));
+  await page.evaluate(() => { SAVE_SEEN = null; SAVE_SHOW = false; state.cur = 4; go(3); });
+  await expect(page.locator("#savePromptSlot")).toBeEmpty();
+  const key = await page.evaluate(() => state.tools[4].key);
+  const requests = [];
+  page.on("request", (r) => requests.push(r.url()));
+  await pickAnswer(page, "copy", key, 0);
+  const prompt = page.locator("#savePromptSlot .saveprompt");
+  await expect(prompt).toContainText("5 tools answered. Your answers are only in this browser.");
+  await expect(page.locator("#askStatus")).toContainText("5 tools answered. Your answers are only in this browser: you can save them to a file now.");
+  await expect(page.locator(`#copy-${key}-0`)).toBeFocused(); // it does not take focus
+  // It stays while moving on, and Not now puts it away and focus on Next tool.
+  await page.click("#nextT");
+  await expect(prompt).toBeVisible();
+  await page.click("#savePromptLater");
+  await expect(page.locator("#savePromptSlot")).toBeEmpty();
+  await expect(page.locator("#nextT")).toBeFocused();
+  // Not again for the same five; saving works from it, with no request.
+  await page.evaluate(() => { SAVE_SEEN = 0; SAVE_SHOW = false; render(); });
+  await expect(prompt).toBeVisible();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#savePromptSave")]);
+  expect(dl.suggestedFilename()).toMatch(/\.json$/);
+  await expect(page.locator("#savePromptDone")).toHaveText("Saved. Look in your downloads folder.");
+  expect(requests.filter((u) => !u.startsWith("blob:"))).toEqual([]);
+});
+
+test("phase 3: the example never asks to save", async ({ page }) => {
+  await fresh(page);
+  await page.evaluate(() => { SAVE_SEEN = 0; go(3); });
+  await expect(page.locator("#liveLights li")).toHaveCount(5);
+  await expect(page.locator("#savePromptSlot")).toBeEmpty();
+});
+
 // ---------- Items 4 and 5: all three kinds always shown; what a tick does ----------
 test("4 and 5: the three kinds of action are always shown, None yet where empty; the tick note says what a tick does", async ({ page }) => {
   await fresh(page);
