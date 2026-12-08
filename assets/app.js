@@ -621,11 +621,16 @@ function renderStart(){
   var own=state.mode!=="example"&&state.tools.length?state:ownSaved(),n=own?own.tools.length:0,a=own?own.tools.filter(essentialsDone).length:0;
   var h='<section class="panel stack" aria-labelledby="startH"><h2 id="startH">'+(own?"Welcome back":"Start here")+'</h2>'+
     (own?'<p><b>'+a+' of '+n+' tool'+(n===1?"":"s")+' answered</b> in this browser.</p><div class="row"><button type="button" class="btn primary" id="carryOn">Carry on where you left off</button></div>':'')+
-    '<p>List your software and devices. Get a short list of what to fix, what '+(SOLE()?"you need to":"your "+BOARD()+" must")+' decide and what to look at this year. About 3 minutes a tool'+(own?(n-a?": the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):", and every tool on your list is answered"):": 10 tools take about 30 minutes")+'. You can stop and carry on later.</p>'+
-    '<ol class="startsteps"><li><b>Tick your tools.</b></li><li><b>Answer the questions,</b> one tool at a time: about ten quick ones each.</li><li><b>See what to do:</b> what to fix, what '+(SOLE()?"you need to":"your "+BOARD()+" must")+' decide, and what to look at this year.</li></ol>'+
-    (own?"":orgFields())+
+    // W48-19 review (start screen 1 and 3): the header already says what the check gives, so it is not said again here; the
+    // time line is kept as it is for now.
+    '<p>About 3 minutes a tool'+(own?(n-a?": the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):", and every tool on your list is answered"):": 10 tools take about 30 minutes")+'. You can stop and carry on later.</p>'+
+    // Start screen 2: the step bar above shows the steps; here is a picture of what you get at the end.
+    previewHtml()+principlesHtml()+
+    // Start screen 5: who it is set up for is chosen already, and says so.
+    (own?"":'<p class="small" id="setFor"><b>Set up for:</b> '+esc(orgSummary())+'. You can change this later.</p>'+orgFields())+
+    // Start screen 4: the example has the same weight as Start, and says what it asks of you.
     '<div class="row">'+(own?'<button type="button" class="btn" id="startNew" data-umami-event="start-own" data-umami-event-place="start-new-list">Start a new list</button>':'<button type="button" class="btn primary" id="startNew" data-umami-event="start-own" data-umami-event-place="start">Start</button>')+
-    '<button type="button" class="btn" id="seeExample">See an example first</button><input type="file" id="openFile0" class="vh" accept=".json,application/json"><label class="btn" for="openFile0">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div>'+
+    '<button type="button" class="btn'+(own?"":" primary")+'" id="seeExample">See an example first <span class="btnnote">(2 minutes, nothing to fill in)</span></button><input type="file" id="openFile0" class="vh" accept=".json,application/json"><label class="btn" for="openFile0">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div>'+
     '<p class="small muted">Prefer a spreadsheet? Download the same check: '+DOWNLOADS+'.</p></section>';
   view.innerHTML=h;
   if(!own)bindOrg();
@@ -633,6 +638,25 @@ function renderStart(){
   document.getElementById("startNew").addEventListener("click",function(){if(own)openClear();else{state=blank();state.mode="own";go(2);}});
   document.getElementById("seeExample").addEventListener("click",function(){state=example();go(4);});
   bindOpenFile(document.getElementById("openFile0"),document.getElementById("fileStatus"));
+}
+// W48-19 review (start screen 2): a small picture of a finished result, one made-up tool with its five checks and what to do,
+// and a map. It is drawn here (no image file: the page loads nothing from elsewhere), and read out as one picture.
+function previewHtml(){
+  var L=[["safety","Green"],["control","Green"],["exit","Red"],["value","Green"],["mission","Amber"]],W={Green:"OK",Amber:"Check",Red:"Problem"};
+  var label="An example of a finished result: a made-up tool, Shared files, with its five checks ("+L.map(function(x){return checkName(x[0])+": "+W[x[1]];}).join(", ")+"), what to do ("+YEAR+"), and a small map of where its information is kept.";
+  return '<figure class="preview"><div class="pv" role="img" aria-label="'+esc(label)+'"><div class="pvtool"><div class="pvrow"><b>Shared files</b><span class="when year">'+esc(YEAR)+'</span></div>'+
+    '<div class="minis">'+L.map(function(x){return mini(x[1],checkName(x[0]));}).join("")+'</div></div>'+
+    '<svg class="pvmap" viewBox="0 0 160 96" aria-hidden="true" focusable="false"><rect class="m-sea" width="160" height="96"/>'+
+    '<path class="m-land" d="M8 78 C14 52 30 40 48 46 C62 50 70 36 78 40 C86 46 82 70 70 82 C52 92 24 92 8 78 Z"/>'+
+    '<path class="m-ukeu" d="M100 22 C112 10 132 14 142 26 C152 40 144 58 128 62 C114 66 100 58 98 44 C96 36 96 28 100 22 Z"/>'+
+    '<path class="m-ukeu" d="M86 22 C90 14 96 18 94 26 C93 32 88 34 86 30 Z"/>'+
+    '<g class="m-pin"><circle cx="122" cy="38" r="6"/></g><g class="m-pin m-out"><circle cx="42" cy="64" r="6"/></g></svg></div>'+
+    '<figcaption class="small muted">What you get at the end: each tool\'s five checks and what to do, and a map of where your information is kept.</figcaption></figure>';
+}
+// W48-19 review (start screen 6): the three principles, word for word, and the checks that follow from each.
+function principlesHtml(){
+  var P=[["Your data is yours.",checkName("exit")+", and where your information is kept."],["People make the decisions.",checkName("control")+"."],["Use what works, not what's biggest.",checkName("value")+" and "+checkName("mission")+"."]];
+  return '<div class="principles"><h3>What the check is built on</h3><ul class="small">'+P.map(function(x){return '<li><b>'+esc(x[0])+'</b> <span class="muted">In the check: '+esc(x[1])+'</span></li>';}).join("")+'</ul></div>';
 }
 // Which of the three steps in the bar each screen belongs to.
 var NAVOF={1:3,2:1,3:2,4:3};

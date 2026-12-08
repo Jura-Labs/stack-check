@@ -313,7 +313,6 @@ details.kindfold[open]>summary{margin-bottom:.6rem}
 .askfold{padding-bottom:.9rem}
 /* The read-only example prompt stays in view wherever the person is. */
 .banner.exedit{position:fixed;left:16px;right:16px;bottom:16px;z-index:20;background:var(--surface);border-style:solid;box-shadow:0 4px 18px rgba(0,0,0,.18);max-width:960px;margin:0 auto}
-ol.startsteps{margin:0;padding-left:1.3rem;display:grid;gap:.3rem}
 
 /* Header: theme switch and a larger Jura Labs logo, linked to juralabs.org (Paul, 30 Sep). */
 .brandright{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;min-width:0;max-width:100%}
@@ -547,3 +546,15 @@ details.healthfold>summary,details.fits>summary{font-weight:600}
 .dangerzone{margin-top:1.6rem;padding-top:1rem;border-top:1px solid var(--line)}
 .btn.danger{background:transparent;color:var(--bad);border-color:var(--bad);font-weight:600}
 .btn.danger:hover{background:var(--bad-bg)}
+/* W48-19 review (start screen): a picture of a finished result, the three principles, and the example button's note. */
+.preview{margin:0;display:grid;gap:.35rem}
+.pv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8rem;align-items:center;border:1px solid var(--line);border-radius:10px;padding:.7rem .8rem;background:var(--bg)}
+.pvtool{display:grid;gap:.45rem;min-width:0}
+.pvrow{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.pvrow .when{font:600 .72rem/1.3 var(--f-body);letter-spacing:.06em;text-transform:uppercase;padding:.2rem .45rem;border-radius:6px}
+.pvmap{width:150px;height:auto;display:block;border-radius:8px;border:1px solid var(--line)}
+@media (max-width:480px){.pv{grid-template-columns:minmax(0,1fr)}.pvmap{width:100%;max-width:220px}}
+.principles{display:grid;gap:.3rem}
+.principles h3{font-size:1rem}
+.principles ul{margin:0;padding-left:1.2rem;display:grid;gap:.25rem}
+.btnnote{font-weight:400;font-size:.85em}

@@ -459,7 +459,7 @@ for (const [name, org, tools, want] of CASES) {
 test("the start screen: Start, and See an example first", async ({ page }) => {
   await fresh(page);
   await expect(page.locator("#startNew")).toHaveText("Start");
-  await expect(page.locator("#seeExample")).toHaveText("See an example first");
+  await expect(page.locator("#seeExample")).toHaveText("See an example first (2 minutes, nothing to fill in)"); // W48-19 review (start screen 4)
 });
 
 // ---------- axe on the new screens ----------

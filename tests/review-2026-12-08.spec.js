@@ -317,3 +317,62 @@ test("1b: job 10 offers work phones, Chromebooks and Linux laptops, as devices w
   await expect(page.locator("#askH")).toHaveText("Work phones (iPhone or Android)");
   await expect(page.locator("#view")).toContainText("If one is lost or stolen, is the information on it locked?");
 });
+
+// ---------- 1c: the start screen ----------
+test("1c-1, 1c-3: the start screen does not repeat the header's line, and keeps the time line for now", async ({ page }) => {
+  await fresh(page);
+  const text = await page.locator("body").innerText();
+  expect(text.match(/List your software and devices\. Get a short list of what to fix/g)).toHaveLength(1);
+  await expect(page.locator("#view")).not.toContainText("List your software and devices");
+  await expect(page.locator("#view")).toContainText("About 3 minutes a tool: 10 tools take about 30 minutes. You can stop and carry on later.");
+});
+
+test("1c-2: the numbered steps are replaced by a picture of a finished result, read out as one image", async ({ page }) => {
+  await fresh(page);
+  await expect(page.locator("#view ol.startsteps")).toHaveCount(0);
+  const pic = page.locator("#view figure.preview [role=img]");
+  await expect(pic).toHaveAttribute("aria-label", "An example of a finished result: a made-up tool, Shared files, with its five checks (Safe to use: OK, Someone in charge: OK, Free to leave: Problem, Worth the cost: OK, Fits our values: Check), what to do (This year), and a small map of where its information is kept.");
+  // Each light has its shape and word, not only a colour; the map is drawn in the page.
+  expect(await pic.locator(".light").count()).toBe(5);
+  expect(await pic.locator(".light svg").count()).toBe(5);
+  await expect(pic.locator("svg.pvmap")).toBeVisible();
+  await expect(page.locator("#view figure.preview figcaption")).toHaveText("What you get at the end: each tool's five checks and what to do, and a map of where your information is kept.");
+  // No picture file is loaded: the CSP allows images from this site only, and none is asked for.
+  expect(await page.evaluate(() => performance.getEntriesByType("resource").filter((r) => r.initiatorType === "img").length)).toBe(0);
+});
+
+test("1c-4: See an example first has the same weight as Start, and says what it asks", async ({ page }) => {
+  await fresh(page);
+  await expect(page.locator("#seeExample")).toHaveText("See an example first (2 minutes, nothing to fill in)");
+  expect(await page.evaluate(() => [document.getElementById("startNew").className, document.getElementById("seeExample").className])).toEqual(["btn primary", "btn primary"]);
+  await page.click("#seeExample");
+  await expect.poll(() => page.evaluate(() => [state.step, state.mode])).toEqual([4, "example"]);
+});
+
+test("1c-5: who it is set up for is chosen on screen and says it can change; the choice carries into the list", async ({ page }) => {
+  await fresh(page);
+  await expect(page.locator("#org-0")).toBeChecked();
+  await expect(page.locator("#loc-0")).toBeChecked();
+  await expect(page.locator("#setFor")).toHaveText("Set up for: A charity or non-profit, UK. You can change this later.");
+  await page.click('label[for="org-1"]');
+  await expect(page.locator("#setFor")).toHaveText("Set up for: A cultural or creative organisation, UK. You can change this later.");
+  await page.click("#startNew");
+  await expect.poll(() => page.evaluate(() => [state.org, state.loc])).toEqual(["cci", "UK"]);
+});
+
+test("1c-6: the three principles, word for word, each with its checks, for an organisation and a sole trader", async ({ page }) => {
+  await fresh(page);
+  const items = () => page.locator("#view .principles li").allInnerTexts();
+  expect(await items()).toEqual([
+    "Your data is yours. In the check: Free to leave, and where your information is kept.",
+    "People make the decisions. In the check: Someone in charge.",
+    "Use what works, not what's biggest. In the check: Worth the cost and Fits our values.",
+  ]);
+  await page.click('label[for="org-2"]');
+  expect(await items()).toEqual([
+    "Your data is yours. In the check: Free to leave, and where your information is kept.",
+    "People make the decisions. In the check: Not just me.",
+    "Use what works, not what's biggest. In the check: Worth the cost and Fits my values.",
+  ]);
+  expect(await page.locator("#view .principles b").allTextContents()).toEqual(["Your data is yours.", "People make the decisions.", "Use what works, not what's biggest."]);
+});
