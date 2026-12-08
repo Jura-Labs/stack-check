@@ -912,7 +912,7 @@ function topFirst(){var top=state.tools.filter(function(t){return t.top===true;}
 // Phase 5b: the key tools come first in step 2 (the list keeps its order otherwise), after the questions for all tools.
 function toQuestions(){
   topFirst();
-  HOWV=false;state.review=false;state.step=3;state.howPage=false;state.grid=false;state.allPage=true;state.cur=0;UNDO=null;
+  HOWV=false;state.review=false;state.step=3;state.howPage=false;state.grid=false;state.qmode=false;state.allPage=true;state.cur=0;UNDO=null;
   render();window.scrollTo({top:0});focusHeading("#allH");
 }
 // Phase 5b: the quick check. After the last key tool, the first results can be seen; the others wait, and say so.
@@ -1084,7 +1084,7 @@ function segGroup(t,f,opts,what){var name=f+"-"+t.key;return '<div class="seg" r
 function gridStatus(t){var a=scored(t)?action(t):"";return a?'<span class="when '+(a===FIX?"now":a===DECIDE?"dec":a===YEAR?"year":"ok")+'">'+esc(ACT(a))+'</span>':'<span class="small muted">Not answered</span>';}
 function renderGrid(){
   var ts=state.tools;
-  var h='<section class="panel stack" aria-labelledby="gridH"><div class="cardhead"><h2 id="gridH">Answer for all your tools at once</h2><button type="button" class="btn ghost" id="toPages">One tool at a time</button></div>'+
+  var h='<section class="panel stack" aria-labelledby="gridH"><div class="cardhead"><h2 id="gridH">Answer for all your tools at once</h2><span class="row"><button type="button" class="btn ghost" id="gridQF">One question at a time</button><button type="button" class="btn ghost" id="toPages">One tool at a time</button></span></div>'+
     '<p id="gridLive" class="vh" role="status" aria-live="polite"></p><p class="muted">One row per tool. "?" means not sure. Laptops and phones show "locked if lost" in the sign-in column. A few tools have one or two more questions on their own page.</p>'+
     '<div class="tablewrap" role="region" aria-label="All tools, scrolls sideways" tabindex="0"><table class="grid"><thead><tr><th scope="col">Tool</th><th scope="col">Who is responsible</th>'+GRID_COLS.map(function(c){return '<th scope="col">'+esc(colName(c))+'</th>';}).join("")+'<th scope="col">So far</th></tr></thead><tbody>'+
     ts.map(function(t,i){var more=(!t.lib&&!dev(t)&&!app(t))||(t.signin==="Yes"&&!dev(t)&&!app(t));
@@ -1098,8 +1098,9 @@ function renderGrid(){
     r.addEventListener("click",function(){if(r.checked&&isPre(t,f0)){answeredPre(t,f0);r.closest("td").classList.remove("gpre");save();}});
     r.addEventListener("change",function(){var f=r.name.slice(0,r.name.length-t.key.length-1);t[f]=r.value;answeredPre(t,f);var td=r.closest("td");if(td)td.classList.remove("gpre");if(f==="enc"||f==="upd")t.signin=deviceSignin(t);leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);stepCounts();var gl=document.getElementById("gridLive");if(gl)gl.textContent=t.name+": "+(scored(t)?ACT(action(t)):"not answered yet")+".";});});});
   view.querySelectorAll("[data-owner]").forEach(function(e){e.addEventListener("input",function(){var t=ts.find(function(x){return x.key===e.dataset.owner;});t.owner=e.value;leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);});});
-  view.querySelectorAll("[data-page]").forEach(function(b){b.addEventListener("click",function(){state.grid=false;state.cur=+b.dataset.page;render();focusHeading("#askH");});});
-  document.getElementById("toPages").addEventListener("click",function(){state.grid=false;render();focusHeading("#askH");});
+  view.querySelectorAll("[data-page]").forEach(function(b){b.addEventListener("click",function(){state.grid=false;state.qmode=false;state.cur=+b.dataset.page;render();focusHeading("#askH");});});
+  document.getElementById("toPages").addEventListener("click",function(){state.grid=false;state.qmode=false;render();focusHeading("#askH");});
+  document.getElementById("gridQF").addEventListener("click",toQF);
   document.getElementById("gridBack").addEventListener("click",function(){go(2);});
   document.getElementById("gridHow").addEventListener("click",toHowPage);
   document.getElementById("gridDone").addEventListener("click",function(){if(state.howSeen)go(4);else toHowPage();});
@@ -1176,9 +1177,9 @@ function askCount(t,i,n){var a=state.tools.filter(essentialsDone).length,f=askFi
 function toHowPage(){state.howPage=true;render();window.scrollTo({top:0});focusHeading("#howH");}
 function renderHowWork(){
   view.innerHTML=(state.mode==="example"?'<p class="note">This is the example. Try answering: nothing here is saved.</p>':"")+howHtml()+
-    '<div class="navrow"><button type="button" class="btn" id="howBack">'+(state.grid?"Back to the grid":"Back to the last tool")+'</button><span class="row"><button type="button" class="btn ghost" id="howSkip">Skip these questions</button><button type="button" class="btn primary" id="howNext">See what to do</button></span></div>'+SAVE_ROW;
+    '<div class="navrow"><button type="button" class="btn" id="howBack">'+(state.qmode?"Back to the last question":state.grid?"Back to the grid":"Back to the last tool")+'</button><span class="row"><button type="button" class="btn ghost" id="howSkip">Skip these questions</button><button type="button" class="btn primary" id="howNext">See what to do</button></span></div>'+SAVE_ROW;
   bindHow();bindSaveRow();
-  document.getElementById("howBack").addEventListener("click",function(){state.howPage=false;state.cur=state.tools.length-1;render();window.scrollTo({top:0});focusHeading(state.grid?"#gridH":"#askH");});
+  document.getElementById("howBack").addEventListener("click",function(){state.howPage=false;state.cur=state.tools.length-1;render();window.scrollTo({top:0});focusHeading(state.qmode?"#qfH":state.grid?"#gridH":"#askH");});
   document.getElementById("howSkip").addEventListener("click",function(){state.howSeen=true;go(4);});
   document.getElementById("howNext").addEventListener("click",function(){state.howSeen=true;go(4);});
 }
@@ -1240,6 +1241,14 @@ function toolQs(t){
   a("fits","Would you be comfortable if your "+knowers()+" knew you used it?",[["Yes","Yes",""],["Needs discussion",sole?"I need to think about it":"We need to talk about it",""],["No","No",""]],"Think about how it uses your information for AI, and its record on people and the planet.");
   return L;
 }
+// One way to write a chosen answer, for the tool page and question-first mode alike.
+function writeAnswer(t,f,v){
+  t[f]=v;leaveExample();answeredPre(t,f);
+  // A tool typed in that becomes a device or a program: answers filled in for other kinds of tool go.
+  if(f==="kind")applyDefaults(t);
+  if(f==="enc"||f==="upd")t.signin=deviceSignin(t);
+  if(f==="where"&&t.loc&&(v===DK||(v===EU)!==!!UKEU[t.loc])){t.loc="";var ls=document.getElementById("loc-"+t.key);if(ls)ls.value="";}
+}
 // Who is responsible, on a tool's page: the text box, and the roles already used in the list as one-tap chips.
 function ownerField(t){var sole=SOLE();return txt("owner",t,"Who is responsible for it?",sole?"Usually you. Write \"Me\" if so.":"A role, such as Treasurer. Leave it blank if nobody is: naming someone is the first fix.",sole?"Me":"For example: Treasurer")+roleChips(t,"owner-"+t.key);}
 // W48-19 review (phase 6): once one tool has someone responsible, the roles and names already used in this list are
@@ -1254,12 +1263,82 @@ function roleChips(t,forId){var r=usedRoles();if(!r.length)return "";
     r.map(function(x){return '<button type="button" class="chip rchip" data-role="'+esc(x)+'">'+esc(x)+'</button>';}).join("")+'</div>';}
 function bindRoleChips(root,said){root.querySelectorAll(".rolechips[data-for]").forEach(function(g){g.querySelectorAll("[data-role]").forEach(function(b){b.addEventListener("click",function(){
   var e=document.getElementById(g.dataset.for);if(!e)return;e.value=b.dataset.role;e.dispatchEvent(new Event("input",{bubbles:true}));if(said)said(b.dataset.role);});});});}
+// W48-19 review (phase 6): question-first mode. One question at a time, for every tool it applies to, on one screen
+// that fits a phone (the grid scrolls sideways there). The questions, their words, their answers and the tools each
+// applies to all come from toolQs, the tool page's own list, and each answer is written by writeAnswer, as the tool page
+// writes it: the stored values are the same either way. The key tools come first, as on the tool pages.
+var QF_ORDER=["kind","owner","account","admins","depend","data","signin","enc","upd","recovery","copy","exp","where","value","fits"];
+function qfList(){var q={};state.tools.forEach(function(t){toolQs(t).forEach(function(x){(q[x.f]=q[x.f]||[]).push({t:t,x:x});});});
+  return QF_ORDER.filter(function(f){return q[f];}).map(function(f){return {f:f,items:q[f]};});}
+// The question's own words, as most of the tools it applies to ask it (a laptop's or a program's own words show under its name).
+function qfHead(items){var n={},best=null;items.forEach(function(it){n[it.x.legend]=(n[it.x.legend]||0)+1;if(!best||n[it.x.legend]>n[best.legend])best=it.x;});return best;}
+function qfDone(t,f){return f==="owner"?!!String(t.owner||"").trim():!!t[f];}
+function qfCountText(qs,qi){var q=qs[qi],a=q.items.filter(function(it){return qfDone(it.t,q.f);}).length,p=q.items.filter(function(it){return isPre(it.t,q.f);}).length;
+  return "Question "+(qi+1)+" of "+qs.length+": "+a+" of "+plural(q.items.length,"tool")+" answered."+(p?" "+(p===1?"1 was":p+" were")+" filled in by us: check "+(p===1?"it":"them")+".":"");}
+function qfTool(t,f,x,head){
+  var key=t.key,k=esc(key),own=x.legend!==head.legend?'<span class="qfown small">'+esc(x.legend)+'</span>':"",tag=t.top===true?' <span class="small muted">(key tool)</span>':"";
+  if(f==="owner")return '<div class="field qft"><label for="qfo-'+k+'">'+esc(t.name)+tag+'</label><input type="text" id="qfo-'+k+'" data-qfo="'+k+'" value="'+esc(t.owner)+'" placeholder="'+(SOLE()?"Me":"For example: Treasurer")+'">'+roleChips(t,"qfo-"+key)+'</div>';
+  // What this tool's question says beyond the question above: its own reason (what we found about its plans), and an
+  // answer's meaning where it differs (where to look on this kind of laptop or phone).
+  var more=x.why&&x.why!==head.why?(x.why.indexOf(head.why)===0?x.why.slice(head.why.length).trim():own?"":x.why):"";
+  var hm={};head.opts.forEach(function(o){hm[o[0]]=o[2];});
+  var notes=x.opts.filter(function(o){return o[2]&&o[2]!==hm[o[0]];}).map(function(o){return o[1]+": "+o[2];});
+  if(more)notes.unshift(more);
+  var pn=preNote(t,f),nid="qfn-"+f+"-"+k,desc=(pn?"pre-"+f+"-"+k+" ":"")+(notes.length?nid:"");
+  return '<fieldset class="q qft"'+(desc.trim()?' aria-describedby="'+desc.trim()+'"':"")+'><legend><b>'+esc(t.name)+'</b>'+tag+(own?" ":"")+own+'</legend>'+pn+
+    '<div class="opts">'+x.opts.map(function(o,i){var id="qf-"+f+"-"+k+"-"+i;
+      return '<label class="opt" for="'+id+'"><input type="radio" id="'+id+'" name="'+f+'-'+k+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+esc(o[1])+'</span></label>';}).join("")+'</div>'+
+    (notes.length?'<span class="hint small" id="'+nid+'">'+esc(notes.join(" "))+'</span>':"")+'</fieldset>'+
+    (f==="where"?'<div class="qgrid qfplace">'+supplierPlace(t)+'</div>':"");
+}
+function renderQF(){
+  topFirst();
+  var qs=qfList(),qi=Math.max(0,qs.map(function(q){return q.f;}).indexOf(state.qf));state.qf=qs[qi].f;
+  var q=qs[qi],h0=q.f==="owner"?{legend:"Who is responsible for it?",why:"",opts:[]}:qfHead(q.items),sole=SOLE();
+  // What we found about one tool's plans is said under that tool, not in the question's reason.
+  var cut=h0.why.indexOf(" We found"),head={legend:h0.legend,opts:h0.opts,why:cut>0?h0.why.slice(0,cut):h0.why};
+  var skipped=state.tools.filter(function(t){return !q.items.some(function(it){return it.t===t;});});
+  var meanings=head.opts.filter(function(o){return o[2];});
+  var h=(state.mode==="example"?'<p class="note">This is the example. Try answering: nothing here is saved.</p>':"")+
+    '<section class="panel stack qf" aria-labelledby="qfH"><div class="cardhead"><p class="small" id="qfCount">'+esc(qfCountText(qs,qi))+'</p><button type="button" class="btn ghost" id="qfPages">One tool at a time</button></div>'+
+    '<h2 id="qfH" tabindex="-1">'+esc(head.legend)+'</h2>'+
+    (q.f==="owner"?'<p class="muted small">'+(sole?"Usually you. Write \"Me\" if so.":"A role, such as Treasurer. Leave it blank if nobody is: naming someone is the first fix.")+'</p>':"")+
+    (head.why?'<p class="muted small">'+esc(head.why)+'</p>':"")+
+    (meanings.length?'<ul class="small muted qfmean">'+meanings.map(function(o){return '<li><b>'+esc(o[1])+':</b> '+esc(o[2])+'</li>';}).join("")+'</ul>':"")+
+    (skipped.length?'<p class="small muted">Not asked for '+esc(skipped.map(function(t){return t.name;}).join(", "))+': it does not apply to '+(skipped.length===1?"it":"them")+'.</p>':"")+
+    '<p id="askStatus" class="vh" role="status" aria-live="polite"></p><div class="qftools">'+q.items.map(function(it){return qfTool(it.t,q.f,it.x,head);}).join("")+'</div></section>'+
+    '<div id="savePromptSlot"></div><div class="navrow"><button type="button" class="btn" id="qfPrev">'+(qi===0?"Back to the list":"Previous question")+'</button><span class="row">'+(qi<qs.length-1?'<button type="button" class="btn ghost" id="qfResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="qfNext">'+(qi===qs.length-1?"See what to do":"Next question")+'</button></span></div>'+SAVE_ROW;
+  view.innerHTML=h;bindSaveRow();
+  function counted(){var l=qfList(),j=l.map(function(x){return x.f;}).indexOf(q.f);var c=document.getElementById("qfCount");if(c&&j>=0)c.textContent=qfCountText(l,j);stepCounts();savePromptCheck(false);save();}
+  q.items.forEach(function(it){var t=it.t,f=q.f;
+    view.querySelectorAll('input[name="'+f+'-'+t.key+'"]').forEach(function(r){
+      // Choosing the answer we filled in, again, makes it the person's own (as on the tool page).
+      r.addEventListener("click",function(){if(r.checked&&isPre(t,f)){answeredPre(t,f);counted();}});
+      r.addEventListener("change",function(){writeAnswer(t,f,r.value);
+        // A tool typed in whose kind changes may now be asked other questions: the screen is drawn again.
+        if(f==="kind"){render();var e=document.getElementById(r.id);if(e)e.focus();}
+        counted();say(t.name+": answered.");});});
+    // A tool typed in: where the supplier is, and the two countries, as on its page.
+    if(f==="where"){view.querySelectorAll('input[name="based-'+t.key+'"]').forEach(function(r){r.addEventListener("change",function(){writeAnswer(t,"based",r.value);save();});});
+      ["loc","hq"].forEach(function(g){var e=document.getElementById(g+"-"+t.key);if(e)e.addEventListener("change",function(){t[g]=e.value;leaveExample();answeredPre(t,g);save();});});}});
+  view.querySelectorAll("[data-qfo]").forEach(function(e){var t=state.tools.find(function(x){return x.key===e.dataset.qfo;});
+    e.addEventListener("input",function(){t.owner=e.value;leaveExample();counted();});});
+  bindRoleChips(view,function(r){if(state.mode!=="example")say("Responsible: "+r+".");});
+  function to(j){state.qf=qs[j].f;render();window.scrollTo({top:0});focusHeading("#qfH");say(qfCountText(qfList(),j),true);}
+  document.getElementById("qfPrev").addEventListener("click",function(){if(qi===0)go(2);else to(qi-1);});
+  document.getElementById("qfNext").addEventListener("click",function(){var l=qfList(),j=l.map(function(x){return x.f;}).indexOf(q.f);if(j<l.length-1){qs=l;to(j+1);}else if(state.howSeen)go(4);else toHowPage();});
+  var qr=document.getElementById("qfResults");if(qr)qr.addEventListener("click",function(){go(4);});
+  document.getElementById("qfPages").addEventListener("click",function(){state.qmode=false;render();window.scrollTo({top:0});focusHeading("#askH");});
+  drawSavePrompt();savePromptCheck(true);
+}
+function toQF(){state.grid=false;state.qmode=true;render();window.scrollTo({top:0});focusHeading("#qfH");}
 function renderAsk(){
   // 3.5 r3 (F17): with no tools there is nothing to ask; say so, rather than showing the list without a word.
   if(!state.tools.length){view.innerHTML='<section class="panel stack" aria-labelledby="askH"><h2 id="askH">The questions</h2><p>There are no tools on your list yet, so there are no questions to answer. Tick the tools you use first.</p><div class="row"><button type="button" class="btn primary" id="toTools1">Find your tools</button></div></section>';document.getElementById("toTools1").addEventListener("click",function(){go(2);});return;}
   // Decision 2 (Paul, 1 Dec 2026): How we work is asked once, after the last tool and before What to do.
   if(state.howPage){renderHowWork();return;}
   if(state.allPage){renderAll();return;}
+  if(state.qmode){renderQF();return;}
   if(state.grid){renderGrid();return;}
   if(state.cur>=state.tools.length)state.cur=state.tools.length-1;
   view.querySelectorAll("details.kindfold").forEach(function(d){KIND_OPEN[d.id.slice(9)]=d.open;});
@@ -1269,7 +1348,7 @@ function renderAsk(){
     return '<li><button type="button" class="pdot'+(essentialsDone(x)?" done":"")+'" data-jump="'+j+'"'+(j===i?' aria-current="true"':"")+'>'+pdotLabel(x)+'</button></li>';}).join("")+'</ul>'+'<p class="small"><button type="button" class="linkbtn" id="toAllQ">Questions for all your tools</button> <span class="muted">(asked once)</span> <button type="button" class="linkbtn" id="toHowW">'+(SOLE()?"How I work":"How we work")+'</button> <span class="muted">(four questions, asked after the last tool)</span></p>';
   h+='<section class="panel stack" aria-labelledby="askH"><div class="cardhead"><h2 id="askH">'+esc(t.name)+'</h2><span class="muted small" id="askCount">'+askCount(t,i,n)+'</span></div>'+
     '<div class="live" id="liveLights">'+liveHtml(t)+'</div>'+
-    (n>1?'<div class="row small"><button type="button" class="btn ghost" id="toGrid">Answer all tools in one grid</button><span class="muted">The same questions, one row per tool.</span></div>':"");
+    (n>1?'<div class="row small"><button type="button" class="btn ghost" id="toQF">One question at a time, for all tools</button><button type="button" class="btn ghost" id="toGrid">Answer all tools in one grid</button><span class="muted">The same questions. The grid suits a wide screen.</span></div>':"");
   // 3.1 (Paul, 1 Dec 2026, "8 + safeguards"): the questions that set the lights are on screen; everything else is
   // in one fold, More about this tool. Export and data location are asked on screen only for a tool added by hand,
   // since a blank export counts against it (journey review, 1 Dec 2026).
@@ -1321,11 +1400,7 @@ function renderAsk(){
     // W48-19 review (phase 4): choosing the answer we filled in, again, makes it the person's own: the mark goes.
     r.addEventListener("click",function(){if(r.checked&&isPre(t,f)){answeredPre(t,f);save();}});
     r.addEventListener("change",function(){
-    t[f]=r.value;leaveExample();answeredPre(t,f);
-    // A tool typed in that becomes a device or a program: answers filled in for other kinds of tool go.
-    if(f==="kind")applyDefaults(t);
-    if(f==="enc"||f==="upd")t.signin=deviceSignin(t);
-    if(f==="where"&&t.loc&&(r.value===DK||(r.value===EU)!==!!UKEU[t.loc])){t.loc="";var ls=document.getElementById("loc-"+k);if(ls)ls.value="";}
+    writeAnswer(t,f,r.value);
     if(rerender[f]){render();var e=document.getElementById(r.id);if(e)e.focus();
       if(f==="kind"){var st=document.getElementById("askStatus");if(st)st.textContent="Questions changed for "+r.value+": "+view.querySelectorAll("fieldset.q").length+" questions now.";}}else partial();});});});
   ["job","owner","renewal","approved"].forEach(function(f){var e=document.getElementById(f+"-"+k);e.addEventListener("input",function(){t[f]=e.value;leaveExample();partial();});});
@@ -1341,6 +1416,7 @@ function renderAsk(){
   var hw=document.getElementById("toHowW");if(hw)hw.addEventListener("click",toHowPage);
   var aq=document.getElementById("toAllQ");if(aq)aq.addEventListener("click",function(){state.allPage=true;render();window.scrollTo({top:0});focusHeading("#allH");});
   var tg=document.getElementById("toGrid");if(tg)tg.addEventListener("click",function(){state.grid=true;render();focusHeading("#gridH");});
+  var tq=document.getElementById("toQF");if(tq)tq.addEventListener("click",toQF);
   bindSaveRow();
   document.getElementById("nextT").addEventListener("click",function(){if(i===n-1){if(state.howSeen)go(4);else toHowPage();}else{state.cur++;render();window.scrollTo({top:0});focusHeading("#askH");}});
   // W48-19 review (phase 3): the live checks and the save prompt, after a redraw (said a moment later, once drawn).
@@ -1578,7 +1654,7 @@ function renderResults(){
     var fs=document.getElementById("firstStep"),nx=lines.filter(function(x){return !lineDone(x);})[0];if(fs){fs.innerHTML=firstStepHtml(nx);fs.hidden=!nx;}showPreview();});});
   bindStack();
   // W48-19 review (bug 3): "2 waiting for answers" opens the first of them in step 2.
-  view.querySelectorAll("[data-wait]").forEach(function(b){b.addEventListener("click",function(){var i=ts.findIndex(function(x){return x.key===b.dataset.wait;});if(i<0)return;state.cur=i;state.grid=false;state.howPage=false;go(3);});});
+  view.querySelectorAll("[data-wait]").forEach(function(b){b.addEventListener("click",function(){var i=ts.findIndex(function(x){return x.key===b.dataset.wait;});if(i<0)return;state.cur=i;state.grid=false;state.qmode=false;state.howPage=false;go(3);});});
   view.querySelectorAll("[data-hwhy]").forEach(function(b){b.addEventListener("click",function(){var r=document.getElementById(b.getAttribute("aria-controls")),o=b.getAttribute("aria-expanded")==="true";b.setAttribute("aria-expanded",o?"false":"true");r.hidden=o;});});
   view.querySelectorAll("[data-hf]").forEach(function(f){f.addEventListener("click",function(){view.querySelectorAll("[data-hf]").forEach(function(x){x.setAttribute("aria-pressed",x===f?"true":"false");});
     view.querySelectorAll("tr[data-hrow]").forEach(function(tr){var show=f.dataset.hf==="all"||f.dataset.hf===tr.dataset.hrow,nx=tr.nextElementSibling;tr.hidden=!show;if(nx&&nx.classList.contains("hwhy")){var b=tr.querySelector("[data-hwhy]");nx.hidden=!show||!b||b.getAttribute("aria-expanded")!=="true";}});
@@ -1588,7 +1664,7 @@ function renderResults(){
   document.getElementById("printIt").addEventListener("click",function(){window.print();});
   document.getElementById("saveFile").addEventListener("click",function(){saveToFile();document.getElementById("fileStatus").textContent="Saved. Look in your downloads folder.";});
   bindOpenFile(document.getElementById("openFile"),document.getElementById("fileStatus"));
-  var f=document.getElementById("finish");if(f)f.addEventListener("click",function(){state.cur=ts.findIndex(function(t){return !scored(t);});state.grid=false;state.howPage=false;go(3);});
+  var f=document.getElementById("finish");if(f)f.addEventListener("click",function(){state.cur=ts.findIndex(function(t){return !scored(t);});state.grid=false;state.qmode=false;state.howPage=false;go(3);});
   view.querySelectorAll("[data-dec]").forEach(function(s){s.addEventListener("change",function(){var t=ts.find(function(x){return x.key===s.dataset.dec;});t.decision=s.value;leaveExample();render();var e=document.getElementById(s.id);if(e)e.focus();var ds=document.getElementById("decStatus");if(ds&&(s.value==="Replace"||s.value==="Retire"||s.value==="Reduce dependency")&&cardFam(t))ds.textContent="Advice for "+t.name+" is under Thinking of changing a tool, below.";});});
   view.querySelectorAll("[data-next]").forEach(function(s){s.addEventListener("input",function(){var t=ts.find(function(x){return x.key===s.dataset.next;});t.next=s.value;leaveExample();save();});});
   view.querySelectorAll("[data-due]").forEach(function(s){s.addEventListener("change",function(){var t=ts.find(function(x){return x.key===s.dataset.due;});t.due=s.value;leaveExample();render();var e=document.getElementById(s.id);if(e)e.focus();});});
@@ -1596,10 +1672,10 @@ function renderResults(){
   cA.addEventListener("change",function(){state.cmpA=cA.value;state.cmpB="";render();document.getElementById("cmpA").focus();});
   cB.addEventListener("change",function(){state.cmpB=cB.value;render();document.getElementById("cmpB").focus();});
   view.querySelectorAll("[data-cmpb]").forEach(function(b){b.addEventListener("click",function(){state.cmpB=b.dataset.cmpb;render();var e=view.querySelector('[data-cmpb="'+b.dataset.cmpb+'"]');if(e)e.focus();});});
-  document.getElementById("back2").addEventListener("click",function(){state.grid=false;state.howPage=false;if(state.cur>=ts.length)state.cur=0;go(3);});
+  document.getElementById("back2").addEventListener("click",function(){state.grid=false;state.qmode=false;state.howPage=false;if(state.cur>=ts.length)state.cur=0;go(3);});
   // "Check it in step 2": that tool's questions, with More detail open and focused.
   view.querySelectorAll("[data-detail]").forEach(function(b){b.addEventListener("click",function(){var key=b.dataset.detail,i=ts.findIndex(function(x){return x.key===key;});if(i<0)return;
-    MORE_OPEN[key]=true;state.cur=i;state.grid=false;go(3);var s=view.querySelector("details.moredetail>summary");if(s){s.focus({preventScroll:true});s.scrollIntoView({block:"center"});}});});
+    MORE_OPEN[key]=true;state.cur=i;state.grid=false;state.qmode=false;go(3);var s=view.querySelector("details.moredetail>summary");if(s){s.focus({preventScroll:true});s.scrollIntoView({block:"center"});}});});
   var ca0=document.getElementById("clearAll");if(ca0)ca0.addEventListener("click",openClear);
   document.getElementById("copyRows").addEventListener("click",function(){copy(tsv());});
   document.getElementById("copyBoard").addEventListener("click",function(){copy(board());});

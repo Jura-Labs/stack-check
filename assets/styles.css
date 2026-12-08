@@ -607,3 +607,13 @@ td .prefill{margin:.25rem 0 0;font-size:.8rem;white-space:normal;}
 /* W48-19 review (phase 6): roles already used in the list, as one-tap buttons under "Who is responsible?" */
 .rolechips{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin-top:.4rem}
 .rolechips .rchip{min-height:32px;padding:.22rem .7rem;max-width:100%;overflow-wrap:anywhere}
+/* W48-19 review (phase 6): one question at a time, for all tools; fits a 320px phone without sideways scrolling */
+.qf #qfCount{margin:0;font-weight:600}
+.qf h2{margin:.2rem 0 0}
+.qfmean{margin:0;padding-left:1.1rem}
+.qftools{display:grid;gap:.7rem;min-width:0}
+.qftools .qft{min-width:0;border-top:1px solid var(--line);padding-top:.55rem}
+.qftools .qft legend,.qftools .qft label{overflow-wrap:anywhere}
+.qfown{display:block;font-weight:400;color:var(--muted)}
+.qftools .opt span{overflow-wrap:anywhere}
+.qfplace{margin-top:.2rem}

@@ -68,6 +68,157 @@ test("phase 6 (role chips): after the first answer, the roles used are one tap a
   expect(errors).toEqual([]);
 });
 
+// A mixed list: the Microsoft account, a key tool, a platform page, two kinds of device, a program, and a tool typed in.
+const MIXED = [{ lib: "microsoft-365" }, { lib: "mailchimp", a: { top: true } }, { lib: "facebook-page" }, { lib: "win10" }, { lib: "work-phones" }, { lib: "gimp" }, { name: "Our booking system" }];
+const FIELDS = ["kind", "owner", "account", "admins", "depend", "data", "signin", "enc", "upd", "recovery", "copy", "exp", "where", "based", "value", "fits"];
+async function setUp(page, org) {
+  await ownList(page, MIXED, org);
+  // Answers for all tools, so some answers are filled in and marked; then the key tool first, as step 2 does.
+  await page.evaluate(() => { state.all = { sso: "Most", mfa: "Yes", account: "Organisation", admins: "One person" }; applyAllDefaults(); state.tools.forEach(applyDefaults); topFirst(); });
+}
+// The same answer for the same tool and question, whichever way it is asked: a typed-in tool is online software.
+function pick(name, tool, values) {
+  const f = name.slice(0, name.indexOf("-"));
+  if (f === "kind") return "Software";
+  let h = 0; for (const c of f + "|" + tool) h = (h * 31 + c.charCodeAt(0)) % 997;
+  return values[h % values.length];
+}
+const nameOf = (page, key) => page.evaluate((k) => state.tools.find((t) => t.key === k).name, key);
+// Answers every question in a container by clicking the answer's label, as a person would (choosing a filled-in answer
+// again included). Returns the questions answered, as "tool name: field".
+async function answerAll(page, scope, done) {
+  for (let n = 0; n < 40; n++) {
+    const names = await page.evaluate((scope) => [...new Set([...document.querySelectorAll(scope + ' input[type=radio]')].map((r) => r.name))], scope);
+    const todo = names.filter((x) => !done.has(x) && FIELDS.includes(x.slice(0, x.indexOf("-"))));
+    if (!todo.length) break;
+    const name = todo[0];
+    const values = await page.evaluate((name) => [...document.querySelectorAll(`input[name="${name}"]`)].map((r) => r.value), name);
+    const tool = await nameOf(page, name.slice(name.indexOf("-") + 1));
+    const id = await page.evaluate(({ name, v }) => document.querySelector(`input[name="${name}"][value="${CSS.escape(v)}"]`).id, { name, v: pick(name, tool, values) });
+    await page.click(`label[for="${id}"]`);
+    done.add(name);
+  }
+}
+const stored = (page) => page.evaluate((F) => state.tools.map((t) => { const o = { name: t.name, pre: preList(t) || [] }; F.forEach((f) => { o[f] = t[f] || ""; }); o.pre = o.pre.slice().sort(); return o; }), FIELDS);
+
+for (const org of ["nonprofit", "sole"]) {
+  test(`phase 6 (question-first): the answers are the tool pages' answers, for the same choices (${org})`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await fresh(page);
+    // By the tool pages.
+    await setUp(page, org);
+    const keys = await page.evaluate(() => state.tools.map((t) => t.key));
+    const seenPages = [];
+    for (let i = 0; i < keys.length; i++) {
+      await toTool(page, i);
+      await page.fill("#owner-" + keys[i], i % 2 ? "Treasurer" : "Office manager");
+      const done = new Set();
+      await answerAll(page, "#view .bigqs", done);
+      seenPages.push(...[...done].map((x) => x.slice(0, x.indexOf("-")) + "|" + x.slice(x.indexOf("-") + 1)));
+    }
+    const byPages = await stored(page);
+
+    // The same list again, by question-first mode, from the tool page's button.
+    await setUp(page, org);
+    const keys2 = await page.evaluate(() => state.tools.map((t) => t.key));
+    await toTool(page, 0);
+    await page.click("#toQF");
+    await expect(page.locator("#qfH")).toBeFocused();
+    const seenQF = [];
+    for (let q = 0; q < 30; q++) {
+      const f = await page.evaluate(() => state.qf);
+      if (f === "owner") for (let i = 0; i < keys2.length; i++) await page.fill("#qfo-" + keys2[i], i % 2 ? "Treasurer" : "Office manager");
+      const done = new Set();
+      await answerAll(page, "#view .qftools", done);
+      seenQF.push(...[...done].map((x) => x.slice(0, x.indexOf("-")) + "|" + x.slice(x.indexOf("-") + 1)));
+      if ((await page.locator("#qfNext").textContent()) !== "Next question") break;
+      await page.click("#qfNext");
+    }
+    // Keys differ between the two lists; compare by position.
+    const norm = (seen, ks) => seen.map((s) => { const [f, k] = s.split("|"); return ks.indexOf(k) + ":" + f; }).sort();
+    expect(norm(seenQF, keys2)).toEqual(norm(seenPages, keys));
+    expect(await stored(page)).toEqual(byPages);
+    expect(await page.evaluate(() => state.tools.every(essentialsDone))).toBe(true);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("phase 6 (question-first): key tools first, each question only for the tools it applies to, and marks go when answered", async ({ page }) => {
+  const errors = watchErrors(page);
+  await fresh(page);
+  await setUp(page, "nonprofit");
+  await page.evaluate(() => { go(3); state.allPage = false; state.qmode = true; state.qf = "signin"; render(); });
+  const names = () => page.locator(".qftools .qft legend b").allTextContents();
+  // Sign-in: not for laptops or phones (they have their own two questions), as on the tool page.
+  expect(await names()).toEqual(["Mailchimp", "Microsoft 365", "Facebook and Instagram", "GIMP", "Our booking system"]);
+  await expect(page.locator(".qf")).toContainText("Not asked for Laptops on Windows 10, Work phones (iPhone or Android): it does not apply to them.");
+  await expect(page.locator(".qftools .qft").first()).toContainText("(key tool)");
+  // Filled in from the questions for all tools: marked, and counted.
+  await expect(page.locator("#qfCount")).toHaveText("Question 7 of 15: 4 of 5 tools answered. 4 were filled in by us: check them.");
+  const ms = page.getByRole("group", { name: /^Microsoft 365/ });
+  await expect(ms.locator(".prefill")).toContainText("We filled this in, check it");
+  // Choosing the same answer again makes it the person's own: the mark goes, as on the tool page.
+  await ms.locator("label", { hasText: "Yes, everyone" }).click();
+  await expect(ms.locator(".prefill")).toHaveCount(0);
+  expect(await page.evaluate(() => isPre(state.tools[1], "signin"))).toBe(false);
+  await expect(page.locator("#qfCount")).toHaveText("Question 7 of 15: 4 of 5 tools answered. 3 were filled in by us: check them.");
+  // A different answer: the mark goes too, and it is the stored value the tool page would write.
+  const mc = page.getByRole("group", { name: /^Mailchimp/ });
+  await mc.locator("label", { hasText: "No, just a password" }).click();
+  await expect(mc.locator(".prefill")).toHaveCount(0);
+  expect(await page.evaluate(() => [state.tools[0].signin, isPre(state.tools[0], "signin")])).toEqual(["No", false]);
+  // Locked if lost: only the two kinds of device, each with its own place to look.
+  await page.evaluate(() => { state.qf = "enc"; render(); });
+  expect(await names()).toEqual(["Laptops on Windows 10", "Work phones (iPhone or Android)"]);
+  await expect(page.getByRole("group", { name: /^Work phones/ })).toContainText("A passcode or PIN");
+  // Recovery is asked only where two-step sign-in is Yes (Microsoft 365, and the tool typed in, filled in from the questions for all tools), not for a program.
+  await page.evaluate(() => { state.qf = "recovery"; render(); });
+  expect(await names()).toEqual(["Microsoft 365", "Our booking system"]);
+  // Back to one tool at a time, and the grid offers this mode too.
+  await page.click("#qfPages");
+  await expect(page.locator("#askH")).toBeFocused();
+  await page.evaluate(() => { state.grid = true; render(); });
+  await page.click("#gridQF");
+  await expect(page.locator("#qfH")).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("phase 6 (question-first): no sideways scroll at 320px on any question, and the keyboard moves through them", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await fresh(page);
+  await setUp(page, "nonprofit");
+  await page.evaluate(() => { go(3); state.allPage = false; state.qmode = true; state.qf = "kind"; render(); });
+  const fs = await page.evaluate(() => qfList().map((q) => q.f));
+  for (const f of fs) {
+    await page.evaluate((f) => { state.qf = f; render(); }, f);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), f).toBeLessThanOrEqual(320);
+  }
+  await page.evaluate(() => { state.qf = "kind"; render(); });
+  await page.focus("#qfNext");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#qfH")).toBeFocused();
+  await expect(page.locator("#qfH")).toHaveText("Who is responsible for it?");
+  await expect(page.locator("#askStatus")).toHaveText(/Question 2 of \d+: 0 of 7 tools answered\./);
+  await page.click("#qfPrev");
+  await expect(page.locator("#qfH")).toHaveText("What kind of tool is it?");
+});
+
+for (const width of [320, 555, 1100]) for (const scheme of ["light", "dark"]) {
+  test(`axe: question-first mode, ${scheme}, ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme: scheme });
+    await fresh(page);
+    await setUp(page, "nonprofit");
+    await page.evaluate(() => { state.tools[2].owner = "Treasurer"; go(3); state.allPage = false; state.qmode = true; state.qf = "signin"; render(); });
+    let r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
+    await page.evaluate(() => { state.qf = "owner"; render(); });
+    await expect(page.locator(".rolechips").first()).toBeVisible();
+    r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
+  });
+}
+
 test("phase 6 (role chips): in the example, a role button is stopped like typing, and nothing changes", async ({ page }) => {
   await fresh(page);
   await page.evaluate(() => { state = example(); state.step = 3; state.cur = 3; render(); });
