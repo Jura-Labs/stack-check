@@ -499,7 +499,7 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
 .when.none{border:1px dashed var(--line);color:var(--muted)}
 .nobody{font-style:italic;text-decoration:underline wavy;text-underline-offset:3px}
 .pmark{font-weight:600}.pmark::before{content:"● " / "";color:var(--accent)}.pmark.s::before{content:"●● " / ""}
-.marks{display:flex;gap:.3rem}.mk i{display:inline-block;width:10px;height:10px}
+.marks{display:flex;gap:.7rem}.mk i{display:inline-block;width:10px;height:10px}
 .mk.ok i{border-radius:50%;background:var(--good)}.mk.warn i{background:var(--warn);clip-path:polygon(50% 0,100% 100%,0 100%)}.mk.bad i{background:var(--bad)}.mk.none i{border:1px dashed var(--muted)}
 .zones3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.7rem}
 .zone3{border:2px solid var(--line);border-radius:12px;padding:.7rem;display:grid;gap:.45rem;align-content:start;background:var(--surface)}
@@ -618,8 +618,11 @@ td .prefill{margin:.25rem 0 0;font-size:.8rem;white-space:normal;}
 .qftools .opt span{overflow-wrap:anywhere}
 .qfplace{margin-top:.2rem}
 /* W48-19 review (phase 6): a check that rests on an answer we filled in, not yet confirmed: a dotted ring and words */
-.mk.unc i{outline:2px dotted var(--ink,currentColor);outline-offset:2px}
+/* Fix round (a11y item 4): a thicker, wider dotted ring; .marks has room for it between marks. */
+.mk.unc i{outline:3px dotted var(--ink,currentColor);outline-offset:2px}
+.lstrip .shead{border-bottom:0;padding-bottom:0}
+.lstrip .shead .lname{font-size:.75rem;color:var(--muted)}
+.snum span{flex:none;width:10px;text-align:center;font-size:.7rem;line-height:1;color:var(--muted)}
 .pill.unconf{outline:1px dashed currentColor;outline-offset:1px}
 .pill .uc{font-weight:400}
-.lstrip li.hasunc{flex-wrap:wrap}
-.lstrip li.hasunc .linkbtn{flex-basis:100%;text-align:left}
+

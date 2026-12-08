@@ -369,12 +369,16 @@ function pictureHtml(done){
   if(!done.length)return "";
   var ord=[FIX,DECIDE,YEAR,"Keep"],rows=done.slice().sort(function(a,b){return ord.indexOf(action(a))-ord.indexOf(action(b));});
   var places={};done.forEach(function(t){places[placeOf(t)+"|"+siteOf(t)]=1;});var np=Object.keys(places).length;
-  return '<div class="picture"><div class="pstrip"><h3 id="stripH">Each tool\'s five checks</h3><p class="small muted">In order: '+CHECKS.map(function(c){return esc(checkName(c[0]));}).join(", ")+'. Circle OK, triangle Check, square Problem, dashed not checked yet.</p>'+
-    // W48-19 review (phase 6): a check resting on an answer we filled in, not yet confirmed, is ringed and says so; the
-    // tool's row links to its page to confirm. The key line is there only when one is.
-    (rows.some(function(t){return CHECKS.some(function(c){var v=checkVal(t,c[0]);return v&&v!=="Not checked"&&preChecks(t)[c[0]];});})?'<p class="small muted">A dotted ring: the check rests on an answer we filled in that you have not confirmed yet.</p>':"")+
-    '<ul class="lstrip" aria-labelledby="stripH">'+rows.map(function(t){var pc=preChecks(t),u=CHECKS.some(function(c){var v=checkVal(t,c[0]);return v&&v!=="Not checked"&&pc[c[0]];});
-      return '<li'+(u?' class="hasunc"':"")+'><span class="lname">'+esc(t.name)+'</span>'+checkMarks(t,pc)+(u?'<button type="button" class="linkbtn small" data-confirm="'+esc(t.key)+'" aria-label="Filled in, not confirmed: confirm the answers for '+esc(t.name)+'">Filled in, not confirmed</button>':"")+'</li>';}).join("")+'</ul></div>'+
+  return '<div class="picture"><div class="pstrip"><h3 id="stripH">Each tool\'s five checks</h3><p class="small muted" id="stripKey">The marks on every row are in the same order: '+CHECKS.map(function(c,i){return (i+1)+" "+esc(checkName(c[0]));}).join(", ")+'. Circle OK, triangle Check, square Problem, dashed not checked yet.</p>'+
+    // W48-19 review (phase 6): a check that depends on an answer we filled in, not yet confirmed, is ringed and says so.
+    // Paul, 8 Dec 2026 (fix round): one line for the page, not a link on each row; its button goes to the first tool
+    // with such a check (that tool's page then names its questions). The line is there only when one is.
+    (function(){var u=rows.filter(function(t){var pc=preChecks(t);return CHECKS.some(function(c){var v=checkVal(t,c[0]);return v&&v!=="Not checked"&&pc[c[0]];});});
+      return u.length?'<p class="small muted" id="uncLine">A dotted ring: '+(u.length===1?"a check depends":"some checks depend")+' on answers we filled in. <button type="button" class="linkbtn small" data-confirm="'+esc(u[0].key)+'">Go to them in step 2</button></p>':"";})()+
+    // Fix round (a11y item 3): a row of numbers over the marks, 1 to 5, matching the key above. Hidden from screen
+    // readers: each mark already says its check's name.
+    '<ul class="lstrip" aria-labelledby="stripH"><li class="shead" aria-hidden="true"><span class="lname">Checks</span><span class="marks snum">'+CHECKS.map(function(c,i){return '<span title="'+esc(checkName(c[0]))+'">'+(i+1)+'</span>';}).join("")+'</span></li>'+rows.map(function(t){var pc=preChecks(t);
+      return '<li><span class="lname">'+esc(t.name)+'</span>'+checkMarks(t,pc)+'</li>';}).join("")+'</ul></div>'+
     '<div class="pmap"><button type="button" class="mthumb" id="mapThumb">'+overviewMap(done,true)+'<span>Where your information is kept: '+plural(np,"place")+'. <b>Open the map</b></span></button></div></div>';
 }
 // W48-19 review (phase 2, item 7): a reason to come back. The line about the monthly terms check shows only when the
@@ -505,6 +509,13 @@ function preChecks(t){var out={},base=CHECKS.map(function(c){return checkVal(t,c
       CHECKS.forEach(function(k,i){if(!out[k[0]]&&checkVal(c,k[0])!==base[i])out[k[0]]=f;});});});
   return out;}
 var UNCONF="filled in, not confirmed";
+// A question's words, for naming it: as on the tool's page, or with where it is when it is under More questions.
+var MORE_Q={where:"Where is the information kept?",based:"Where is the supplier based?",open:"Could another supplier run the same software for you?",exp:"Can you download all your information?",terms:"Do you have a written agreement about people's information?"};
+function qName(t,f){var x=toolQs(t).filter(function(q){return q.f===f;})[0];return x?x.legend:(MORE_Q[f]||f)+" (in More questions)";}
+// How many of this tool's checks depend on an answer we filled in that is under More questions (not on the page).
+function sumFlag(t){var n=preMore(t);return n?" ("+(n===1?"1 answer":n+" answers")+" we filled in to check)":"";}
+function preMore(t){var pc=preChecks(t),on=toolQs(t).map(function(x){return x.f;}),v=liveVals(t);
+  return CHECKS.filter(function(c,i){var f=pc[c[0]];return f&&v[i]&&v[i]!=="Not checked"&&on.indexOf(f)<0;}).map(function(c){return pc[c[0]];}).filter(function(f,i,a){return a.indexOf(f)===i;}).length;}
 // The person answered (or chose the same answer again): the mark goes.
 function answeredPre(t,f){if(!isPre(t,f))return;markPre(t,f,false);var e=document.getElementById("pre-"+f+"-"+t.key);if(e)e.remove();}
 
@@ -1171,17 +1182,20 @@ function liveReason(t,vals){var i=vals.indexOf("Red");if(i<0)return "";var k=CHE
   return k==="value"?"You said it is hardly used, or you cannot afford it.":(w[k]||[])[0]||"";}
 function liveHtml(t){
   liveSync();var v=liveVals(t);if(PROBLEM_KEY===null&&v.indexOf("Red")>=0)PROBLEM_KEY=t.key;
-  // W48-19 review (phase 6): a check shown that rests on an answer we filled in says so, with a way to confirm it.
-  var pc=preChecks(t),un=CHECKS.filter(function(c,i){return v[i]&&v[i]!=="Not checked"&&pc[c[0]];}).length;
+  // W48-19 review (phase 6): a check shown that depends on an answer we filled in says so, with a way to go to it.
+  // Paul, 8 Dec 2026 (fix round): "Go to the answers we filled in", naming the questions still to confirm.
+  var pc=preChecks(t),uc=CHECKS.filter(function(c,i){return v[i]&&v[i]!=="Not checked"&&pc[c[0]];}),un=uc.length,
+    qs=uc.map(function(c){return pc[c[0]];}).filter(function(f,i,a){return a.indexOf(f)===i;}).map(function(f){return qName(t,f);});
   return '<p class="small muted livehead">The five checks so far</p><ul class="live5">'+CHECKS.map(function(c,i){var x=v[i],cl=x==="Green"?"ok":x==="Amber"?"warn":x==="Red"?"bad":"none",u=x&&x!=="Not checked"&&pc[c[0]];
     return '<li class="pill '+cl+(u?" unconf":"")+'"><i aria-hidden="true"></i>'+esc(checkName(c[0]))+': '+liveWord(x)+(u?' <span class="uc">('+UNCONF+')</span>':"")+'</li>';}).join("")+'</ul>'+
-    (un?'<p class="small"><button type="button" class="linkbtn" data-confirm="'+esc(t.key)+'">Confirm the answers we filled in</button><span class="muted"> '+(un===1?"One check rests":"Some checks rest")+' on them.</span></p>':"")+
+    (un?'<p class="small" id="uncLive"><button type="button" class="linkbtn" data-confirm="'+esc(t.key)+'">Go to the answers we filled in</button><span class="muted"> '+(un===1?"One check depends":"Some checks depend")+' on '+(qs.length===1?"it":"them")+': '+esc(qs.join("; "))+'.</span></p>':"")+
     (PROBLEM_KEY===t.key&&v.indexOf("Red")>=0?'<p class="small problemnote"><b>Problem</b> means something is wrong. '+esc(checkName(CHECKS[v.indexOf("Red")][0])+": "+liveReason(t,v))+'</p>':"");
 }
 // Said once per change, politely, only when a check's value changes (not on every key press), and never on arrival.
 function liveUpdate(t,later){
   liveSync();var v=liveVals(t),box=document.getElementById("liveLights");
   if(box){var html=liveHtml(t);if(box.innerHTML!==html)box.innerHTML=html;}
+  var sf=view.querySelector("details.moredetail .sumflag");if(sf){var fx=sumFlag(t);if(sf.textContent!==fx)sf.textContent=fx;}
   var msg="";
   if(LIVE.key===t.key&&LIVE.vals){var ch=[];v.forEach(function(x,i){if(x&&x!==LIVE.vals[i])ch.push(checkName(CHECKS[i][0])+" now shows "+liveWord(x)+".");});msg=ch.join(" ");
     if(msg&&PROBLEM_KEY===t.key&&v.indexOf("Red")>=0&&LIVE.vals.indexOf("Red")<0)msg+=" "+liveReason(t,v)};
@@ -1207,7 +1221,8 @@ function drawSavePrompt(){
   // Focus goes to the next button: Next tool, or Next question in question-first mode (fix round, a11y item 1).
   document.getElementById("savePromptLater").addEventListener("click",function(){SAVE_SHOW=false;s.innerHTML="";var nx=document.getElementById("nextT")||document.getElementById("qfNext");if(nx)nx.focus();});
 }
-function askCount(t,i,n){var a=state.tools.filter(essentialsDone).length,f=askFields(t),q=f.filter(function(x){return !!t[x];}).length;
+// Fix round (audience item 7): an answer we filled in is not counted as answered until the person confirms it.
+function askCount(t,i,n){var a=state.tools.filter(essentialsDone).length,f=askFields(t),q=f.filter(function(x){return !!t[x]&&!isPre(t,x);}).length;
   var tops=topTools(),ti=tops.indexOf(t);
   return "Tool "+(i+1)+" of "+n+(ti>=0?", key tool "+(ti+1)+" of "+tops.length:"")+". "+(essentialsDone(t)?(q===f.length?"Answered.":"Answered: "+q+" of "+f.length+" questions."):q+" of "+f.length+" questions answered.")+(n>1?" "+a+" of "+n+" tools answered.":"");}
 function toHowPage(){state.howPage=true;render();window.scrollTo({top:0});focusHeading("#howH");}
@@ -1312,8 +1327,9 @@ function qfList(){var q={};state.tools.forEach(function(t){toolQs(t).forEach(fun
 // The question's own words, as most of the tools it applies to ask it (a laptop's or a program's own words show under its name).
 function qfHead(items){var n={},best=null;items.forEach(function(it){n[it.x.legend]=(n[it.x.legend]||0)+1;if(!best||n[it.x.legend]>n[best.legend])best=it.x;});return best;}
 function qfDone(t,f){return f==="owner"?!!String(t.owner||"").trim():!!t[f];}
-function qfCountText(qs,qi){var q=qs[qi],a=q.items.filter(function(it){return qfDone(it.t,q.f);}).length,p=q.items.filter(function(it){return isPre(it.t,q.f);}).length;
-  return "Question "+(qi+1)+" of "+qs.length+": "+a+" of "+plural(q.items.length,"tool")+" answered."+(p?" "+(p===1?"1 was":p+" were")+" filled in by us: check "+(p===1?"it":"them")+".":"");}
+// Fix round (audience item 7): the count is of this question only, and leaves out answers we filled in.
+function qfCountText(qs,qi){var q=qs[qi],p=q.items.filter(function(it){return isPre(it.t,q.f);}).length,a=q.items.filter(function(it){return qfDone(it.t,q.f)&&!isPre(it.t,q.f);}).length;
+  return "Question "+(qi+1)+" of "+qs.length+". This question is answered for "+a+" of "+plural(q.items.length,"tool")+"."+(p?" "+(p===1?"1 more was":p+" more were")+" filled in by us: check "+(p===1?"it":"them")+".":"");}
 function qfTool(t,f,x,head){
   var key=t.key,k=esc(key),own=x.legend!==head.legend?'<span class="qfown small">'+esc(x.legend)+'</span>':"",tag=t.top===true?' <span class="small muted">(key tool)</span>':"";
   if(f==="owner")return '<div class="field qft"><label for="qfo-'+k+'">'+esc(t.name)+tag+'</label><input type="text" id="qfo-'+k+'" data-qfo="'+k+'" value="'+esc(t.owner)+'" placeholder="'+(SOLE()?"Me":"For example: Treasurer")+'">'+roleChips(t,"qfo-"+key)+'</div>';
@@ -1407,7 +1423,7 @@ function renderAsk(){
   if(personal(t)&&!d&&!loc)h+='<div class="pause" role="note"><b>It holds people\'s details.</b><span>You need a written agreement with the supplier about people\'s information, and you may need a written risk check (a DPIA).</span></div>';
   // More about this tool: optional, and closed unless opened on this tool before.
   var crit=t.depend==="Critical"&&!d&&!loc;
-  h+='<details class="facts moredetail" data-key="'+esc(k)+'"'+(MORE_OPEN[k]?" open":"")+'><summary>More questions (optional)</summary><div class="s11 stack">'+factsPanel(t)+
+  h+='<details class="facts moredetail" data-key="'+esc(k)+'"'+(MORE_OPEN[k]?" open":"")+'><summary>More questions (optional)<span class="small sumflag">'+esc(sumFlag(t))+'</span></summary><div class="s11 stack">'+factsPanel(t)+
     // W48-19 review (wording): the optional questions in labelled groups, each saying what it unlocks and how many questions it has.
     grp("About this tool","Shows tools that may do the same job.",txt("job",t,sole?"What I use it for":"What we use it for","Writing it down makes duplicates obvious.","For example: shared files")+(t.lib?kindQ(t):""))+
     grp("Costs and renewals","Unlocks your renewal list (Coming up) and the yearly cost in the results.",txt("users",t,"How many people use it","","0","number")+
@@ -1442,7 +1458,7 @@ function renderAsk(){
   var rerender={kind:1,data:1,depend:1,signin:1};
   Object.keys(OPT).forEach(function(f){view.querySelectorAll('input[name="'+f+'-'+k+'"]').forEach(function(r){
     // W48-19 review (phase 4): choosing the answer we filled in, again, makes it the person's own: the mark goes.
-    r.addEventListener("click",function(){if(r.checked&&isPre(t,f)){answeredPre(t,f);save();liveUpdate(t,false);}});
+    r.addEventListener("click",function(){if(r.checked&&isPre(t,f)){answeredPre(t,f);partial();}});
     r.addEventListener("change",function(){
     writeAnswer(t,f,r.value);
     if(rerender[f]){render();var e=document.getElementById(r.id);if(e)e.focus();
@@ -1546,7 +1562,7 @@ function renderResults(){
     (paceText()?'<p class="small muted">'+(SOLE()?"My":"Our")+' approach to new technology: '+esc((SOLE()?paceText():paceText().charAt(0).toLowerCase()+paceText().slice(1)))+'.</p>':"")+
     '<p class="small muted">Your priorities set the order. Serious problems always show.</p></div></div></section>';
   h+='<section class="stack" aria-labelledby="prioH"><div class="s4 stack"><h2 id="prioH">Every action, in order</h2>'+(slow&&entries.length?'<p class="small">You said skills or time hold you back, so start each action with its first step, and do one at a time.</p>':"")+'<p class="muted">'+(entries.length?"Everything not listed here can stay as it is. Look at this list again once a year.":"Nothing needs attention. Look at this list again once a year, or when "+(SOLE()?"you start":"someone starts")+" using a new tool.")+(notYet.length?" "+(notYet.length===1?"1 tool is":notYet.length+" tools are")+" waiting for answers, and not checked yet.":"")+'</p>'+
-    (anyNote?'<p class="small muted" id="srcIntro">Some answers were filled in for you from the suppliers\' own pages, or are still blank. Where a step below rests on one, it says so, with a link to check it.</p>':"")+'</div>';
+    (anyNote?'<p class="small muted" id="srcIntro">Some answers were filled in for you from the suppliers\' own pages, or are still blank. Where a step below depends on one, it says so, with a link to check it.</p>':"")+'</div>';
   if(entries.length)h+='<ol class="prio">'+entries.map(function(e){return e.html;}).join("")+'</ol>';
   h+=forBoardHtml(done,fix,dec);
   // Register v2.3: tools that stay "Keep" but have one of the new ambers still get their step (audience walk, 30 Nov 2026).

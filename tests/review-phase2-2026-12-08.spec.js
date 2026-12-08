@@ -79,12 +79,16 @@ test("2: each tool's five checks are open above the plan, with shapes and words;
   await page.evaluate(() => go(4)); // the example
   const strip = page.locator("section.todo .picture ul.lstrip");
   await expect(strip).toBeVisible();
-  await expect(strip.locator("li")).toHaveCount(9);
+  await expect(strip.locator("li:not(.shead)")).toHaveCount(9);
+  // Fix round (a11y item 3): numbers 1 to 5 over the marks, matching the key, hidden from screen readers.
+  await expect(strip.locator("li.shead")).toHaveAttribute("aria-hidden", "true");
+  await expect(strip.locator("li.shead .snum span")).toHaveText(["1", "2", "3", "4", "5"]);
+  await expect(page.locator("#stripKey")).toContainText("The marks on every row are in the same order: 1 Safe to use, 2 Someone in charge, 3 Free to leave, 4 Worth the cost, 5 Fits our values.");
   // Above the plan, and the first tools are the ones to fix.
   expect(await page.evaluate(() => !!(document.querySelector(".picture").compareDocumentPosition(document.querySelector("section.todo .plan")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   // Never colour alone: each mark has a shape class and its words for a screen reader.
-  await expect(strip.locator("li").first().locator(".mk")).toHaveCount(5);
-  await expect(strip.locator("li").first().locator(".vh").first()).toHaveText(/^Safe to use: (OK|Check|Problem|Not checked)$/);
+  await expect(strip.locator("li:not(.shead)").first().locator(".mk")).toHaveCount(5);
+  await expect(strip.locator("li:not(.shead)").first().locator(".vh").first()).toHaveText(/^Safe to use: (OK|Check|Problem|Not checked)$/);
   // The small map is a button; Enter opens the fold with the map and moves focus to its heading.
   await page.evaluate(() => { const f = document.querySelector('details[data-fold="fits"]'); f.open = false; state.foldFits = false; });
   const thumb = page.locator("#mapThumb");

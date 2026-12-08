@@ -117,6 +117,33 @@ test("key tools (Paul's decision): choosing one is the person's answer, Critical
   expect(errors).toEqual([]);
 });
 
+test("marker (Paul's decision): a check is marked only when another answer to the filled-in question would change it", async ({ page }) => {
+  await fresh(page);
+  // Nobody responsible: Someone in charge is a Problem whatever the filled-in access answer says, so it is not marked.
+  await ownList(page, [{ lib: "mailchimp", a: Object.assign({}, FULL, { owner: "" }) }]);
+  const r = await page.evaluate(() => {
+    const t = state.tools[0]; t.admins = "Two or more"; markPre(t, "admins", true);
+    const a = preChecks(t).control || "";
+    t.owner = "Office manager"; // now the access answer decides between OK and Problem: marked
+    return [a, preChecks(t).control, control(t)];
+  });
+  expect(r).toEqual(["", "admins", r[2]]);
+});
+
+test("item 7: counts leave out answers we filled in; question-first counts this question only", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "mailchimp" }, { lib: "zoom" }]);
+  await page.evaluate(() => { state.all = { account: "Organisation", admins: "Two or more" }; applyAllDefaults(); });
+  await toTool(page, 0);
+  // Two answers are filled in (account, access): neither counts until the person answers.
+  await expect(page.locator("#askCount")).toHaveText(/^Tool 1 of 2\. 0 of \d+ questions answered\./);
+  await page.getByRole("group", { name: "Whose name is the account in?" }).locator("label", { hasText: "The organisation's" }).click();
+  await expect(page.locator("#askCount")).toHaveText(/^Tool 1 of 2\. 1 of \d+ questions answered\./);
+  await page.evaluate(() => { state.qmode = true; state.qf = "admins"; render(); });
+  await expect(page.locator("#qfCount")).toHaveText("Question 3 of 9. This question is answered for 0 of 2 tools. 2 more were filled in by us: check them.");
+  await expect(page.locator("#qfCount")).not.toContainText("tools answered");
+});
+
 test("key tools: a file saved before the decision opens with the key tools' Critical as the person's answer", async ({ page }) => {
   await fresh(page);
   const out = await page.evaluate(() => {

@@ -154,14 +154,14 @@ test("phase 6 (question-first): key tools first, each question only for the tool
   await expect(page.locator(".qf")).toContainText("Not asked for Laptops on Windows 10, Work phones (iPhone or Android): it does not apply to them.");
   await expect(page.locator(".qftools .qft").first()).toContainText("(key tool)");
   // Filled in from the questions for all tools: marked, and counted.
-  await expect(page.locator("#qfCount")).toHaveText("Question 7 of 15: 4 of 5 tools answered. 4 were filled in by us: check them.");
+  await expect(page.locator("#qfCount")).toHaveText("Question 7 of 15. This question is answered for 0 of 5 tools. 4 more were filled in by us: check them.");
   const ms = page.getByRole("group", { name: /^Microsoft 365/ });
   await expect(ms.locator(".prefill")).toContainText("We filled this in, check it");
   // Choosing the same answer again makes it the person's own: the mark goes, as on the tool page.
   await ms.locator("label", { hasText: "Yes, everyone" }).click();
   await expect(ms.locator(".prefill")).toHaveCount(0);
   expect(await page.evaluate(() => isPre(state.tools[1], "signin"))).toBe(false);
-  await expect(page.locator("#qfCount")).toHaveText("Question 7 of 15: 4 of 5 tools answered. 3 were filled in by us: check them.");
+  await expect(page.locator("#qfCount")).toHaveText("Question 7 of 15. This question is answered for 1 of 5 tools. 3 more were filled in by us: check them.");
   // A different answer: the mark goes too, and it is the stored value the tool page would write.
   const mc = page.getByRole("group", { name: /^Mailchimp/ });
   await mc.locator("label", { hasText: "No, just a password" }).click();
@@ -198,7 +198,7 @@ test("phase 6 (question-first): no sideways scroll at 320px on any question, and
   await page.keyboard.press("Enter");
   await expect(page.locator("#qfH")).toBeFocused();
   await expect(page.locator("#qfH")).toHaveText("Who is responsible for it?");
-  await expect(page.locator("#askStatus")).toHaveText(/Question 2 of \d+: 0 of 7 tools answered\./);
+  await expect(page.locator("#askStatus")).toHaveText(/Question 2 of \d+\. This question is answered for 0 of 7 tools\./);
   await page.click("#qfPrev");
   await expect(page.locator("#qfH")).toHaveText("What kind of tool is it?");
 });
@@ -240,19 +240,26 @@ test("phase 6 (trust): a check resting on an answer we filled in says so, in the
   await fresh(page);
   await unconfirmed(page);
   const before = await page.evaluate(() => state.tools.map((t) => CHECKS.map((c) => checkVal(t, c[0]))));
-  // The live checks: Safe to use shows OK, and says it rests on an answer not confirmed.
+  // The live checks: Safe to use shows OK, and says it depends on an answer not confirmed (Paul, 8 Dec 2026, fix round:
+  // "Go to the answers we filled in", naming the questions, one of them under More questions).
   await toTool(page, 0);
   const safe = page.locator("#liveLights .pill").first();
   await expect(safe).toHaveText("Safe to use: OK (filled in, not confirmed)");
-  await expect(page.locator("#liveLights")).toContainText("Confirm the answers we filled in");
-  // The results' strip: the same, as a dotted ring with words for screen readers, and a link to confirm.
+  await expect(page.locator("#uncLive")).toContainText("Go to the answers we filled in");
+  await expect(page.locator("#uncLive")).toContainText("Does everyone sign in with a second step, such as a code from their phone?");
+  await expect(page.locator("#uncLive")).toContainText("(in More questions)");
+  await expect(page.locator("#liveLights")).not.toContainText("rests on");
+  // More questions says it holds answers we filled in that a check depends on.
+  await expect(page.locator("details.moredetail > summary")).toContainText(/\(\d answers? we filled in to check\)/);
+  // The results' strip: the same, as a dotted ring with words for screen readers, and one line for the page.
   await page.evaluate(() => go(4));
   const row = page.locator(".lstrip li", { hasText: "Microsoft 365" });
   await expect(row.locator(".mk.unc").first()).toHaveAttribute("title", "Safe to use (filled in, not confirmed)");
   await expect(row.locator(".mk.unc .vh").first()).toHaveText("Safe to use: OK (filled in, not confirmed)");
-  await expect(page.locator(".pstrip")).toContainText("A dotted ring: the check rests on an answer we filled in that you have not confirmed yet.");
-  // The link opens the tool's page at that answer.
-  await row.getByRole("button", { name: "Filled in, not confirmed: confirm the answers for Microsoft 365" }).click();
+  await expect(page.locator("#uncLine")).toHaveText("A dotted ring: a check depends on answers we filled in. Go to them in step 2");
+  await expect(page.locator(".lstrip [data-confirm]")).toHaveCount(0);
+  // The line's button opens the tool's page at that answer.
+  await page.locator("#uncLine").getByRole("button", { name: "Go to them in step 2" }).click();
   await expect(page.locator("#askH")).toHaveText("Microsoft 365");
   const focused = await page.evaluate(() => document.activeElement.name);
   expect(focused).toBe("signin-" + (await page.evaluate(() => state.tools[0].key)));
@@ -267,8 +274,10 @@ test("phase 6 (trust): a check resting on an answer we filled in says so, in the
   await page.evaluate(() => { const t = state.tools[0]; ["where", "based", "exp", "open"].forEach((f) => { if (isPre(t, f)) { const r = document.querySelector(`input[name="${f}-${t.key}"]:checked`); r.click(); } }); });
   await expect(page.locator("#liveLights .pill.unconf")).toHaveCount(0);
   await expect(page.locator("#liveLights [data-confirm]")).toHaveCount(0);
+  await expect(page.locator("details.moredetail > summary")).not.toContainText("we filled in to check");
   await page.evaluate(() => go(4));
   await expect(page.locator(".lstrip li", { hasText: "Microsoft 365" }).locator(".mk.unc")).toHaveCount(0);
+  await expect(page.locator("#uncLine")).toHaveCount(0);
   // The lights themselves never changed.
   expect(await page.evaluate(() => state.tools.map((t) => CHECKS.map((c) => checkVal(t, c[0]))))).toEqual(before);
   expect(errors).toEqual([]);
@@ -279,6 +288,7 @@ test("phase 6 (trust): the example has no unconfirmed answers, so its results ar
   await step(page, 3);
   await expect(page.locator(".mk.unc")).toHaveCount(0);
   await expect(page.locator(".lstrip [data-confirm]")).toHaveCount(0);
+  await expect(page.locator("#uncLine")).toHaveCount(0);
 });
 
 for (const scheme of ["light", "dark"]) for (const width of [320, 555, 1100]) {
@@ -323,7 +333,7 @@ test("phase 6 (question-first): a role typed for one tool is a button for the ne
   await page.keyboard.press("Enter");
   await expect(page.locator("#qfo-" + keys[1])).toHaveValue("Treasurer");
   expect(await page.evaluate(() => state.tools.map((t) => t.owner))).toEqual(["Treasurer", "Treasurer", ""]);
-  await expect(page.locator("#qfCount")).toHaveText(/: 2 of 3 tools answered\./);
+  await expect(page.locator("#qfCount")).toHaveText(/\. This question is answered for 2 of 3 tools\./);
   // The grid's suggestions follow a box once it is left, too.
   await page.evaluate(() => { state.qmode = false; state.grid = true; render(); });
   await page.fill(`[data-owner="${keys[2]}"]`, "Office manager");
