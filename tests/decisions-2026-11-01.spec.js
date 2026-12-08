@@ -59,9 +59,10 @@ test("the new not-for-profit tools are in the main list, with a checked date and
     return !t || SEARCH_ONLY[id] || ["2026-10-28", "2026-11-01"].indexOf(t.checked) < 0 || ["UK", "DK", "EU", "Global"].indexOf(t.region) < 0 || !(t.src || []).length;
   }), NEW);
   expect(bad).toEqual([]);
-  // Main list = every library entry less the search-only ones (README "89 common tools").
-  expect(await page.evaluate(() => { let all = 0, main = 0; LIB.forEach((g) => g.items.forEach((t) => { all++; if (!SEARCH_ONLY[t.id]) main++; })); return [all, main]; })).toEqual([111, 89]);
-  expect(fs.readFileSync("README.md", "utf8")).toContain("a list of 89 common tools");
+  // Main list = every library entry less the search-only ones (README "92 common tools"; W48-19 review, 8 Dec 2026: three
+  // more devices, and Google Analytics 4 on the main list in the UK only).
+  expect(await page.evaluate(() => { let all = 0, main = 0; LIB.forEach((g) => g.items.forEach((t) => { all++; if (!SEARCH_ONLY[t.id]) main++; })); return [all, main]; })).toEqual([114, 92]);
+  expect(fs.readFileSync("README.md", "utf8")).toContain("a list of 92 common tools (93 in the UK; more if\n   you search)");
 });
 
 test("5b: an entry with a free option a small charity can use says Free, and names it", async ({ page }) => {

@@ -33,7 +33,7 @@ test("jobs: one job at a time, with Next, Skip and Previous, and the heading and
   await expect(page.locator("#pickH")).toHaveText("Find your tools, one job at a time");
   const jobs = await page.evaluate(() => JOBS.map((j, i) => jobQ(i)));
   expect(jobs).toHaveLength(10);
-  expect(jobs[0]).toBe("How do you send email and keep shared files?");
+  expect(jobs[0]).toBe("How do you send email, keep shared files and keep passwords?"); // W48-19 review: passwords moved to job 1
   expect(jobs[2]).toBe("How do you keep in touch with supporters and send newsletters?"); // a charity's word
   await expect(page.locator("section.job[data-job]")).toHaveCount(10);
   await expect(page.locator("#jobProgress")).toHaveText("Job 1 of 10.");

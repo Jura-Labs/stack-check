@@ -29,8 +29,8 @@ Three steps:
 
 1. **Your tools.** Say who it is for (a charity, a cultural organisation or a sole
    trader, and where), then find your tools one everyday job at a time ("How do
-   you send newsletters?"), or search a list of 89 common tools (more if you
-   search), or add your own.
+   you send newsletters?"), or search a list of 92 common tools (93 in the UK; more if
+   you search), or add your own.
 2. **The questions.** About ten for each tool, one page per tool with answers that
    say what each choice means, or all tools at once in one grid. Facts about each
    supplier are filled in from the supplier's own pages. Everything else is

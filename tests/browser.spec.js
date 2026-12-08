@@ -236,5 +236,6 @@ test("business tools are not in the main list, but a search finds them", async (
   await page.fill("#findTool", "");
   await expect(page.locator('button.chip[data-lib="brightpay"]')).toBeHidden();
   // On the main list: 111 entries less 22 found by search only (Copilot added 30 Nov 2026).
-  expect(await page.evaluate(() => { let n = 0; LIB.forEach((g) => g.items.forEach((t) => { if (!SEARCH_ONLY[t.id]) n++; })); return n; })).toBe(89);
+  // W48-19 review (8 Dec 2026): three more devices, so 114 less 22.
+  expect(await page.evaluate(() => { let n = 0; LIB.forEach((g) => g.items.forEach((t) => { if (!SEARCH_ONLY[t.id]) n++; })); return n; })).toBe(92);
 });

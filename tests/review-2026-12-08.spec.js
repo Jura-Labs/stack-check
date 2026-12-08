@@ -233,3 +233,87 @@ test("1a-9: chips read as the tool's name, with the tick drawn by the style shee
   expect(await tick.evaluate((e) => { const s = getComputedStyle(e); return [s.opacity, s.borderRightWidth !== "0px", s.borderBottomWidth !== "0px", e.getBoundingClientRect().width > 0]; })).toEqual(["1", true, true, true]);
   await expect(page.getByRole("button", { name: "Microsoft 365", exact: true })).toHaveCount(1);
 });
+
+// ---------- 1b: the job list ----------
+async function startList(page, loc = "UK", home) {
+  await fresh(page);
+  await page.locator(`#view input[name="loc"][value="${loc}"]`).evaluate((e) => e.click());
+  if (home) await page.selectOption("#home", home);
+  await page.click("#startNew");
+  await page.waitForFunction(() => state.step === 2);
+}
+const jobGroups = (page, n) => page.evaluate((n) => { state.job = n; render(); return [...document.querySelectorAll(`section.job[data-job="${n}"] .group > h3`)].map((h) => h.textContent); }, n);
+const shownChips = (page, n) => page.evaluate((n) => { state.job = n; render(); return [...document.querySelectorAll(`section.job[data-job="${n}"] [data-lib]`)].filter((c) => !c.hidden && c.getClientRects().length).map((c) => c.dataset.lib); }, n);
+
+test("1b: job 1 asks about passwords too; job 9 is the other everyday tools; job 7 names advertising", async ({ page }) => {
+  await startList(page);
+  expect(await page.evaluate(() => [0, 6, 8].map(jobQ))).toEqual([
+    "How do you send email, keep shared files and keep passwords?",
+    "Where are you on social media, and where do you advertise?",
+    "What other everyday tools do you use, for tasks, notes or graphics?",
+  ]);
+  expect(await jobGroups(page, 0)).toEqual(["Email, documents and files", "Passwords"]);
+  const pw = await shownChips(page, 0);
+  for (const id of ["1password", "bitwarden", "lastpass", "keepassxc"]) expect(pw).toContain(id);
+  expect(await jobGroups(page, 8)).toEqual(["Other everyday tools", "Design"]);
+  const other = await shownChips(page, 8);
+  expect(other.filter((id) => BYID_PW.includes(id))).toEqual([]);
+  expect(other).toContain("trello");
+  // A password manager is never taken for the main account people sign in with (that is an email and files tool).
+  expect(await page.evaluate(() => mainAccount([fromLib(BYID.bitwarden)]))).toBeNull();
+});
+const BYID_PW = ["1password", "bitwarden", "lastpass", "proton-pass", "keepassxc"];
+
+test("1b: job 2 says Teams and Meet count as part of Microsoft 365 and Google Workspace", async ({ page }) => {
+  await startList(page);
+  await page.evaluate(() => { state.job = 1; render(); });
+  await expect(page.locator('section.job[data-job="1"] .jobnote')).toHaveText("Teams, OneDrive and SharePoint count as Microsoft 365. Meet and Drive count as Google Workspace. Tick them on job 1.");
+  await expect(page.locator('section.job[data-job="0"] .jobnote')).toHaveCount(0);
+});
+
+test("1b: Google Analytics 4 is a chip on job 6 in the UK, and search-only elsewhere", async ({ page }) => {
+  await startList(page, "UK");
+  expect(await shownChips(page, 5)).toContain("google-analytics-4");
+  expect(await shownChips(page, 5)).not.toContain("plausible-analytics");
+  await startList(page, "EU", "DK");
+  expect(await shownChips(page, 5)).not.toContain("google-analytics-4");
+  await page.fill("#findTool", "ga4");
+  await expect(page.locator('button.chip[data-lib="google-analytics-4"]')).toBeVisible();
+});
+
+test("1b: in the UK, tools mainly used in Europe come last, under Also listed; in Denmark they are not set apart", async ({ page }) => {
+  await startList(page, "UK");
+  await page.evaluate(() => { state.job = 0; render(); });
+  const g = page.locator('section.job[data-job="0"] .group', { has: page.locator("h3", { hasText: "Email, documents and files" }) });
+  await expect(g.locator(".alsohead")).toHaveText("Also listed: tools mainly used in Europe");
+  const main = await g.locator(".chips:not(.also) [data-lib]").evaluateAll((cs) => cs.map((c) => c.dataset.lib));
+  const also = await g.locator(".chips.also [data-lib]").evaluateAll((cs) => cs.map((c) => c.dataset.lib));
+  expect(main.slice(0, 3)).toEqual(["microsoft-365", "google-workspace", "dropbox"]);
+  expect(also).toContain("proton");
+  expect(await page.evaluate((ids) => ids.filter((id) => BYID[id].region !== "EU"), also)).toEqual([]);
+  // A search that finds nothing in Also listed hides its line.
+  await page.fill("#findTool", "dropbox");
+  await expect(g.locator(".alsohead")).toBeHidden();
+  await page.fill("#findTool", "proton");
+  await expect(g.locator(".alsohead")).toBeVisible();
+  await startList(page, "EU", "DK");
+  await page.evaluate(() => { state.job = 0; render(); });
+  await expect(page.locator('section.job[data-job="0"] .alsohead')).toHaveCount(0);
+});
+
+test("1b: job 10 offers work phones, Chromebooks and Linux laptops, as devices with no supplier facts", async ({ page }) => {
+  await startList(page);
+  const chips = await shownChips(page, 9);
+  for (const id of ["work-phones", "chromebooks", "linux-laptops"]) expect(chips).toContain(id);
+  const facts = await page.evaluate(() => ["work-phones", "chromebooks", "linux-laptops"].map((id) => { const l = BYID[id]; return [l.name, l.k, l.note, !!l.src, !!l.checked, l.group]; }));
+  expect(facts).toEqual([
+    ["Work phones (iPhone or Android)", "Devices", "", false, false, "Laptops and phones"],
+    ["Chromebooks", "Devices", "", false, false, "Laptops and phones"],
+    ["Laptops on Linux", "Devices", "", false, false, "Laptops and phones"],
+  ]);
+  // Ticked, a phone is asked the device questions.
+  await page.click('[data-lib="work-phones"]');
+  await page.evaluate(() => go(3));
+  await expect(page.locator("#askH")).toHaveText("Work phones (iPhone or Android)");
+  await expect(page.locator("#view")).toContainText("If one is lost or stolen, is the information on it locked?");
+});

@@ -19,6 +19,10 @@ var ALIASES={"microsoft-365":"sharepoint onedrive outlook exchange word excel po
 // reviewer-judgement tools (team chat and projects, note-takers, a sales CRM, web analytics) too.
 var SEARCH_ONLY={freeagent:1,dinero:1,billy:1,shopify:1,squarespace:1,wix:1,"sage-payroll":1,brightpay:1,brighthr:1,"breathe-hr":1,calendly:1,zapier:1,"google-ads":1,
   "mattermost-cloud":1,"openproject-cloud":1,"fireflies-ai":1,"otter-ai":1,hubspot:1,"google-analytics-4":1,"plausible-analytics":1,"umami-cloud":1,"matomo-cloud":1};
+// W48-19 review (Paul, 8 Dec 2026: build all of phase 1): in the UK, Google Analytics 4 is a chip on job 6, not search-only.
+// Everywhere else it stays search-only, as decided on 1 Nov 2026 (8a).
+var SEARCH_ONLY_NOT={UK:{"google-analytics-4":1}};
+function searchOnly(id){return !!SEARCH_ONLY[id]&&!(SEARCH_ONLY_NOT[state.loc]&&SEARCH_ONLY_NOT[state.loc][id]);}
 // Paul, 1 Nov 2026 (11a): one time statement, about 3 minutes a tool, that grows with the list.
 // Exact up to 30 minutes, then to the nearest 5 minutes: 12 tools take "about 35 minutes".
 var MIN_PER_TOOL=3;
@@ -685,15 +689,17 @@ function relocate(change,focusId){
 }
 var CCYS=[["GBP","Pound sterling (£)"],["EUR","Euro (€)"],["USD","US dollar (US$)"],["CAD","Canadian dollar (CA$)"],["DKK","Danish krone (DKK)"],["SEK","Swedish krona (SEK)"],["NOK","Norwegian krone (NOK)"],["CHF","Swiss franc (CHF)"]];
 function ccyLabel(){return (CCYS.find(function(o){return o[0]===(state.ccy||"GBP");})||CCYS[0])[1];}
-var JOBS=[["How do you send email and keep shared files?",["Email, documents and files"]],
+// W48-19 review (job list): passwords are asked with email and files (job 1); job 7 names advertising; job 9 is the other
+// everyday tools.
+var JOBS=[["How do you send email, keep shared files and keep passwords?",["Email, documents and files","Passwords"]],
   ["How do you talk and meet, inside and outside the team?",["Talking and meeting"]],
   ["How do you keep in touch with SUPPORTERS and send newsletters?",["Supporters and fundraising"]],
   ["How do you take donations, payments, tickets or bookings?",["Donations, payments and events"]],
   ["How do you do the accounts, payroll and staff records?",["Money","Staff, payroll and HR"]],
   ["What runs your website and online forms?",["Websites and forms"]],
-  ["Where are you on social media?",["Social media and advertising"]],
+  ["Where are you on social media, and where do you advertise?",["Social media and advertising"]],
   ["Does anyone use AI tools for work, even on their own account?",["AI tools"]],
-  ["How do you keep passwords, plan tasks and make graphics?",["Security and task management","Design"]],
+  ["What other everyday tools do you use, for tasks, notes or graphics?",["Other everyday tools","Design"]],
   ["What laptops and phones do people use for work?",["Laptops and phones"]]];
 function farTool(t){var near=regionRank(state.loc,state.home);return (t.region==="DK"&&near.indexOf("DK")<0)||(t.region==="UK"&&state.loc!=="UK");}
 // 3.5 r3 (F11): a sole trader is asked about their own work, not a team's or staff's.
@@ -714,15 +720,23 @@ function renderPick(){
   var byG={};LIB.forEach(function(g){byG[g.g]=g;});
   h+='<p class="small" id="jobProgress">'+(findQ?"Showing every job that matches.":"Job "+(state.job+1)+" of "+J+".")+'</p>';
   JOBS.forEach(function(job,ji){
-  h+='<section class="job" data-job="'+ji+'"'+(findQ||ji===state.job?"":" hidden")+' aria-labelledby="jobH'+ji+'"><h3 id="jobH'+ji+'" tabindex="-1"><span class="vh">Job '+(ji+1)+' of '+J+': </span>'+esc(jobQ(ji))+'</h3>';
+  h+='<section class="job" data-job="'+ji+'"'+(findQ||ji===state.job?"":" hidden")+' aria-labelledby="jobH'+ji+'"><h3 id="jobH'+ji+'" tabindex="-1"><span class="vh">Job '+(ji+1)+' of '+J+': </span>'+esc(jobQ(ji))+'</h3>'+
+    // W48-19 review (job list): Teams and Meet are part of a bundle ticked on job 1.
+    (ji===1?'<p class="small muted jobnote">Teams, OneDrive and SharePoint count as Microsoft 365. Meet and Drive count as Google Workspace. Tick them on job 1.</p>':"");
   job[1].forEach(function(gn){var g=byG[gn];if(!g)return;
-    var extra=g.items.filter(function(t){return SEARCH_ONLY[t.id]||farTool(t);});
+    var extra=g.items.filter(function(t){return searchOnly(t.id)||farTool(t);});
     // A group whose tools are all search-only keeps its heading, with a line saying how to add one.
     // 3.5 r3 (F14): the hint names only tools from near you, and a heading with nothing under it is left out.
     var nearX=extra.filter(function(t){return !farTool(t);}),allExtra=extra.length===g.items.length,names=nearX.map(function(t){return t.name.replace(/ \(.*\)$/,"");}).join(", ");
-    var shown=g.items.filter(function(t){return !(SEARCH_ONLY[t.id]||farTool(t))||chosen[t.id];}).length;
+    var shown=g.items.filter(function(t){return !(searchOnly(t.id)||farTool(t))||chosen[t.id];}).length;
     h+='<div class="group"'+(!shown&&!nearX.length?' data-empty="1"'+(findQ?"":" hidden"):"")+'><h3>'+esc(g.g)+'</h3><div class="chips">';
-    byRegion(g.items,state.loc,state.home).forEach(function(t){h+='<button type="button" class="chip"'+(SEARCH_ONLY[t.id]||farTool(t)?' data-more="1"'+(chosen[t.id]?"":" hidden"):"")+' data-find="'+esc((t.name+" "+libName(t)+" "+(t.job||"")+" "+(ALIASES[t.id]||"")).trim().toLowerCase())+'" data-lib="'+t.id+'" aria-pressed="'+(chosen[t.id]?"true":"false")+'"><span class="tick" aria-hidden="true"></span>'+esc(libName(t))+'</button>';});
+    function chip(t){var more=searchOnly(t.id)||farTool(t);return '<button type="button" class="chip"'+(more?' data-more="1"'+(chosen[t.id]?"":" hidden"):"")+' data-find="'+esc((t.name+" "+libName(t)+" "+(t.job||"")+" "+(ALIASES[t.id]||"")).trim().toLowerCase())+'" data-lib="'+t.id+'" aria-pressed="'+(chosen[t.id]?"true":"false")+'"><span class="tick" aria-hidden="true"></span>'+esc(libName(t))+'</button>';}
+    // W48-19 review (job list): tools mainly used in another part of Europe come after the rest, under "Also listed". The
+    // order within each is the library's: there is no measure of how common each tool is to sort by.
+    var near=regionRank(state.loc,state.home),also=function(t){var r=t.region||"Global";return r!=="Global"&&near.indexOf(r)<0&&!farTool(t);};
+    var its=byRegion(g.items,state.loc,state.home),al=its.filter(also),alShown=al.some(function(t){return !(searchOnly(t.id)||farTool(t))||chosen[t.id];});
+    h+=its.filter(function(t){return !also(t);}).map(chip).join("");
+    if(al.length)h+='</div><p class="small muted alsohead"'+(alShown||findQ?"":" hidden")+'>Also listed: tools mainly used in Europe</p><div class="chips also">'+al.map(chip).join("");
     h+='</div>'+(!nearX.length?"":allExtra?'<p class="small muted groupmore">Such as '+esc(names)+': type a name in Find a tool.</p>':'<p class="small muted groupmore">More, such as '+esc(names)+': type a name in Find a tool.</p>')+'</div>';
   });
   h+='</section>';});
@@ -786,7 +800,7 @@ function bindPick(){
     var jobsAfter=function(){view.querySelectorAll(".job").forEach(function(j){j.hidden=qv?!j.querySelector("[data-lib]:not([hidden])"):+j.dataset.job!==state.job;});};
     var jpg=document.getElementById("jobProgress");if(jpg)jpg.textContent=qv?"Showing every job that matches.":"Job "+(state.job+1)+" of "+JOBS.length+".";
     var jnv=view.querySelector(".jobnav");if(jnv)jnv.hidden=!!qv;
-    view.querySelectorAll(".group").forEach(function(g){var any=false;g.querySelectorAll("[data-lib]").forEach(function(c){var show=qv?c.dataset.find.indexOf(qv)>=0:(!c.dataset.more||c.getAttribute("aria-pressed")==="true");c.hidden=!show;if(show){any=true;hits++;}});g.hidden=qv?!any:!!g.dataset.empty;var gm=g.querySelector(".groupmore");if(gm)gm.hidden=!!qv;});
+    view.querySelectorAll(".group").forEach(function(g){var any=false;g.querySelectorAll("[data-lib]").forEach(function(c){var show=qv?c.dataset.find.indexOf(qv)>=0:(!c.dataset.more||c.getAttribute("aria-pressed")==="true");c.hidden=!show;if(show){any=true;hits++;}});g.hidden=qv?!any:!!g.dataset.empty;var gm=g.querySelector(".groupmore");if(gm)gm.hidden=!!qv;var ah=g.querySelector(".alsohead");if(ah)ah.hidden=!ah.nextElementSibling.querySelector("[data-lib]:not([hidden])");});
     jobsAfter();
     // The number found is announced too, so a screen-reader user knows the list changed (28 Oct 2026).
     // A redraw after ticking a chip does not write it again, so "found" is not announced twice; while
