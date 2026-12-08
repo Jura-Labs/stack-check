@@ -140,7 +140,7 @@ test("phase 5b: with no key tools the flow is as before, and the example skips t
 
 test("phase 5c: the start screen says when the first results come, and choosing tools has no running total", async ({ page }) => {
   await fresh(page);
-  await expect(page.locator("#view")).toContainText("See your first results in about 15 minutes. Add the rest when you can.");
+  await expect(page.locator("#view")).toContainText("See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can.");
   expect(await page.evaluate(() => timeFor(TOP_MAX))).toBe("about 15 minutes");
 });
 

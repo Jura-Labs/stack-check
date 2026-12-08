@@ -326,7 +326,7 @@ test("1c-1, 1c-3: the start screen does not repeat the header's line, and says w
   await expect(page.locator("#view")).not.toContainText("List your software and devices");
   // Phase 5c (Paul, 8 Dec 2026, decisions/2026-12-08-technology-check-review-amendments.md): the first results come after the
   // five key tools at about 3 minutes each, so 15 minutes, not the review's suggested 10.
-  await expect(page.locator("#view")).toContainText("See your first results in about 15 minutes. Add the rest when you can.");
+  await expect(page.locator("#view")).toContainText("See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can.");
   await expect(page.locator("#view")).not.toContainText("10 tools take");
 });
 

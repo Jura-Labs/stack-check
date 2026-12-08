@@ -780,7 +780,7 @@ function renderStart(){
     // W48-19 review (start screen 1 and 3): the header already says what the check gives, so it is not said again here.
     // Phase 5c (8 Dec 2026 amendment of 11a): first results after the five key tools, about 3 minutes each (timeFor), so
     // "about 15 minutes", not the review's suggested 10. Welcome back still says what is left.
-    (own?'<p>About 3 minutes a tool'+(n-a?": the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):", and every tool on your list is answered")+'. You can stop and carry on later.</p>':'<p>See your first results in '+timeFor(TOP_MAX)+'. Add the rest when you can.</p>')+
+    (own?'<p>About 3 minutes a tool'+(n-a?": the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):", and every tool on your list is answered")+'. You can stop and carry on later.</p>':'<p>'+FIRST_RESULTS+'</p>')+
     // Start screen 2: the step bar above shows the steps; here is a picture of what you get at the end.
     previewHtml()+principlesHtml()+
     // Start screen 5: who it is set up for is chosen already, and says so.
@@ -891,6 +891,9 @@ function jobQ(i){return (SOLE()&&JOBS_SOLE[i]||JOBS[i][0]).replace("SUPPORTERS",
 // "How much do you rely on it?" asks, so a key tool's answer there is filled in as "We could not work for a week without
 // it", marked "We filled this in, check it" like any other filled-in answer (the same stored value, Critical).
 var TOP_MAX=5;
+// Paul, 8 Dec 2026 (fix round): the start screen's time counts the list as well as the five key tools, so it says about
+// 20 minutes, not timeFor(TOP_MAX)'s 15 for the key tools alone. timeFor is unchanged (the key tools' own line uses it).
+var FIRST_RESULTS="See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can.";
 var JOB_SHORT=["Email, files and passwords","Talking and meeting","Keeping in touch and newsletters","Payments, donations and bookings","Accounts, payroll and staff records","Website and forms","Social media and advertising","AI tools","Other everyday tools","Laptops and phones"];
 function jobName(i){return i<0?"Added by you":SOLE()&&i===4?"Accounts and invoices":JOB_SHORT[i];}
 function jobOfTool(t){var l=t.lib&&BYID[t.lib];if(!l)return -1;for(var i=0;i<JOBS.length;i++)if(JOBS[i][1].indexOf(l.group)>=0)return i;return -1;}
