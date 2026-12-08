@@ -1167,7 +1167,7 @@ function renderResults(){
   // and the map together in one fold, then the detail.
   var hOpen=HEALTH_OPEN==null?!narrow():HEALTH_OPEN;
   var health=done.length?'<section class="stack health-s" aria-labelledby="healthH"><h2 id="healthH">How each tool is doing</h2><details class="fold healthfold" data-fold="health"'+(hOpen?" open":"")+'><summary>The five checks for each tool ('+done.length+')</summary><div class="stack">'+healthTable(done)+'</div></details></section>':"";
-  var fits=done.length?'<details class="fold fits" data-fold="fits"'+(state.foldFits?" open":"")+'><summary>See how it fits together: your tools at a glance, and where your information is kept</summary><div class="stack">'+stackSection(done)+whereSection()+'</div></details>':"";
+  var fits=done.length?'<details class="fold fits" data-fold="fits"'+(state.foldFits?" open":"")+'><summary>See how it fits together: your tools at a glance, and where your information is kept</summary><div class="stack">'+stackSection(done,ts.filter(function(t){return !scored(t);}))+whereSection()+'</div></details>':"";
   h=banner+todo+health+fits+'<details class="fold detail" data-fold="detail"'+(state.foldDetail?" open":"")+'><summary>See the detail: results for each tool, who does what, and downloads</summary><div class="stack detailbody">'+h+'</div></details>';
   h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><button type="button" class="btn ghost" id="toHow2">How this works</button><span class="row">'+(state.mode==="example"?"":'<button type="button" class="btn ghost" id="clearAll">Delete all my answers</button>')+'<button type="button" class="btn" id="printDecide">Print or save as PDF</button></span></div>';
   view.innerHTML=h;
@@ -1187,6 +1187,8 @@ function renderResults(){
     c.closest("li").classList.toggle("done",c.checked);var pp=document.getElementById("planProgress");if(pp)pp.textContent=planProgress(lines);
     var fs=document.getElementById("firstStep"),nx=lines.filter(function(x){return !lineDone(x);})[0];if(fs){fs.innerHTML=firstStepHtml(nx);fs.hidden=!nx;}});});
   bindStack();
+  // W48-19 review (bug 3): "2 waiting for answers" opens the first of them in step 2.
+  view.querySelectorAll("[data-wait]").forEach(function(b){b.addEventListener("click",function(){var i=ts.findIndex(function(x){return x.key===b.dataset.wait;});if(i<0)return;state.cur=i;state.grid=false;state.howPage=false;go(3);});});
   view.querySelectorAll("[data-hwhy]").forEach(function(b){b.addEventListener("click",function(){var r=document.getElementById(b.getAttribute("aria-controls")),o=b.getAttribute("aria-expanded")==="true";b.setAttribute("aria-expanded",o?"false":"true");r.hidden=o;});});
   view.querySelectorAll("[data-hf]").forEach(function(f){f.addEventListener("click",function(){view.querySelectorAll("[data-hf]").forEach(function(x){x.setAttribute("aria-pressed",x===f?"true":"false");});
     view.querySelectorAll("tr[data-hrow]").forEach(function(tr){var show=f.dataset.hf==="all"||f.dataset.hf===tr.dataset.hrow,nx=tr.nextElementSibling;tr.hidden=!show;if(nx&&nx.classList.contains("hwhy")){var b=tr.querySelector("[data-hwhy]");nx.hidden=!show||!b||b.getAttribute("aria-expanded")!=="true";}});

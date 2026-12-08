@@ -25,14 +25,18 @@ function tile(t,main){
     (peopleMark(t)?'<div class="small">'+peopleMark(t)+'</div>':"")+(scored(t)?checkMarks(t):"")+'<div class="small muted">'+esc(signInWords(t,main))+'</div></div>';
 }
 var LAYERS=[["devices","Devices","Laptops and phones everything is opened on"],["accounts","Accounts and sign-in","The main account people sign in with"],["everyday","Everyday tools","Email, files, newsletters, money, bookings"],["ai","AI tools","Chat assistants and AI features"]];
-function layersView(ts){
+// W48-19 review (bug 3): tools not fully answered are not checked (3.5 r3, F2), so they get no tile; a layer says how many
+// are waiting for answers, with a button to the first of them, instead of "None listed".
+function waitHtml(wl,more){if(!wl.length)return "";return '<p class="small muted waiting">'+(more?"":"None checked yet: ")+'<button type="button" class="linkbtn" data-wait="'+esc(wl[0].key)+'">'+(more?wl.length+" more waiting":wl.length+" waiting")+' for answers<span class="vh">: '+esc(wl.map(function(t){return t.name;}).join(", "))+'</span></button></p>';}
+function layersView(ts,waiting){
   var main=mainAccount(ts),pers=ts.filter(function(t){return t.account==="Personal"&&!dev(t)&&!app(t);});
   // 3.5 r3 (text review no. 11): the key as three short rows; the marks' order is in each mark's own label.
   var h='<ul class="small muted key3"><li><b>Colour:</b> red fix now, amber decide or plan, green fine.</li><li><b>Size:</b> bigger boxes are the tools you rely on most.</li><li><b>Marks:</b> the five checks. Circle OK, triangle Check, square Problem.</li><li><b>In order:</b> '+CHECKS.map(function(c){return esc(checkName(c[0]));}).join(", ")+'.</li></ul>'+(main?'<p class="small muted">We have guessed that '+esc(main.name)+' is the main account people sign in with.</p>':"");
   h+='<div class="layers">'+LAYERS.map(function(L,i){var tl=ts.filter(function(t){return layerOf(t,main)===L[0];}).sort(stackSort);
     var extra=L[0]==="accounts"&&pers.length?'<div class="stile personal"><div class="stop"><b>Personal accounts</b></div><div class="small">'+(SOLE()?"In your personal account: ":"Not in the organisation\'s name: ")+esc(pers.map(function(t){return t.name;}).join(", "))+(SOLE()?". If you lose that account, the work goes with it.":". If that person leaves, the work can leave with them.")+'</div></div>':"";
+    var wl=(waiting||[]).filter(function(t){return layerOf(t,main)===L[0];}),any=tl.length||extra;
     return '<div class="layer" role="group" aria-labelledby="ly-'+L[0]+'"><div class="lhead"><h3 id="ly-'+L[0]+'"><span class="lnum" aria-hidden="true">'+(i+1)+'</span>'+L[1]+'</h3><p class="small muted">'+L[2]+'</p></div><div class="stiles">'+
-      (tl.length||extra?tl.map(function(t){return tile(t,main);}).join("")+extra:'<p class="small muted">None listed.</p>')+'</div></div>';}).join("")+'</div>';
+      (any?tl.map(function(t){return tile(t,main);}).join("")+extra:wl.length?"":'<p class="small muted">None listed.</p>')+waitHtml(wl,!!any)+'</div></div>';}).join("")+'</div>';
   h+='<details class="facts"><summary>What sits on what, as a table</summary><div class="tablewrap" role="region" aria-label="What sits on what, as a table" tabindex="0"><table class="reg"><thead><tr><th scope="col">Tool</th><th scope="col">Layer</th><th scope="col">How much you rely on it</th><th scope="col">Who is responsible</th><th scope="col">What to do</th><th scope="col">How people sign in</th></tr></thead><tbody>'+
     LAYERS.map(function(L){return ts.filter(function(t){return layerOf(t,main)===L[0];}).sort(stackSort).map(function(t){return '<tr><th scope="row">'+esc(t.name)+'</th><td data-label="Layer">'+L[1]+'</td><td data-label="How much you rely on it">'+esc(t.depend||"Not answered")+'</td><td data-label="Who is responsible">'+(own(t)?esc(ownerName(t)):"Nobody yet")+'</td><td data-label="What to do">'+esc(actWord(t))+'</td><td data-label="How people sign in">'+esc(signInWords(t,main))+'</td></tr>';}).join("");}).join("")+'</tbody></table></div></details>';
   return h;
@@ -45,8 +49,8 @@ function companyOf3(t){var l=libOf(t);
   var name=l.par||l.co.replace(/ \(.*\)$/,"");return {key:name,name:name,home:"Home: "+countryName(l.parc||l.hq)};}
 function zoneOf3(t){if(dev(t)||app(t))return "own";return t.where===EU?"ukeu":t.where===ELSE?"else":"unknown";}
 var ZONES3=[["ukeu","Kept in the UK or EU","Covered by UK or EU data protection law where it is kept."],["else","Kept elsewhere","Outside the UK, EU and EEA: write down where, and who agreed to it."],["unknown","Not known","Nobody has checked where this information is kept."],["own","On your own devices and computers","Kept on laptops, phones or programs you run."]];
-function holdersView(ts){
-  var h='<p class="small">'+ZONES3.map(function(z){return '<b>'+ts.filter(function(t){return zoneOf3(t)===z[0];}).length+'</b> '+{ukeu:"kept in the UK or EU",else:"kept elsewhere",unknown:"not known",own:"on your own devices and computers"}[z[0]];}).join(" · ")+'.</p><div class="zones3">';
+function holdersView(ts,waiting){
+  var h=(waiting&&waiting.length?'<p class="small muted waiting">Not shown yet: <button type="button" class="linkbtn" data-wait="'+esc(waiting[0].key)+'">'+plural(waiting.length,"tool")+' waiting for answers<span class="vh">: '+esc(waiting.map(function(t){return t.name;}).join(", "))+'</span></button></p>':"")+'<p class="small">'+ZONES3.map(function(z){return '<b>'+ts.filter(function(t){return zoneOf3(t)===z[0];}).length+'</b> '+{ukeu:"kept in the UK or EU",else:"kept elsewhere",unknown:"not known",own:"on your own devices and computers"}[z[0]];}).join(" · ")+'.</p><div class="zones3">';
   ZONES3.forEach(function(z){var tz=ts.filter(function(t){return zoneOf3(t)===z[0];}).sort(stackSort),groups={},order=[];
     tz.forEach(function(t){var c=companyOf3(t);if(!groups[c.key]){groups[c.key]={c:c,tools:[]};order.push(c.key);}groups[c.key].tools.push(t);});
     h+='<div class="zone3 z-'+z[0]+'" role="group" aria-labelledby="zn-'+z[0]+'"><h3 id="zn-'+z[0]+'">'+z[1]+' <span class="small muted">('+tz.length+')</span></h3><p class="small muted">'+z[2]+'</p>'+
@@ -58,13 +62,13 @@ function holdersView(ts){
   return h;
 }
 // The section, with two tabs (a real tab list: arrow keys move between them).
-function stackSection(ts){
+function stackSection(ts,waiting){
   if(!ts.length)return "";
   var tab=state.stackTab==="holders"?"holders":"layers";
   return '<section class="stack glance" aria-labelledby="glanceH"><h2 id="glanceH">Your technology at a glance</h2>'+
     '<div role="tablist" aria-label="Two views" class="tabs3"><button type="button" role="tab" id="tab-layers" aria-controls="panel-layers" aria-selected="'+(tab==="layers")+'"'+(tab==="layers"?"":' tabindex="-1"')+'>What sits on what</button><button type="button" role="tab" id="tab-holders" aria-controls="panel-holders" aria-selected="'+(tab==="holders")+'"'+(tab==="holders"?"":' tabindex="-1"')+'>Who holds our information</button></div>'+
-    '<div role="tabpanel" id="panel-layers" aria-labelledby="tab-layers"'+(tab==="layers"?"":" hidden")+'>'+layersView(ts)+'</div>'+
-    '<div role="tabpanel" id="panel-holders" aria-labelledby="tab-holders"'+(tab==="holders"?"":" hidden")+'>'+holdersView(ts)+'</div></section>';
+    '<div role="tabpanel" id="panel-layers" aria-labelledby="tab-layers"'+(tab==="layers"?"":" hidden")+'>'+layersView(ts,waiting)+'</div>'+
+    '<div role="tabpanel" id="panel-holders" aria-labelledby="tab-holders"'+(tab==="holders"?"":" hidden")+'>'+holdersView(ts,waiting)+'</div></section>';
 }
 function bindStack(){
   var tabs=[].slice.call(document.querySelectorAll('.glance [role="tab"]'));

@@ -88,3 +88,31 @@ test("1a-2: no action card says both Start this week and a later time", async ({
   expect(how).toContain("Start with one tool.");
   for (const c of cards) if (c.includes("Start this week")) expect(c, c).not.toMatch(/Within the next few months|Before it next renews/);
 });
+
+// ---------- 1a-3: partial results say what is waiting, not "None listed" ----------
+test("1a-3: devices not yet answered show as waiting for answers, with a button to them", async ({ page }) => {
+  const errors = watchErrors(page);
+  await fresh(page);
+  await ownList(page, [
+    { lib: "canva", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", depend: "Minor", data: "None", signin: "Yes", copy: "Yes", value: "Green" } },
+    { lib: "win11", a: {} },
+    { lib: "mac", a: { depend: "Important" } },
+  ]);
+  await page.evaluate(() => go(4));
+  await page.evaluate(() => { const f = document.querySelector('details[data-fold="fits"]'); f.open = true; });
+  const devices = page.locator(".layer", { has: page.locator("#ly-devices") });
+  await expect(devices).not.toContainText("None listed");
+  const b = devices.locator("[data-wait]");
+  await expect(b).toHaveText("2 waiting for answers: Laptops on Windows 11, Macs");
+  await expect(devices).toContainText("None checked yet: 2 waiting for answers");
+  // A layer with nothing at all still says None listed.
+  await expect(page.locator(".layer", { has: page.locator("#ly-ai") })).toContainText("None listed.");
+  // Who holds our information says so too.
+  await page.click("#tab-holders");
+  await expect(page.locator("#panel-holders .waiting")).toContainText("Not shown yet: 2 tools waiting for answers");
+  await page.click("#tab-layers");
+  await b.click();
+  await expect.poll(() => page.evaluate(() => [state.step, state.tools[state.cur].lib])).toEqual([3, "win11"]);
+  await expect(page.locator("#askH")).toHaveText("Laptops on Windows 11");
+  expect(errors).toEqual([]);
+});
