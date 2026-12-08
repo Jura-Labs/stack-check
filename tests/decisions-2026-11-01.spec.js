@@ -75,7 +75,9 @@ test("5b: an entry with a free option a small charity can use says Free, and nam
 
 test("11a: no '2-hour' anywhere, and one time statement of about 3 minutes a tool", async ({ page }) => {
   for (const f of ["index.html", "404.html", "README.md", "assets/app.js"]) {
-    expect(fs.readFileSync(f, "utf8")).not.toMatch(/2-hour|2 minutes/);
+    // W48-19 review (start screen 4): "See an example first (2 minutes, nothing to fill in)" is about the example, not a time per
+    // tool, so only a per-tool "2 minutes" is ruled out now.
+    expect(fs.readFileSync(f, "utf8")).not.toMatch(/2-hour|2 minutes (a|per|for each) tool/);
   }
   await fresh(page);
   await expect(page.locator("body")).not.toContainText("2-hour");
