@@ -151,7 +151,7 @@ test("phase 4 and 5: a saved file keeps the new answers and marks, and drops any
   await ownList(page, [{ lib: "mailchimp" }, { lib: "zoom" }]);
   const out = await page.evaluate(() => {
     state.all = { sso: "Most", mfa: "Yes", account: "Organisation", admins: "Two or more" }; applyAllDefaults();
-    state.tools[0].top = true; applyDefaults(state.tools[0]);
+    keyTick(state.tools[0], true); // fix round: the key tool's Critical is the person's own answer
     const data = JSON.parse(JSON.stringify({ app: FILE_APP, saved: "x", state: state }));
     data.state.all.extra = "<b>"; data.state.all.sso = "Always";
     data.state.tools[1].pre = "signin <script> where"; data.state.tools[1].top = "yes";
@@ -159,7 +159,8 @@ test("phase 4 and 5: a saved file keeps the new answers and marks, and drops any
     return { all: s.all, pre: s.tools.map((t) => t.pre), top: s.tools.map((t) => t.top), signin: s.tools.map((t) => t.signin), depend: s.tools.map((t) => t.depend) };
   });
   expect(out.all).toEqual({ mfa: "Yes", account: "Organisation", admins: "Two or more" });
-  expect(out.pre[0].split(" ")).toEqual(expect.arrayContaining(["signin", "account", "admins", "depend"]));
+  expect(out.pre[0].split(" ")).toEqual(expect.arrayContaining(["signin", "account", "admins"]));
+  expect(out.pre[0].split(" ")).not.toContain("depend");
   expect(out.pre[1]).toBe("signin where");
   expect(out.top).toEqual([true, undefined]);
   expect(out.signin).toEqual(["Yes", "Yes"]);

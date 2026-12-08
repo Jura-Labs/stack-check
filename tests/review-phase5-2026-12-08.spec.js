@@ -57,7 +57,8 @@ test("phase 5a: the end of step 1 shows the list by job, and up to five key tool
   await chips.nth(4).focus(); await page.keyboard.press("Enter");
   await expect(page.locator("#topCount")).toHaveText(/^Not chosen: .+\. 4 of 5\.$/);
   // The key tools' reliance is filled in as "could not work for a week without it", marked; untick takes it off.
-  expect(await page.evaluate(() => state.tools.filter((t) => t.top).map((t) => [t.depend, isPre(t, "depend")]))).toEqual(Array(4).fill(["Critical", true]));
+  // Paul, 8 Dec 2026 (fix round): a key tool's Critical is the person's own answer, not one we filled in (no mark).
+  expect(await page.evaluate(() => state.tools.filter((t) => t.top).map((t) => [t.depend, isPre(t, "depend"), (t.pre || "").includes("depend")]))).toEqual(Array(4).fill(["Critical", false, false]));
   expect(await page.evaluate(() => state.tools.filter((t) => !t.top).every((t) => t.depend === ""))).toBe(true);
   // Back to the list, and on again: the choices stay.
   await page.click("#revBack");
@@ -84,7 +85,7 @@ test("phase 5b: step 2 starts with the key tools, after the questions for all to
   // At the last key tool, before the key tools are answered, there is no quick check yet.
   await page.evaluate(() => { state.cur = 2; render(); });
   await expect(page.locator(".quick")).toHaveCount(0);
-  // Answer the three key tools (depend is filled in already, and marked).
+  // Answer the three key tools (depend is answered already, by choosing them).
   for (let i = 0; i < 3; i++) {
     await page.evaluate(({ i, a }) => { Object.assign(state.tools[i], a, { account: "Organisation", admins: "Two or more", signin: "Yes", recovery: "Yes" }); state.cur = i; render(); }, { i, a: ANS });
   }

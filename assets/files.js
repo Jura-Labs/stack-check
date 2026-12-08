@@ -199,8 +199,12 @@ function cleanToolAnswers(tools) {
     V3_FIELDS.forEach(function (f) { if (t[f] !== undefined && !(typeof t[f] === "string" && OPT[f].indexOf(t[f]) >= 0)) t[f] = ""; });
     // W48-19 review (phase 4 and 5): optional, and absent from older files. Which answers were filled in for the person
     // (known field names only), and the key tools (true or nothing, at most five).
-    if (t.pre !== undefined) { if (typeof t.pre === "string") t.pre = t.pre.split(" ").filter(function (f) { return PRE_FIELDS.indexOf(f) >= 0; }).join(" "); else delete t.pre; }
     if (t.top !== undefined) { if (t.top === true && top < 5) top++; else delete t.top; }
+    // Fix round (Paul, 8 Dec 2026): a key tool's "could not work for a week without it" is the person's own answer.
+    // A file from before marked it as filled in ("depend" in pre): the mark goes and the answer stays; on a tool that is
+    // no longer a key tool, an answer only filled in from it is cleared, as unticking did then.
+    if (typeof t.pre === "string" && t.pre.split(" ").indexOf("depend") >= 0 && t.top !== true && t.depend === "Critical") t.depend = "";
+    if (t.pre !== undefined) { if (typeof t.pre === "string") t.pre = t.pre.split(" ").filter(function (f) { return PRE_FIELDS.indexOf(f) >= 0; }).join(" "); else delete t.pre; }
   });
 }
 

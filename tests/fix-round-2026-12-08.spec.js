@@ -87,3 +87,44 @@ test("item 20: a cell is a formula even behind invisible characters, in the CSV 
   const csv = await page.evaluate(() => csvText([["Tool"], ["​=HYPERLINK(\"x\")"]]));
   expect(csv).toContain("\"'​=HYPERLINK(\"\"x\"\")\"");
 });
+
+test("key tools (Paul's decision): choosing one is the person's answer, Critical with no mark; unticking takes back only what it set", async ({ page }) => {
+  const errors = watchErrors(page);
+  await fresh(page);
+  await ownList(page, [{ lib: "microsoft-365" }, { lib: "zoom", a: { depend: "Important" } }, { lib: "xero", a: { depend: "Critical" } }, { lib: "canva" }]);
+  await page.evaluate(() => { go(2); state.review = true; render(); });
+  await expect(page.locator("#topHint")).toContainText("Choosing one answers “How much do you rely on it?” for it.");
+  const chip = (name) => page.locator("[data-top]", { hasText: name });
+  for (const n of ["Microsoft 365", "Zoom", "Xero", "Canva"]) await chip(n).click();
+  const dep = () => page.evaluate(() => state.tools.map((t) => [t.name, t.depend, isPre(t, "depend"), (t.pre || "").includes("depend")]));
+  expect(await dep()).toEqual([["Microsoft 365", "Critical", false, false], ["Zoom", "Critical", false, false], ["Xero", "Critical", false, false], ["Canva", "Critical", false, false]]);
+  // Unticking a tool whose answer the tick set gives back the answer it had (blank, or Important).
+  await chip("Microsoft 365").click();
+  await expect(page.locator("#topCount")).toHaveText("Not chosen: Microsoft 365. 3 of 5.");
+  await chip("Zoom").click();
+  // Xero was Critical before it was chosen: that is the person's answer, so it stays, and the status line says so.
+  await chip("Xero").click();
+  await expect(page.locator("#topCount")).toHaveText("Not chosen: Xero. 1 of 5. It is still marked as one you could not work for a week without: you can change that on its page.");
+  // Canva: answered on its page after the tick, so the answer is the person's and stays too.
+  await page.evaluate(() => { writeAnswer(state.tools[3], "depend", "Critical"); render(); });
+  await chip("Canva").click();
+  await expect(page.locator("#topCount")).toContainText("It is still marked as one you could not work for a week without");
+  expect(await dep()).toEqual([["Microsoft 365", "", false, false], ["Zoom", "Important", false, false], ["Xero", "Critical", false, false], ["Canva", "Critical", false, false]]);
+  // Nothing on a key tool's page says its reliance answer was filled in.
+  await chip("Microsoft 365").click();
+  await page.evaluate(() => { const i = state.tools.findIndex((t) => t.name === "Microsoft 365"); go(3); state.allPage = false; state.cur = i; render(); });
+  await expect(page.locator('#view [id^="pre-depend-"]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("key tools: a file saved before the decision opens with the key tools' Critical as the person's answer", async ({ page }) => {
+  await fresh(page);
+  const out = await page.evaluate(() => {
+    const a = fromLib(BYID["microsoft-365"]), b = fromLib(BYID["zoom"]);
+    Object.assign(a, { top: true, depend: "Critical", pre: "where depend based" });
+    Object.assign(b, { depend: "Critical", pre: "depend" }); // filled in from a key tool that is no longer one
+    const s = stateFromFile(JSON.stringify({ app: FILE_APP, saved: "x", state: Object.assign(blank(), { tools: [a, b] }) }));
+    return s.tools.map((t) => [t.depend, t.pre, t.top]);
+  });
+  expect(out).toEqual([["Critical", "where based", true], ["", "", undefined]]);
+});

@@ -485,14 +485,16 @@ function nextStep(t,skipAdmin,skipSignin){return nextParts(t,skipAdmin,skipSigni
 // reads it as it always has; the only difference is the mark, t.pre: a space-separated list of the fields filled in
 // and not yet answered by the person. Each is shown as "We filled this in, check it" until they answer it (or choose the
 // same answer again). A saved file from before has no t.pre: there, an answer equal to our research counts as filled in.
-var PRE_FIELDS=["account","admins","depend","signin","upd","where","based","open","exp","loc","hq"];
+// Paul, 8 Dec 2026 (fix round): choosing a key tool is the person's own answer to "How much do you rely on it?", so
+// depend is not filled in for them and has no mark (it was here until then; files from before are read in files.js).
+var PRE_FIELDS=["account","admins","signin","upd","where","based","open","exp","loc","hq"];
 function preList(t){return typeof t.pre==="string"?t.pre.split(" ").filter(function(f){return PRE_FIELDS.indexOf(f)>=0;}):null;}
 function isPre(t,f){if(!t||!t[f])return false;var l=preList(t);return l?l.indexOf(f)>=0:fromResearch(t,f);}
 function markPre(t,f,on){var l=preList(t)||["where","based","open","exp"].filter(function(x){return fromResearch(t,x);});
   l=l.filter(function(x){return x!==f;});if(on)l.push(f);t.pre=l.join(" ");}
 // Where a filled-in answer came from.
-function preFrom(t,f){var l=t&&t.lib&&BYID[t.lib];return f==="depend"?"key":f==="account"||f==="admins"||(f==="signin"&&!(app(t)&&l&&l.mfa==="no"))?"all":"lib";}
-var PRE_WHY={lib:"from the supplier's pages",all:"from your answers for all tools",key:"from your key tools"};
+function preFrom(t,f){var l=t&&t.lib&&BYID[t.lib];return f==="account"||f==="admins"||(f==="signin"&&!(app(t)&&l&&l.mfa==="no"))?"all":"lib";}
+var PRE_WHY={lib:"from the supplier's pages",all:"from your answers for all tools"};
 function preNote(t,f){if(!isPre(t,f))return "";return '<span class="prefill small" id="pre-'+f+'-'+esc(t.key)+'"><b>We filled this in, check it</b> <span class="muted">('+PRE_WHY[preFrom(t,f)]+')</span></span>';}
 // W48-19 review (phase 6): which of a tool's five checks rest on an answer we filled in that the person has not
 // confirmed. Worked out by scoring.js itself: a check rests on a filled-in answer if another answer to that question
@@ -518,7 +520,6 @@ function allAns(k){return (state.all&&state.all[k])||"";}
 // programs on your computers are asked their own questions, so nothing is filled in for them; nor is sign-in for a page
 // on a platform such as Facebook, which is not signed in to with a work account.
 function defaultFor(t,f){
-  if(f==="depend")return t.top===true?"Critical":"";
   if(dev(t)||app(t))return "";
   if(f==="account")return allAns("account")==="Organisation"?"Organisation":"";
   if(f==="admins"){var a=allAns("admins");return a==="Two or more"||a==="One person"?a:"";}
@@ -527,7 +528,17 @@ function defaultFor(t,f){
     return t.lib&&IDP[t.lib]||allAns("sso")==="Most"?m:"";}
   return "";
 }
-var DEF_FIELDS=["account","admins","signin","depend"];
+var DEF_FIELDS=["account","admins","signin"];
+// Paul, 8 Dec 2026 (fix round): a key tool is one "we could not work for a week without", so choosing it answers "How
+// much do you rely on it?" with Critical, as the person's own answer. Unticking it takes back only what the tick set:
+// if the tick changed the answer (in this visit) and nobody has answered the question since, the answer goes back to
+// what it was. Otherwise the answer is the person's and stays, and the status line says so and where to change it.
+var KEY_DEP={};
+function keyTick(t,on){var k=t.key,was=KEY_DEP[k];
+  if(on){t.top=true;if(t.depend!=="Critical"){KEY_DEP[k]={t:t,prev:t.depend||""};t.depend="Critical";}return "";}
+  delete t.top;delete KEY_DEP[k];
+  if(was&&was.t===t&&t.depend==="Critical"){t.depend=was.prev;return "";}
+  return t.depend==="Critical"?" It is still marked as one you could not work for a week without: you can change that on its page.":"";}
 function applyDefaults(t){
   if(!t||state.mode==="example")return 0;var n=0;
   DEF_FIELDS.forEach(function(f){var v=defaultFor(t,f),filled=isPre(t,f);
@@ -906,7 +917,7 @@ function renderReview(){
   var order=JOBS.map(function(x,i){return i;}).concat([-1]).filter(function(i){return by[i];});
   var h='<section class="panel stack" aria-labelledby="revH"><h2 id="revH" tabindex="-1">Your list: '+plural(state.tools.length,"tool")+'</h2>'+
     '<p class="muted">Check nothing is missing. To add or take off a tool, go back to the list.</p>'+
-    '<h3 id="topQ">Which could you not work for a week without?</h3><p class="small muted" id="topHint">Tap up to five. We ask about them first, and you can see your first results after them. Add the rest when you can.</p>'+
+    '<h3 id="topQ">Which could you not work for a week without?</h3><p class="small muted" id="topHint">Tap up to five. We ask about them first, and you can see your first results after them. Add the rest when you can. Choosing one answers “How much do you rely on it?” for it.</p>'+
     order.map(function(i){return '<div class="revjob"><h4 id="revJ'+(i+1)+'">'+esc(jobName(i))+'</h4><div class="chips" role="group" aria-labelledby="topQ revJ'+(i+1)+'">'+by[i].map(function(t){
       return '<button type="button" class="chip" data-top="'+esc(t.key)+'" aria-pressed="'+(t.top===true?"true":"false")+'"><span class="tick" aria-hidden="true"></span>'+esc(t.name)+'</button>';}).join("")+'</div></div>';}).join("")+
     '<p id="topCount" class="small" role="status" aria-live="polite"></p><p class="small"><b id="topTime">'+esc(topTimeText())+'</b></p></section>'+
@@ -916,9 +927,9 @@ function renderReview(){
     var t=state.tools.find(function(x){return x.key===b.dataset.top;});if(!t)return;var st=document.getElementById("topCount");
     // At five, another is not chosen: the status line says why (the others stay pressable, not disabled).
     if(t.top!==true&&topTools().length>=TOP_MAX){st.textContent="You have chosen five. Untick one to choose "+t.name+".";return;}
-    if(t.top===true)delete t.top;else t.top=true;
-    applyDefaults(t);save();b.setAttribute("aria-pressed",t.top===true?"true":"false");
-    st.textContent=(t.top===true?"Chosen: ":"Not chosen: ")+t.name+". "+topTools().length+" of "+TOP_MAX+".";
+    var more=keyTick(t,t.top!==true);
+    save();b.setAttribute("aria-pressed",t.top===true?"true":"false");
+    st.textContent=(t.top===true?"Chosen: ":"Not chosen: ")+t.name+". "+topTools().length+" of "+TOP_MAX+"."+more;
     document.getElementById("topTime").textContent=topTimeText();});});
   document.getElementById("revBack").addEventListener("click",function(){state.review=false;render();focusHeading("#pickH");});
   document.getElementById("revNext").addEventListener("click",toQuestions);
@@ -1269,6 +1280,7 @@ function toolQs(t){
 // One way to write a chosen answer, for the tool page and question-first mode alike.
 function writeAnswer(t,f,v){
   t[f]=v;leaveExample();answeredPre(t,f);
+  if(f==="depend")delete KEY_DEP[t.key];
   // A tool typed in that becomes a device or a program: answers filled in for other kinds of tool go.
   if(f==="kind")applyDefaults(t);
   if(f==="enc"||f==="upd")t.signin=deviceSignin(t);
