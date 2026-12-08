@@ -155,7 +155,9 @@ test("big answers: plain questions, every stored value offered, and clicking a c
   expect(qs.map((q) => q.field)).toEqual(["account", "admins", "depend", "data", "signin", "copy", "value", "fits"]);
   for (const q of qs) {
     expect(q.legend, q.field).toBe(LEGENDS[q.field]);
-    expect(q.values, q.field).toEqual(q.all);
+    // W48-19 review (phase 4b): Xero has two-step sign-in on every plan (our research), so "This tool does not have it"
+    // is not offered for it; a tool typed in (below) still offers every value.
+    expect(q.values, q.field).toEqual(q.field === "signin" ? q.all.filter((v) => v !== "Not offered") : q.all);
   }
   expect(qs.find((q) => q.field === "data").labels).toEqual(["Nothing about people", "Our own documents", "People's details", "Sensitive details"]);
   expect(qs.find((q) => q.field === "value").labels).toEqual(["Yes", "Partly", "No"]);

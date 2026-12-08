@@ -456,7 +456,65 @@ function nextParts(t,skipAdmin,skipSignin){
   }
   return s;
 }
+// W48-19 review (phase 4b): what our research found about two-step sign-in. Where every plan has it, "This tool does not
+// have it" is not offered (unless it is the answer already given, as in a file saved before); where only some plans
+// have it, the question says so. Our research says whether the supplier offers it, never whether you have switched it on.
+function libMfa(t){var l=t&&t.lib&&BYID[t.lib];return l&&!dev(t)&&!app(t)?l.mfa||"":"";}
+function signinOpts(t,sole){var o=[["Yes",sole?"Yes":"Yes, everyone","A code from a phone app or a text, as well as the password"],["No","No, just a password",""],["Not offered","This tool does not have it",""],[DK,"Not sure","What to do says how to check"]];
+  return libMfa(t)==="all plans"&&t.signin!=="Not offered"?o.filter(function(x){return x[0]!=="Not offered";}):o;}
+function signinFound(t){var m=libMfa(t);return m==="all plans"?" We found that every plan of "+t.name+" has it.":m==="some plans"?" We found that only some plans of "+t.name+" have it.":"";}
 function nextStep(t,skipAdmin,skipSignin){return nextParts(t,skipAdmin,skipSignin).map(function(x){return x.s;}).join(" ");}
+
+// ---------- W48-19 review (phase 4): answers we filled in, and questions for all tools ----------
+// An answer can be filled in for the person: from our research on the supplier (fromLib), from the questions for all
+// tools, or from the key tools chosen in step 1. Each is the same stored value the person would give, so scoring.js
+// reads it as it always has; the only difference is the mark, t.pre: a space-separated list of the fields filled in
+// and not yet answered by the person. Each is shown as "We filled this in, check it" until they answer it (or choose the
+// same answer again). A saved file from before has no t.pre: there, an answer equal to our research counts as filled in.
+var PRE_FIELDS=["account","admins","depend","signin","upd","where","based","open","exp","loc","hq"];
+function preList(t){return typeof t.pre==="string"?t.pre.split(" ").filter(function(f){return PRE_FIELDS.indexOf(f)>=0;}):null;}
+function isPre(t,f){if(!t||!t[f])return false;var l=preList(t);return l?l.indexOf(f)>=0:fromResearch(t,f);}
+function markPre(t,f,on){var l=preList(t)||["where","based","open","exp"].filter(function(x){return fromResearch(t,x);});
+  l=l.filter(function(x){return x!==f;});if(on)l.push(f);t.pre=l.join(" ");}
+// Where a filled-in answer came from.
+function preFrom(t,f){return f==="depend"?"key":f==="account"||f==="admins"||(f==="signin"&&!app(t))?"all":"lib";}
+var PRE_WHY={lib:"from the supplier's pages",all:"from your answers for all tools",key:"from your key tools"};
+function preNote(t,f){if(!isPre(t,f))return "";return '<span class="prefill small" id="pre-'+f+'-'+esc(t.key)+'"><b>We filled this in, check it</b> <span class="muted">('+PRE_WHY[preFrom(t,f)]+')</span></span>';}
+// The person answered (or chose the same answer again): the mark goes.
+function answeredPre(t,f){if(!isPre(t,f))return;markPre(t,f,false);var e=document.getElementById("pre-"+f+"-"+t.key);if(e)e.remove();}
+
+// Questions for all tools, asked once (state.all). Each answer, where it says one thing for most tools, fills in that
+// answer for every tool it applies to and that the person has not answered themselves. Changing it later changes only
+// the answers still marked as filled in.
+var ALL_OPT={sso:["Most","Some","No",DK],mfa:["Yes","No",DK],account:["Organisation","Mixed"],admins:["Two or more","One person","Mixed"]};
+// The two accounts people sign in to other tools with.
+var IDP={"microsoft-365":1,"google-workspace":1};
+function cleanAll(a){var o={},p=plainObject(a);Object.keys(ALL_OPT).forEach(function(k){if(typeof p[k]==="string"&&ALL_OPT[k].indexOf(p[k])>=0)o[k]=p[k];});return o;}
+function allAns(k){return (state.all&&state.all[k])||"";}
+// The answer the questions for all tools (and the key tools) give for this tool, or "" for none. Laptops, phones and
+// programs on your computers are asked their own questions, so nothing is filled in for them; nor is sign-in for a page
+// on a platform such as Facebook, which is not signed in to with a work account.
+function defaultFor(t,f){
+  if(f==="depend")return t.top===true?"Critical":"";
+  if(dev(t)||app(t))return "";
+  if(f==="account")return allAns("account")==="Organisation"?"Organisation":"";
+  if(f==="admins"){var a=allAns("admins");return a==="Two or more"||a==="One person"?a:"";}
+  if(f==="signin"){if(platform(t))return "";var m=allAns("mfa");if(!m)return "";
+    // The Microsoft or Google account itself, or a tool people sign in to with it.
+    return t.lib&&IDP[t.lib]||allAns("sso")==="Most"?m:"";}
+  return "";
+}
+var DEF_FIELDS=["account","admins","signin","depend"];
+function applyDefaults(t){
+  if(!t||state.mode==="example")return 0;var n=0;
+  DEF_FIELDS.forEach(function(f){var v=defaultFor(t,f),filled=isPre(t,f);
+    if(t[f]&&!filled)return; // the person's own answer
+    if(filled&&preFrom(t,f)==="lib")return;
+    if(v){if(t[f]!==v||!filled)n++;t[f]=v;markPre(t,f,true);}
+    else if(filled){t[f]="";markPre(t,f,false);}});
+  return n;
+}
+function applyAllDefaults(){var n=0;state.tools.forEach(function(t){if(applyDefaults(t))n++;});return n;}
 
 // ---------- State ----------
 var KEY="stackcheck.v5";
@@ -464,11 +522,11 @@ var KEY="stackcheck.v5";
 var adopting=false;
 function save(){if(!state||state.mode==="example"||adopting)return;try{var s=state.step===0?Object.assign({},state,{step:RESUME}):state;localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
 function ownSaved(){var s=load();return s&&s.mode!=="example"&&s.tools&&s.tools.length?s:null;}
-function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(!s||!s.tools||(s.v!==5&&s.v!==6&&s.v!==7))return null;if(s.v===5){s.tools.forEach(function(t){if(t.where==="UK or EU")t.where=EU;});s.v=6;}if(s.v===6){s.step=V6STEP[s.step]||0;s.v=7;}var m=cleanMatters(s);s.prio=m.prio;s.how=m.how;s.pace=m.pace;cleanToolAnswers(s.tools);s.done=cleanDone(s.done);s.stackTab=s.stackTab==="holders"?"holders":"layers";s.journeys=s.journeys||[];cleanKeys(s.tools,s.journeys);migrateDevices(s.tools);return s;}catch(e){return null;}}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(!s||!s.tools||(s.v!==5&&s.v!==6&&s.v!==7))return null;if(s.v===5){s.tools.forEach(function(t){if(t.where==="UK or EU")t.where=EU;});s.v=6;}if(s.v===6){s.step=V6STEP[s.step]||0;s.v=7;}var m=cleanMatters(s);s.prio=m.prio;s.how=m.how;s.pace=m.pace;cleanToolAnswers(s.tools);s.done=cleanDone(s.done);s.stackTab=s.stackTab==="holders"?"holders":"layers";s.journeys=s.journeys||[];cleanKeys(s.tools,s.journeys);migrateDevices(s.tools);s.all=cleanAll(s.all);return s;}catch(e){return null;}}
 // Version 7 (3.0): step numbers moved up by one for "What matters to us"; old 3 and 4 are both step 4 now.
 var V6STEP={0:0,1:2,2:3,3:4,4:4};
 var START_CHOICE=null;
-function blank(){var src=START_CHOICE||state;return {v:7,prio:{},pace:"",how:{},showLaw:true,org:src?src.org:"nonprofit",loc:src?src.loc:"UK",home:src?src.home:"GB",ccy:src?src.ccy:"GBP",ccyMine:!!(src&&src.ccyMine),mode:"own",step:2,cur:0,jcur:0,tools:[],journeys:[]};}
+function blank(){var src=START_CHOICE||state;return {v:7,prio:{},pace:"",how:{},showLaw:true,org:src?src.org:"nonprofit",loc:src?src.loc:"UK",home:src?src.home:"GB",ccy:src?src.ccy:"GBP",ccyMine:!!(src&&src.ccyMine),mode:"own",step:2,cur:0,jcur:0,tools:[],journeys:[],all:{}};}
 var state=null;state=load()||example();
 // Every visit starts on the start screen (step 0); Carry on returns to where they were.
 var RESUME=state.step>0?state.step:1;state.step=0;
@@ -622,7 +680,8 @@ function supplierPlace(t){return q("based",t,"Where is the supplier based?","",[
 function plainWhere(l){var c=l.loc&&l.loc!=="UNKNOWN"?l.loc:"",w=c==="US"?"In the US.":c==="OTHER"?"Outside Europe.":c&&PLACE[c]?"In "+PLACE[c]+".":l.w===EU?"In the UK, EU or EEA.":l.w===ELSE?"Outside the UK, EU and EEA.":"";
   if(!w)return "";return w+(l.res==="no"?" You cannot choose the UK or EU.":l.res==="yes-some-plans"?" The UK or EU only on some plans.":l.res==="yes-on-request"?" The UK or EU on request.":"");}
 function placeSelect(field,t,label,hint){
-  return '<div class="field"><label for="'+field+'-'+esc(t.key)+'">'+label+'</label><select id="'+field+'-'+esc(t.key)+'"><option value="">Not sure</option>'+
+  var pn=preNote(t,field);
+  return '<div class="field"><label for="'+field+'-'+esc(t.key)+'">'+label+'</label>'+pn+'<select id="'+field+'-'+esc(t.key)+'"'+(pn?' aria-describedby="pre-'+field+'-'+esc(t.key)+'"':"")+'><option value="">Not sure</option>'+
     PLACE_OPTS.map(function(c){return '<option value="'+c+'"'+(t[field]===c?" selected":"")+'>'+esc(PLACE[c])+'</option>';}).join("")+'</select>'+(hint?'<span class="small muted">'+hint+'</span>':"")+'</div>';
 }
 
@@ -656,13 +715,13 @@ function radios(name,options,val,labels){
 }
 // 3.2: a question with large answers, each with an optional one-line meaning, and a line on why it is asked.
 function qBig(field,t,legend,opts,why){
-  var name=field+"-"+t.key,wid="why-"+field+"-"+t.key;
-  return '<fieldset class="q big"'+(why?' aria-describedby="'+wid+'"':"")+'><legend>'+esc(legend)+'</legend><div class="bigopts">'+opts.map(function(o,i){var id=name+"-"+i;
+  var name=field+"-"+t.key,wid="why-"+field+"-"+t.key,pn=preNote(t,field),desc=(pn?"pre-"+field+"-"+t.key+" ":"")+(why?wid:"");
+  return '<fieldset class="q big"'+(desc.trim()?' aria-describedby="'+esc(desc.trim())+'"':"")+'><legend>'+esc(legend)+'</legend>'+pn+'<div class="bigopts">'+opts.map(function(o,i){var id=name+"-"+i;
     return '<label class="bopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[field]===o[0]?" checked":"")+'><span><b>'+esc(o[1])+'</b>'+(o[2]?'<small>'+esc(o[2])+'</small>':"")+'</span></label>';}).join("")+'</div>'+(why?'<span class="hint why" id="'+wid+'">'+esc(why)+'</span>':"")+'</fieldset>';
 }
 function q(field,t,legend,hint,labels){
-  var hid="hint-"+field+"-"+t.key;
-  return '<fieldset class="q"'+(hint?' aria-describedby="'+hid+'"':"")+'><legend>'+legend+'</legend>'+radios(field+"-"+t.key,OPT[field],t[field],labels)+(hint?'<span class="hint" id="'+hid+'">'+hint+'</span>':"")+'</fieldset>';
+  var hid="hint-"+field+"-"+t.key,pn=preNote(t,field),desc=(pn?"pre-"+field+"-"+t.key+" ":"")+(hint?hid:"");
+  return '<fieldset class="q"'+(desc.trim()?' aria-describedby="'+esc(desc.trim())+'"':"")+'><legend>'+legend+'</legend>'+pn+radios(field+"-"+t.key,OPT[field],t[field],labels)+(hint?'<span class="hint" id="'+hid+'">'+hint+'</span>':"")+'</fieldset>';
 }
 function txt(field,t,label,hint,ph,type){
   return '<div class="field"><label for="'+field+'-'+esc(t.key)+'">'+label+'</label><input type="'+(type||"text")+'" id="'+field+'-'+esc(t.key)+'" value="'+esc(t[field])+'"'+(ph?' placeholder="'+esc(ph)+'"':"")+(type==="number"?' min="0" step="1" inputmode="numeric"':"")+'>'+(hint?'<span class="small muted">'+hint+'</span>':"")+'</div>';
@@ -909,7 +968,7 @@ function bindPick(){
     // 3.5 r3 (F5): a removed tool can be put back with its answers, until the next step; ticking it again does the same.
     if(idx>=0){UNDO={t:state.tools.splice(idx,1)[0],i:idx,s:state};}
     else if(UNDO&&UNDO.s===state&&UNDO.t.lib===id){state.tools.splice(Math.min(UNDO.i,state.tools.length),0,UNDO.t);UNDO=null;}
-    else state.tools.push(fromLib(BYID[id]));
+    else{state.tools.push(fromLib(BYID[id]));applyDefaults(state.tools[state.tools.length-1]);}
     leaveExample();state.cur=0;render();
     var again=view.querySelector('[data-lib="'+id+'"]');if(again)again.focus();
     // The time estimate rides on this one announcement, so it is heard no more often than the count.
@@ -921,7 +980,7 @@ function bindPick(){
     var c=u.t.lib&&view.querySelector('[data-lib="'+u.t.lib+'"]');(c||document.getElementById("newName")).focus();announceCount("Put back",u.t.name+" with its answers");});
   document.getElementById("addTool").addEventListener("click",function(){
     var n=document.getElementById("newName").value.trim(),nm=document.getElementById("newName");if(!n){nm.setAttribute("aria-invalid","true");nm.setAttribute("aria-describedby","newNameErr");var er=document.getElementById("newNameErr");if(er)er.textContent="Type the tool's name first.";nm.focus();return;}
-    state.tools.push(fromLib({name:n,job:document.getElementById("newJob").value.trim()}));leaveExample();render();document.getElementById("newName").focus();announceCount("Added",n);
+    state.tools.push(fromLib({name:n,job:document.getElementById("newJob").value.trim()}));applyDefaults(state.tools[state.tools.length-1]);leaveExample();render();document.getElementById("newName").focus();announceCount("Added",n);
   });
 }
 
@@ -941,11 +1000,14 @@ function gridCell(t,f,opts){
   if(SOLE()&&f==="account")opts=[["Organisation","My business's"],["Personal","My own"]];
   if(SOLE()&&f==="fits")opts=[["Yes","Yes"],["Needs discussion","Think about it"],["No","No"]];
   if(f==="account"&&app(t))return '<td class="muted small">Not asked</td>';
-  if(f==="signin"&&dev(t))return '<td>'+segGroup(t,"enc",[["Yes","Locked"],["Some of them","Some"],["No","Not locked"],[DK,"?"]],"locked if lost")+'<div class="seg2">'+segGroup(t,"upd",[["Yes","Updated"],["No","Not updated"],[DK,"?"]],"still gets security updates")+'</div></td>';
+  if(f==="signin"&&dev(t))return '<td>'+segGroup(t,"enc",[["Yes","Locked"],["Some of them","Some"],["No","Not locked"],[DK,"?"]],"locked if lost")+'<div class="seg2">'+segGroup(t,"upd",[["Yes","Updated"],["No","Not updated"],[DK,"?"]],"still gets security updates")+gridPre(t,"upd")+'</div></td>';
   var name=f+"-"+t.key;
-  return '<td><div class="seg" role="radiogroup" aria-label="'+esc(t.name)+': '+esc(colName(GRID_COLS.find(function(c){return c[0]===f||(f==="enc"&&c[0]==="signin");})))+'">'+opts.map(function(o,i){var id="g-"+name+"-"+i;
-    return '<label class="segopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+segText(o[1])+'</span></label>';}).join("")+'</div></td>';
+  if(f==="signin")opts=opts.filter(function(o){return !(o[0]==="Not offered"&&libMfa(t)==="all plans"&&t.signin!=="Not offered");});
+  return '<td'+(isPre(t,f)?' class="gpre"':"")+'><div class="seg" role="radiogroup" aria-label="'+esc(t.name)+': '+esc(colName(GRID_COLS.find(function(c){return c[0]===f||(f==="enc"&&c[0]==="signin");})))+'">'+opts.map(function(o,i){var id="g-"+name+"-"+i;
+    return '<label class="segopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+segText(o[1])+'</span></label>';}).join("")+'</div>'+gridPre(t,f)+'</td>';
 }
+// W48-19 review (phase 4): in the grid, a short mark under an answer we filled in.
+function gridPre(t,f){return isPre(t,f)?'<span class="prefill small" id="pre-'+f+'-'+esc(t.key)+'">We filled this in, check it<span class="vh"> ('+PRE_WHY[preFrom(t,f)]+')</span></span>':"";}
 var SEG_FULL={"?":"Not sure","1":"Only one","2 or more":"Two or more"};
 function segText(w){return SEG_FULL[w]?'<span aria-hidden="true">'+esc(w)+'</span><span class="vh">'+SEG_FULL[w]+'</span>':esc(w);}
 function segGroup(t,f,opts,what){var name=f+"-"+t.key;return '<div class="seg" role="radiogroup" aria-label="'+esc(t.name)+': '+what+'">'+opts.map(function(o,i){var id="g-"+name+"-"+i;return '<label class="segopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+segText(o[1])+'</span></label>';}).join("")+'</div>';}
@@ -961,7 +1023,9 @@ function renderGrid(){
         GRID_COLS.map(function(c){return gridCell(t,c[0],c[2]);}).join("")+'<td class="gstat" data-stat="'+esc(t.key)+'">'+gridStatus(t)+'</td></tr>';}).join("")+
     '</tbody></table></div></section><div class="navrow"><button type="button" class="btn" id="gridBack">Back to the list</button><button type="button" class="btn ghost" id="gridHow">'+(SOLE()?"How I work":"How we work")+'</button><button type="button" class="btn primary" id="gridDone">See what to do</button></div>'+SAVE_ROW;
   view.innerHTML=h;bindSaveRow();
-  ts.forEach(function(t){view.querySelectorAll('input[type=radio][name$="-'+t.key+'"]').forEach(function(r){r.addEventListener("change",function(){var f=r.name.slice(0,r.name.length-t.key.length-1);t[f]=r.value;if(f==="enc"||f==="upd")t.signin=deviceSignin(t);leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);stepCounts();var gl=document.getElementById("gridLive");if(gl)gl.textContent=t.name+": "+(scored(t)?ACT(action(t)):"not answered yet")+".";});});});
+  ts.forEach(function(t){view.querySelectorAll('input[type=radio][name$="-'+t.key+'"]').forEach(function(r){var f0=r.name.slice(0,r.name.length-t.key.length-1);
+    r.addEventListener("click",function(){if(r.checked&&isPre(t,f0)){answeredPre(t,f0);r.closest("td").classList.remove("gpre");save();}});
+    r.addEventListener("change",function(){var f=r.name.slice(0,r.name.length-t.key.length-1);t[f]=r.value;answeredPre(t,f);var td=r.closest("td");if(td)td.classList.remove("gpre");if(f==="enc"||f==="upd")t.signin=deviceSignin(t);leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);stepCounts();var gl=document.getElementById("gridLive");if(gl)gl.textContent=t.name+": "+(scored(t)?ACT(action(t)):"not answered yet")+".";});});});
   view.querySelectorAll("[data-owner]").forEach(function(e){e.addEventListener("input",function(){var t=ts.find(function(x){return x.key===e.dataset.owner;});t.owner=e.value;leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);});});
   view.querySelectorAll("[data-page]").forEach(function(b){b.addEventListener("click",function(){state.grid=false;state.cur=+b.dataset.page;render();focusHeading("#askH");});});
   document.getElementById("toPages").addEventListener("click",function(){state.grid=false;render();focusHeading("#askH");});
@@ -1050,18 +1114,45 @@ function renderHowWork(){
 // The title may hold markup the caller wrote (a fixed note); everything else is fixed text or escaped by the caller.
 function grp(title,unlock,inner,after,before){var n=(inner.match(/<fieldset class="q"|<div class="field"/g)||[]).length;
   return '<div class="sect"><h3>'+title+' <span class="qcount">('+plural(n,"question")+')</span></h3><p class="small muted unlocks">'+unlock+'</p>'+(before||"")+'<div class="qgrid">'+inner+'</div>'+(after||"")+'</div>';}
+// W48-19 review (phase 4a): questions for all tools, asked once, before the first tool. Each answer fills in the same
+// answer on every tool it applies to, marked "We filled this in, check it", and each tool's own page can change it.
+function allQ(k,legend,opts,why){var name="all-"+k,wid="allwhy-"+k;
+  return '<fieldset class="q big"'+(why?' aria-describedby="'+wid+'"':"")+'><legend>'+esc(legend)+'</legend><div class="bigopts">'+opts.map(function(o,i){var id=name+"-"+i;
+    return '<label class="bopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(allAns(k)===o[0]?" checked":"")+'><span><b>'+esc(o[1])+'</b>'+(o[2]?'<small>'+esc(o[2])+'</small>':"")+'</span></label>';}).join("")+'</div>'+(why?'<span class="hint why" id="'+wid+'">'+esc(why)+'</span>':"")+'</fieldset>';}
+function allIdp(){return state.tools.some(function(t){return t.lib&&IDP[t.lib];});}
+function renderAll(){
+  var sole=SOLE(),sso=allAns("sso");
+  var h='<section class="panel stack" aria-labelledby="allH"><h2 id="allH" tabindex="-1">Questions for all your tools</h2>'+
+    '<p class="muted">Answer these once. Where you give one answer for most of your tools, we fill it in on each of them, marked “We filled this in, check it”. You can change it on any tool.</p><div class="bigqs">'+
+    allQ("sso",sole?"Do you sign in to other tools with your Microsoft or Google account?":"Do people sign in to other tools with their Microsoft or Google account?",[["Most","Yes, for most tools","With a “Sign in with Microsoft” or “Sign in with Google” button"],["Some","For some tools",""],["No","No",""],[DK,"Not sure",""]],"")+
+    (sso==="Most"||sso==="Some"||allIdp()?allQ("mfa",sole?"Is two-step sign-in (MFA) on for that account?":"Is two-step sign-in (MFA) on for everyone’s Microsoft or Google account?",[["Yes",sole?"Yes":"Yes, for everyone","A code from a phone app or a text, as well as the password"],["No","No, just a password",""],[DK,"Not sure",""]],sso==="Most"?"We fill this in for the Microsoft or Google account, and for the tools you sign in to with it.":"We fill this in for the Microsoft or Google account itself."):"")+
+    allQ("account",sole?"Are your tools’ accounts usually in your business’s name?":"Are your tools’ accounts usually in the organisation’s name?",[["Organisation","Yes, usually",""],["Mixed","It varies, or not sure","Nothing is filled in"]],sole?"Not your personal account, such as a personal Gmail.":"Not one person’s, such as a personal Gmail.")+
+    allQ("admins",sole?"If you were ill for a month, could someone you trust get into most of your tools?":"Do two or more people have full access to most of your tools?",sole?[["Two or more","Yes, someone else can",""],["One person","No, only me",""],["Mixed","It varies, or not sure","Nothing is filled in"]]:[["Two or more","Yes, two or more",""],["One person","No, usually only one",""],["Mixed","It varies, or not sure","Nothing is filled in"]],sole?"":"Full access means they can change settings and add or remove people.")+
+    '</div><p class="small muted">Laptops, phones and programs on your computers have their own questions, so nothing is filled in for them.</p><p id="allStatus" class="small" role="status" aria-live="polite"></p></section>'+
+    '<div class="navrow"><button type="button" class="btn" id="allBack">Back to your list</button><button type="button" class="btn primary" id="allNext">'+(state.tools.length?"Next: "+esc(state.tools[0].name):"Next")+'</button></div>'+SAVE_ROW;
+  view.innerHTML=h;bindSaveRow();
+  view.querySelectorAll('input[name^="all-"]').forEach(function(r){r.addEventListener("change",function(){
+    var k=r.name.slice(4);state.all=Object.assign({},state.all||{});state.all[k]=r.value;
+    var n=applyAllDefaults();save();
+    // The sign-in question can bring the next one; the page is redrawn with focus where it was.
+    if(k==="sso"){render();var e=document.getElementById(r.id);if(e)e.focus();}
+    var st=document.getElementById("allStatus");if(st)st.textContent=n?"Filled in on "+plural(n,"tool")+". Each is marked: check it on the tool’s page.":"Nothing filled in from this answer.";});});
+  document.getElementById("allBack").addEventListener("click",function(){go(2);});
+  document.getElementById("allNext").addEventListener("click",function(){state.allPage=false;state.cur=0;render();window.scrollTo({top:0});focusHeading("#askH");});
+}
 function renderAsk(){
   // 3.5 r3 (F17): with no tools there is nothing to ask; say so, rather than showing the list without a word.
   if(!state.tools.length){view.innerHTML='<section class="panel stack" aria-labelledby="askH"><h2 id="askH">The questions</h2><p>There are no tools on your list yet, so there are no questions to answer. Tick the tools you use first.</p><div class="row"><button type="button" class="btn primary" id="toTools1">Find your tools</button></div></section>';document.getElementById("toTools1").addEventListener("click",function(){go(2);});return;}
   // Decision 2 (Paul, 1 Dec 2026): How we work is asked once, after the last tool and before What to do.
   if(state.howPage){renderHowWork();return;}
+  if(state.allPage){renderAll();return;}
   if(state.grid){renderGrid();return;}
   if(state.cur>=state.tools.length)state.cur=state.tools.length-1;
   view.querySelectorAll("details.kindfold").forEach(function(d){KIND_OPEN[d.id.slice(9)]=d.open;});
   view.querySelectorAll("details.moredetail").forEach(function(d){MORE_OPEN[d.dataset.key]=d.open;});
   var t=state.tools[state.cur],i=state.cur,n=state.tools.length,k=t.key,d=dev(t);
   var h='<ul class="progress" aria-label="Your tools">'+state.tools.map(function(x,j){
-    return '<li><button type="button" class="pdot'+(essentialsDone(x)?" done":"")+'" data-jump="'+j+'"'+(j===i?' aria-current="true"':"")+'>'+pdotLabel(x)+'</button></li>';}).join("")+'</ul>'+'<p class="small"><button type="button" class="linkbtn" id="toHowW">'+(SOLE()?"How I work":"How we work")+'</button> <span class="muted">(four questions, asked after the last tool)</span></p>';
+    return '<li><button type="button" class="pdot'+(essentialsDone(x)?" done":"")+'" data-jump="'+j+'"'+(j===i?' aria-current="true"':"")+'>'+pdotLabel(x)+'</button></li>';}).join("")+'</ul>'+'<p class="small"><button type="button" class="linkbtn" id="toAllQ">Questions for all your tools</button> <span class="muted">(asked once)</span> <button type="button" class="linkbtn" id="toHowW">'+(SOLE()?"How I work":"How we work")+'</button> <span class="muted">(four questions, asked after the last tool)</span></p>';
   h+='<section class="panel stack" aria-labelledby="askH"><div class="cardhead"><h2 id="askH">'+esc(t.name)+'</h2><span class="muted small" id="askCount">'+askCount(t,i,n)+'</span></div>'+
     '<div class="live" id="liveLights">'+liveHtml(t)+'</div>'+
     (n>1?'<div class="row small"><button type="button" class="btn ghost" id="toGrid">Answer all tools in one grid</button><span class="muted">The same questions, one row per tool.</span></div>':"");
@@ -1084,7 +1175,7 @@ function renderAsk(){
     qBig("data",t,"What do you keep in it?",[["None","Nothing about people",""],["Internal",sole?"My own work documents":"Our own documents","No names or contact details"],["Personal","People's details","Names, emails or addresses of "+people],["Sensitive","Sensitive details","Health, safeguarding, money troubles, anything about children"]],"")+
     (d?qBig("enc",t,"If one is lost or stolen, is the information on it locked?",[["Yes","Yes, all of them",""],["Some of them","Only some",""],["No","No",""],[DK,"Not sure",encWay(t).hint]],"A locked (encrypted) laptop cannot be read by whoever finds it.")+
        qBig("upd",t,"Do they still get security updates?",[["Yes","Yes",""],["No","No","Windows 10 stopped getting free updates in October 2025"],[DK,"Not sure",""]],"")
-      :qBig("signin",t,sole?"Do you sign in with a second step, such as a code from your phone?":"Does everyone sign in with a second step, such as a code from their phone?",[["Yes",sole?"Yes":"Yes, everyone","A code from a phone app or a text, as well as the password"],["No","No, just a password",""],["Not offered","This tool does not have it",""],[DK,"Not sure","What to do says how to check"]],"Called two-step sign-in (MFA). Without it, one stolen password is enough to get in.")+
+      :qBig("signin",t,sole?"Do you sign in with a second step, such as a code from your phone?":"Does everyone sign in with a second step, such as a code from their phone?",signinOpts(t,sole),"Called two-step sign-in (MFA). Without it, one stolen password is enough to get in."+signinFound(t))+
        (loc||t.signin!=="Yes"?"":qBig("recovery",t,sole?"If you lost your phone, could you or someone you trust still get in?":"If that person left or lost their phone, could someone else still get in?",[["Yes","Yes","A second person with access, or backup sign-in codes kept where someone can find them"],["No","No",""],[DK,"Not sure",""]],"")))+
     qBig("copy",t,"Do you keep your own copy, and have you tried getting it back?",[["Yes",sole?"Yes, and I have tried it":"Yes, and we have tried it",""],["No","No",""],[DK,"Not sure",""]],records?"For example statements"+(state.loc==="UK"?", Gift Aid schedules or payslips":" or payslips")+" downloaded and kept somewhere else.":loc?"Files copied to a backup drive or shared folder, and opened from there once.":"\"The supplier backs it up\" only counts if you know how to get it back.")+
     (custom?qBig("exp",t,"Can you download a copy of everything in it?",[["Yes","Yes",""],["Partial","Some of it",""],["No","No",""],[DK,"Not sure","A blank answer counts as no"]],"")+
@@ -1131,14 +1222,19 @@ function renderAsk(){
   h+='</section><div id="savePromptSlot"></div><div class="navrow"><button type="button" class="btn" id="prevT">'+(i===0?"Back to the list":"Previous tool")+'</button><span class="row">'+(i<n-1?'<button type="button" class="btn ghost" id="toResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="nextT">'+(i===n-1?"See what to do":"Next tool")+'</button></span></div>'+SAVE_ROW;
   view.innerHTML=h;
   var rerender={kind:1,data:1,depend:1,signin:1};
-  Object.keys(OPT).forEach(function(f){view.querySelectorAll('input[name="'+f+'-'+k+'"]').forEach(function(r){r.addEventListener("change",function(){
-    t[f]=r.value;leaveExample();
+  Object.keys(OPT).forEach(function(f){view.querySelectorAll('input[name="'+f+'-'+k+'"]').forEach(function(r){
+    // W48-19 review (phase 4): choosing the answer we filled in, again, makes it the person's own: the mark goes.
+    r.addEventListener("click",function(){if(r.checked&&isPre(t,f)){answeredPre(t,f);save();}});
+    r.addEventListener("change",function(){
+    t[f]=r.value;leaveExample();answeredPre(t,f);
+    // A tool typed in that becomes a device or a program: answers filled in for other kinds of tool go.
+    if(f==="kind")applyDefaults(t);
     if(f==="enc"||f==="upd")t.signin=deviceSignin(t);
     if(f==="where"&&t.loc&&(r.value===DK||(r.value===EU)!==!!UKEU[t.loc])){t.loc="";var ls=document.getElementById("loc-"+k);if(ls)ls.value="";}
     if(rerender[f]){render();var e=document.getElementById(r.id);if(e)e.focus();
       if(f==="kind"){var st=document.getElementById("askStatus");if(st)st.textContent="Questions changed for "+r.value+": "+view.querySelectorAll("fieldset.q").length+" questions now.";}}else partial();});});});
   ["job","owner","renewal","approved"].forEach(function(f){var e=document.getElementById(f+"-"+k);e.addEventListener("input",function(){t[f]=e.value;leaveExample();partial();});});
-  ["loc","hq","renewalDate"].forEach(function(f){var e=document.getElementById(f+"-"+k);if(e)e.addEventListener("change",function(){t[f]=e.value;leaveExample();save();});});
+  ["loc","hq","renewalDate"].forEach(function(f){var e=document.getElementById(f+"-"+k);if(e)e.addEventListener("change",function(){t[f]=e.value;leaveExample();answeredPre(t,f);save();});});
   var asks=document.getElementById("askSupplier");if(asks)asks.addEventListener("click",function(){copy(supplierEmail(t));});
   var kf=document.getElementById("kindFold-"+k);if(kf)kf.addEventListener("toggle",function(){KIND_OPEN[k]=kf.open;});
   ["cost","hours","users"].forEach(function(f){var e=document.getElementById(f+"-"+k);if(e)e.addEventListener("input",function(){t[f]=e.value===""?"":Math.max(0,Number(e.value)||0);leaveExample();save();});});
@@ -1146,6 +1242,7 @@ function renderAsk(){
   document.getElementById("prevT").addEventListener("click",function(){if(i===0)go(2);else{state.cur--;render();window.scrollTo({top:0});focusHeading("#askH");}});
   var tr=document.getElementById("toResults");if(tr)tr.addEventListener("click",function(){go(4);});
   var hw=document.getElementById("toHowW");if(hw)hw.addEventListener("click",toHowPage);
+  var aq=document.getElementById("toAllQ");if(aq)aq.addEventListener("click",function(){state.allPage=true;render();window.scrollTo({top:0});focusHeading("#allH");});
   var tg=document.getElementById("toGrid");if(tg)tg.addEventListener("click",function(){state.grid=true;render();focusHeading("#gridH");});
   bindSaveRow();
   document.getElementById("nextT").addEventListener("click",function(){if(i===n-1){if(state.howSeen)go(4);else toHowPage();}else{state.cur++;render();window.scrollTo({top:0});focusHeading("#askH");}});
@@ -1565,7 +1662,7 @@ function stepTitle(){document.title=HOWV?"How this works: Technology Check":stat
 // On a step change, move focus to the new step's first heading, so keyboard and
 // screen-reader users start at the top of the new content (WCAG 2.4.3).
 function focusHeading(sel){var h=document.querySelector(sel||"#view > .banner, #view h2");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}}
-function go(n){HOWV=false;state.step=n;state.howPage=false;if(n!==2)UNDO=null;render();window.scrollTo({top:0});focusHeading();}
+function go(n){HOWV=false;state.step=n;state.howPage=false;state.allPage=false;state.review=false;if(n!==2)UNDO=null;render();window.scrollTo({top:0});focusHeading();}
 // Keep focused fields clear of the sticky step bar (WCAG 2.2, 2.4.11). A bar taller than a fifth of
 // the screen (large text on a phone) scrolls with the page instead, and then needs no padding (2 Nov 2026).
 // Above phone width the three steps are one row where they fit, otherwise one a row (3.0), never

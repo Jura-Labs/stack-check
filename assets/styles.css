@@ -593,3 +593,7 @@ details.healthfold>summary,details.fits>summary{font-weight:600}
 .principles h3{font-size:1rem}
 .principles ul{margin:0;padding-left:1.2rem;display:grid;gap:.25rem}
 .btnnote{font-weight:400;font-size:.85em}
+
+/* W48-19 review (phase 4): an answer we filled in, until the person answers it. A dashed edge and words, not colour alone. */
+.prefill{display:block;margin:.15rem 0 .35rem;padding:.1rem .45rem;border-left:3px dashed currentColor;}
+td .prefill{margin:.25rem 0 0;font-size:.8rem;white-space:normal;}

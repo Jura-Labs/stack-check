@@ -21,11 +21,26 @@ function fromLib(l){
     if(t.loc==="GB"&&typeof state!=="undefined"&&state&&state.loc&&state.loc!=="UK"&&(l.locs||[]).some(function(c){return c!=="GB";}))t.loc=(l.locs||[]).filter(function(c){return c!=="GB";})[0];
     // Register v2.2: an app on our computers is not asked about location, supplier or export.
     if(l.k==="App on our computers"){t.where="";t.based="";t.exp="";t.loc="";t.hq="";}
+    // W48-19 review (phase 4b): a program with no account and no two-step sign-in at all (our research: "no", only GIMP and
+    // Inkscape) has its answer filled in as "This tool does not have it". Everywhere else the research says whether the
+    // supplier offers it, not whether you have switched it on, so nothing is filled in.
+    if(l.k==="App on our computers"&&l.mfa==="no")t.signin="Not offered";
   }
+  // W48-19 review (phase 4b): Windows 10 stopped getting free security updates on 14 October 2025 (the card's own fact),
+  // so the updates question is filled in as No, as the library's sign-in answer for it already says.
+  if(l.id&&DEV_PRE[l.id])Object.keys(DEV_PRE[l.id]).forEach(function(f){t[f]=DEV_PRE[l.id][f];});
+  // W48-19 review (phase 4): which answers we filled in, so each is marked "We filled this in, check it" until the person
+  // answers it. A plain string of field names, so a saved file keeps it. It changes no light (markPre in app.js).
+  var pre=["where","based","open","exp","loc","hq"].filter(function(f){return !!t[f];});
+  if(l.id&&t.kind==="App on our computers"&&t.signin)pre.push("signin");
+  if(l.id&&DEV_PRE[l.id])pre=pre.concat(Object.keys(DEV_PRE[l.id]));
+  t.pre=pre.join(" ");
   return t;
 }
+var DEV_PRE={win10:{upd:"No"}};
 function example(){
-  function mk(id,a){return Object.assign(fromLib(BYID[id]),a);}
+  // The example's own answers are its answers, not ones we filled in, so only the rest keep their mark.
+  function mk(id,a){var t=Object.assign(fromLib(BYID[id]),a);t.pre=t.pre.split(" ").filter(function(f){return f&&!(f in a);}).join(" ");return t;}
   var tools=[
    mk("microsoft-365",{name:"Microsoft 365 Business Basic",owner:"Office manager",account:"Organisation",admins:"Two or more",cost:0,hours:2,depend:"Critical",data:"Personal",renewal:"Annual, April",signin:"Yes",where:EU,based:ELSE,open:"No",terms:"Yes",exp:"Yes",copy:"No",ai:"No",rights:"Not checked",env:"Not checked",fits:"Yes",value:"Green",decision:"Reduce dependency",next:"Set up an independent backup of mailboxes and files, and test one restore by December."}),
    mk("mailchimp",{owner:"Comms lead",account:"Organisation",admins:"One person",cost:480,hours:3,depend:"Important",data:"Personal",renewal:"Monthly",signin:"Yes",where:ELSE,based:ELSE,open:"No",terms:DK,exp:"Yes",copy:"No",ai:DK,fits:"Yes",value:"Amber",decision:"Replace",next:"Add a second admin this week. Then compare two newsletter tools that keep data in the UK or EU before the next renewal."}),

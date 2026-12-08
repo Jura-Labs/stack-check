@@ -187,7 +187,14 @@ function cleanDone(d) {
   return out;
 }
 function cleanToolAnswers(tools) {
-  (tools || []).forEach(function (t) { V3_FIELDS.forEach(function (f) { if (t[f] !== undefined && !(typeof t[f] === "string" && OPT[f].indexOf(t[f]) >= 0)) t[f] = ""; }); });
+  var top = 0;
+  (tools || []).forEach(function (t) {
+    V3_FIELDS.forEach(function (f) { if (t[f] !== undefined && !(typeof t[f] === "string" && OPT[f].indexOf(t[f]) >= 0)) t[f] = ""; });
+    // W48-19 review (phase 4 and 5): optional, and absent from older files. Which answers were filled in for the person
+    // (known field names only), and the key tools (true or nothing, at most five).
+    if (t.pre !== undefined) { if (typeof t.pre === "string") t.pre = t.pre.split(" ").filter(function (f) { return PRE_FIELDS.indexOf(f) >= 0; }).join(" "); else delete t.pre; }
+    if (t.top !== undefined) { if (t.top === true && top < 5) top++; else delete t.top; }
+  });
 }
 
 // Returns a clean state, or throws an Error with a message for the user.
@@ -228,6 +235,8 @@ function stateFromFile(text) {
     ccy: oneOf(s.ccy, Object.keys(CCY), "GBP"),
     // A currency the person chose themselves stays chosen (28 Oct 2026). Only a real true counts.
     ccyMine: s.ccyMine === true,
+    // W48-19 review (phase 4): the questions for all tools; only known answers are kept.
+    all: cleanAll(s.all),
     mode: "own",
     step: 4, cur: 0, jcur: 0,
     tools: tools,
