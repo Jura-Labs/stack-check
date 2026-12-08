@@ -416,6 +416,13 @@ var ENC_WAY={"work-phones":{hint:"A passcode or PIN on an iPhone or Android phon
   "chromebooks":{hint:"Chromebooks do this on their own once each person signs in with a password. Check each one needs a password.",how:"a password to sign in",step:"Make sure every Chromebook needs a password to sign in. Chromebooks then lock what is on them, so a lost one cannot be read."},
   "linux-laptops":{hint:"Usually chosen when the system was installed, as disk encryption (often called LUKS). Ask whoever set them up.",how:"disk encryption, often called LUKS",step:"Turn on disk encryption (often called LUKS) on every laptop, so a lost one cannot be read. On most systems this means reinstalling with it switched on, so copy the files first."}};
 function encWay(t){return (t&&t.lib&&ENC_WAY[t.lib])||{hint:"Look for BitLocker (Windows) or FileVault (Mac) in Settings",how:"BitLocker or FileVault",step:"Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read."};}
+// W48-19 review (phase 6): the updates question's hints follow the device. The Windows 10 date is said only where a
+// Windows laptop may be meant; phones, Chromebooks, Linux laptops and Macs say where to look instead.
+var UPD_WAY={"work-phones":{no:"",unsure:"The phone's Settings shows whether it is up to date. Older phones stop getting updates."},
+  "chromebooks":{no:"",unsure:"Settings, About ChromeOS, shows until when each Chromebook gets updates."},
+  "linux-laptops":{no:"",unsure:"Each version of the system gets updates until a set date. Ask whoever set them up."},
+  "mac":{no:"",unsure:"Software Update in System Settings shows whether a Mac is up to date."}};
+function updWay(t){return (t&&t.lib&&UPD_WAY[t.lib])||{no:"Windows 10 stopped getting free updates in October 2025",unsure:""};}
 function devUnsure(t){return dev(t)&&t.enc!=="No"&&t.enc!=="Some of them"&&t.upd!=="No"&&(t.enc===DK||t.upd===DK);}
 // A red Mission light nobody has approved (register column AD blank) is still a decision to make.
 function pendingMission(t){return mission(t)==="Red"&&!(t.approved&&String(t.approved).trim());}
@@ -1221,7 +1228,7 @@ function toolQs(t){
   a("depend","How much do you rely on it?",[["Critical",sole?"I could not work for a week without it":"We could not work for a week without it",""],["Important","It would hurt to lose it",""],["Minor",sole?"I could manage without it":"We could manage without it",""]],"");
   a("data","What do you keep in it?",[["None","Nothing about people",""],["Internal",sole?"My own work documents":"Our own documents","No names or contact details"],["Personal","People's details","Names, emails or addresses of "+people],["Sensitive","Sensitive details","Health, safeguarding, money troubles, anything about children"]],"");
   if(d){a("enc","If one is lost or stolen, is the information on it locked?",[["Yes","Yes, all of them",""],["Some of them","Only some",""],["No","No",""],[DK,"Not sure",encWay(t).hint]],"A locked (encrypted) laptop cannot be read by whoever finds it.");
-    a("upd","Do they still get security updates?",[["Yes","Yes",""],["No","No","Windows 10 stopped getting free updates in October 2025"],[DK,"Not sure",""]],"");}
+    a("upd","Do they still get security updates?",[["Yes","Yes",""],["No","No",updWay(t).no],[DK,"Not sure",updWay(t).unsure]],"");}
   else{a("signin",sole?"Do you sign in with a second step, such as a code from your phone?":"Does everyone sign in with a second step, such as a code from their phone?",signinOpts(t,sole),"Called two-step sign-in (MFA). Without it, one stolen password is enough to get in."+signinFound(t));
     if(!loc&&t.signin==="Yes")a("recovery",sole?"If you lost your phone, could you or someone you trust still get in?":"If that person left or lost their phone, could someone else still get in?",[["Yes","Yes","A second person with access, or backup sign-in codes kept where someone can find them"],["No","No",""],[DK,"Not sure",""]],"");}
   a("copy","Do you keep your own copy, and have you tried getting it back?",[["Yes",sole?"Yes, and I have tried it":"Yes, and we have tried it",""],["No","No",""],[DK,"Not sure",""]],records?"For example statements"+(state.loc==="UK"?", Gift Aid schedules or payslips":" or payslips")+" downloaded and kept somewhere else.":loc?"Files copied to a backup drive or shared folder, and opened from there once.":"\"The supplier backs it up\" only counts if you know how to get it back.");
@@ -1508,7 +1515,7 @@ function renderResults(){
     (state.mode==="example"&&lines.length?'<p class="small muted">This is the example: you can tick actions to see how the plan works, but nothing is saved.</p>':"")+
     (FROM_MATTERS?'<p class="small" id="prioDone">'+esc(hi0.length?"Your actions are now in the order of your priorities: "+hi0.map(themeName).join(", ")+".":"You chose no high priorities, so the most urgent actions come first.")+'</p>':"")+
     // W48-19 review (phase 2, item 5): what a tick does, and what it does not.
-    (lines.length?'<p class="small"><b>'+plural(lines.length,"action")+'.</b> Ticking marks the job as done. To update the lights, change your answer in step 2.</p><p class="small" id="planProgress" role="status" aria-live="polite">'+planProgress(lines)+'</p>':"")+
+    (lines.length?'<p class="small"><b>'+plural(lines.length,"action")+'.</b> Ticking marks the job as done. To update the checks, change your answer in step 2.</p><p class="small" id="planProgress" role="status" aria-live="polite">'+planProgress(lines)+'</p>':"")+
     // W48-19 review (phase 2, item 4): the three kinds of action are always shown, with "None yet" where a kind has none.
     (done.length?'<div class="plan">'+[[0,ACT(FIX)],[1,ACT(DECIDE)],[2,YEAR]].map(function(g){var ls=lines.filter(function(l){return l.k===g[0];});
       return '<div class="todogroup pcol k'+g[0]+(ls.length?"":" empty")+'"><h3><span class="when '+["now","dec","year"][g[0]]+'">'+esc(g[1])+'</span> <span class="small muted">('+ls.length+')</span></h3>'+(ls.length?'<ul>'+ls.map(function(l){var key=lineKey(l),on=lineDone(l);

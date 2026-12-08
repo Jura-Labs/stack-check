@@ -346,7 +346,7 @@ test("4 and 5: the three kinds of action are always shown, None yet where empty;
   const heads = await page.$$eval("section.todo .plan > .todogroup h3", (hs) => hs.map((h) => h.textContent));
   expect(heads).toEqual(["Fix it ourselves, now (3)", "A decision for the trustees (0)", "This year (0)"]);
   await expect(page.locator("section.todo .todogroup.empty p.nonyet")).toHaveText(["None yet", "None yet"]);
-  await expect(page.locator("section.todo p.small").filter({ hasText: /^3 actions\./ })).toHaveText("3 actions. Ticking marks the job as done. To update the lights, change your answer in step 2.");
+  await expect(page.locator("section.todo p.small").filter({ hasText: /^3 actions\./ })).toHaveText("3 actions. Ticking marks the job as done. To update the checks, change your answer in step 2.");
   // A sole trader's own words for the decision kind.
   await ownList(page, [{ lib: "microsoft-365", a: M365_FIX }], "sole");
   await page.evaluate(() => go(4));

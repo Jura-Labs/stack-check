@@ -40,7 +40,7 @@ test("item 1: the worked example: plan, tiles and summary agree (8 to fix, 1 dec
   await expect(page.locator('[data-hf="ok"]')).toHaveText("No action needed (4)");
   await expect(page.locator("section.todo p.lead")).toHaveText("5 of your 9 tools need attention. 4 are fine.");
   // 3.5 r3 (text review no. 1): no "across N tools" (it counted five while the lines named six).
-  await expect(page.locator("section.todo p.small").filter({ hasText: /^11 actions\./ })).toHaveText("11 actions. Ticking marks the job as done. To update the lights, change your answer in step 2.");
+  await expect(page.locator("section.todo p.small").filter({ hasText: /^11 actions\./ })).toHaveText("11 actions. Ticking marks the job as done. To update the checks, change your answer in step 2.");
 });
 
 test("item 1: a charity with grouped lines, an organisation card and a decision after a fix: the three agree", async ({ page }) => {
