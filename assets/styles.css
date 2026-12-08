@@ -76,7 +76,8 @@ nav.steps .sub{display:block;font-weight:400;font-size:.76rem;color:var(--muted)
 .chips{display:flex;flex-wrap:wrap;gap:.45rem}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.38rem .8rem;cursor:pointer;min-height:38px;display:inline-flex;align-items:center;gap:.4rem}
 .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.chip .tick{font-size:.8rem;opacity:0}
+/* W48-19 review (bug 9): the tick is drawn, not a character, so the chip's text is only the tool's name. */
+.chip .tick{flex:none;width:.32rem;height:.62rem;margin:-.2rem .08rem 0 .1rem;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:0}
 .chip[aria-pressed="true"] .tick{opacity:1}
 .addrow{display:grid;grid-template-columns:1fr 1fr auto;gap:.5rem}
 @media (max-width:620px){.addrow{grid-template-columns:1fr}}

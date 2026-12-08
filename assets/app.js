@@ -722,7 +722,7 @@ function renderPick(){
     var nearX=extra.filter(function(t){return !farTool(t);}),allExtra=extra.length===g.items.length,names=nearX.map(function(t){return t.name.replace(/ \(.*\)$/,"");}).join(", ");
     var shown=g.items.filter(function(t){return !(SEARCH_ONLY[t.id]||farTool(t))||chosen[t.id];}).length;
     h+='<div class="group"'+(!shown&&!nearX.length?' data-empty="1"'+(findQ?"":" hidden"):"")+'><h3>'+esc(g.g)+'</h3><div class="chips">';
-    byRegion(g.items,state.loc,state.home).forEach(function(t){h+='<button type="button" class="chip"'+(SEARCH_ONLY[t.id]||farTool(t)?' data-more="1"'+(chosen[t.id]?"":" hidden"):"")+' data-find="'+esc((t.name+" "+libName(t)+" "+(t.job||"")+" "+(ALIASES[t.id]||"")).trim().toLowerCase())+'" data-lib="'+t.id+'" aria-pressed="'+(chosen[t.id]?"true":"false")+'"><span class="tick" aria-hidden="true">✓</span>'+esc(libName(t))+'</button>';});
+    byRegion(g.items,state.loc,state.home).forEach(function(t){h+='<button type="button" class="chip"'+(SEARCH_ONLY[t.id]||farTool(t)?' data-more="1"'+(chosen[t.id]?"":" hidden"):"")+' data-find="'+esc((t.name+" "+libName(t)+" "+(t.job||"")+" "+(ALIASES[t.id]||"")).trim().toLowerCase())+'" data-lib="'+t.id+'" aria-pressed="'+(chosen[t.id]?"true":"false")+'"><span class="tick" aria-hidden="true"></span>'+esc(libName(t))+'</button>';});
     h+='</div>'+(!nearX.length?"":allExtra?'<p class="small muted groupmore">Such as '+esc(names)+': type a name in Find a tool.</p>':'<p class="small muted groupmore">More, such as '+esc(names)+': type a name in Find a tool.</p>')+'</div>';
   });
   h+='</section>';});

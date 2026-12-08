@@ -183,14 +183,14 @@ test("1a-7: a sole trader's job 10 offers personal laptops or phones also used f
   await page.waitForFunction(() => state.step === 2 && state.org === "sole");
   await page.evaluate(() => { state.job = 9; render(); });
   const chip = page.locator('[data-lib="byod"]');
-  await expect(chip).toContainText("Personal laptops or phones also used for work");
+  await expect(chip).toHaveText("Personal laptops or phones also used for work");
   await expect(page.locator("section.job:not([hidden])")).not.toContainText("Staff's own");
   await chip.click();
   await expect(page.locator("#pickCount")).toContainText("Added Personal laptops or phones also used for work.");
   expect(await page.evaluate(() => state.tools[0].name)).toBe("Personal laptops or phones also used for work");
   // A charity keeps the library's own name.
   await page.evaluate(() => { state.org = "nonprofit"; render(); });
-  await expect(page.locator('[data-lib="byod"]')).toContainText("Staff's own laptops or phones");
+  await expect(page.locator('[data-lib="byod"]')).toHaveText("Staff's own laptops or phones");
 });
 
 // ---------- 1a-8: Delete all my answers is last, apart from Print, and marked as a warning ----------
@@ -213,4 +213,21 @@ test("1a-8: Delete all my answers is the last control on What to do, not beside 
   await expect(page.locator("#confirmClear")).toBeVisible();
   await page.click("#clearNo");
   await expect(del).toBeFocused();
+});
+
+// ---------- 1a-9: the chip's text is the tool's name only ----------
+test("1a-9: chips read as the tool's name, with the tick drawn by the style sheet", async ({ page }) => {
+  await fresh(page);
+  await page.click("#startNew");
+  await page.waitForFunction(() => state.step === 2);
+  const chip = page.locator('[data-lib="microsoft-365"]');
+  await expect(chip).toHaveText("Microsoft 365");
+  expect(await page.$$eval("#view [data-lib]", (cs) => cs.filter((c) => /✓/.test(c.textContent)).length)).toBe(0);
+  const tick = chip.locator(".tick");
+  expect(await tick.evaluate((e) => getComputedStyle(e).opacity)).toBe("0");
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await expect(chip).toHaveText("Microsoft 365");
+  expect(await tick.evaluate((e) => { const s = getComputedStyle(e); return [s.opacity, s.borderRightWidth !== "0px", s.borderBottomWidth !== "0px", e.getBoundingClientRect().width > 0]; })).toEqual(["1", true, true, true]);
+  await expect(page.getByRole("button", { name: "Microsoft 365", exact: true })).toHaveCount(1);
 });
