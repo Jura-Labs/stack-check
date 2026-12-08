@@ -24,3 +24,6 @@ details.maptable{display:block}
 details.maptable>summary{display:none}
 /* W48-19 review (bug 8): the delete button is not printed, so neither is its warning. */
 .dangerzone{display:none!important}
+/* W48-19 review (phase 2): the small map is a button to the full map, which is printed; the strip of checks is printed. */
+.pmap,.comeback,.sumprev{display:none!important}
+.picture{display:block}

@@ -50,6 +50,170 @@ test("leftover: a sole trader's devices are Work devices, not Staff devices; a c
   expect(await page.evaluate(() => state.tools[0].job)).toBe("Staff devices");
 });
 
+// ---------- Items 1 and 2: the verdict, then the picture ----------
+test("1: the verdict says how many need fixing now, then the most urgent tool and why", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [
+    { lib: "microsoft-365", a: M365_FIX },
+    { lib: "canva", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", recovery: "Yes", depend: "Minor", data: "None", signin: "Yes", exp: "Yes", copy: "Yes", value: "Green", fits: "Yes" } },
+  ]);
+  await page.evaluate(() => go(4));
+  await expect(page.locator("section.todo p.lead")).toHaveText("1 of your 2 tools needs attention. 1 is fine.");
+  await expect(page.locator("#verdict")).toHaveText("1 needs fixing now. Most urgent: Microsoft 365. It holds people's details, and a password alone gets in. Nobody is responsible for it.");
+  // Nothing to fix: the verdict says so, in the organisation's words.
+  await ownList(page, [{ lib: "instagram-professional", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", depend: "Important", data: "Internal", signin: "Yes", where: "Don't know", based: "Elsewhere", copy: "Yes", fits: "No", value: "Green" } }], "cci");
+  await page.evaluate(() => go(4));
+  await expect(page.locator("#verdict")).toHaveText("Nothing needs fixing now. 1 needs a decision from your board. Most urgent: Facebook and Instagram. It does not fit your values.");
+  // All fine: no verdict line (the lead says it).
+  await ownList(page, [{ lib: "canva", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", recovery: "Yes", depend: "Minor", data: "None", signin: "Yes", exp: "Yes", copy: "Yes", value: "Green", fits: "Yes" } }]);
+  await page.evaluate(() => go(4));
+  await expect(page.locator("#verdict")).toHaveCount(0);
+});
+
+test("2: each tool's five checks are open above the plan, with shapes and words; the small map opens the map by keyboard", async ({ page }) => {
+  const errors = watchErrors(page);
+  await fresh(page);
+  await page.evaluate(() => go(4)); // the example
+  const strip = page.locator("section.todo .picture ul.lstrip");
+  await expect(strip).toBeVisible();
+  await expect(strip.locator("li")).toHaveCount(9);
+  // Above the plan, and the first tools are the ones to fix.
+  expect(await page.evaluate(() => !!(document.querySelector(".picture").compareDocumentPosition(document.querySelector("section.todo .plan")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  // Never colour alone: each mark has a shape class and its words for a screen reader.
+  await expect(strip.locator("li").first().locator(".mk")).toHaveCount(5);
+  await expect(strip.locator("li").first().locator(".vh").first()).toHaveText(/^Safe to use: (OK|Check|Problem|Not checked)$/);
+  // The small map is a button; Enter opens the fold with the map and moves focus to its heading.
+  await page.evaluate(() => { const f = document.querySelector('details[data-fold="fits"]'); f.open = false; state.foldFits = false; });
+  const thumb = page.locator("#mapThumb");
+  await expect(thumb).toHaveAccessibleName(/^Where your information is kept: \d+ places?\. Open the map$/);
+  await expect(thumb.locator("svg")).toHaveAttribute("aria-hidden", "true");
+  await thumb.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator('details[data-fold="fits"]')).toHaveAttribute("open", "");
+  await expect(page.locator("#whereH")).toBeFocused();
+  await expect(page.locator("#whereH")).toBeInViewport();
+  // Only one map is read out as a map.
+  await expect(page.locator("#view svg.map")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+for (const width of [320, 555, 1100]) {
+  test(`axe: the new results layout at ${width}px, light and dark`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await fresh(page);
+    await ownList(page, [{ lib: "microsoft-365", a: M365_FIX }, { lib: "work-phones", a: { ...DEVICE, enc: "No", signin: "No" } }]);
+    await page.evaluate(() => go(4));
+    await page.click("#previewTop");
+    for (const scheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme: scheme });
+      const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+      expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")), scheme).toEqual([]);
+    }
+    // Nothing on What to do scrolls sideways.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
+
+// ---------- Item 6: the summary, seen before copying ----------
+test("6: See the summary first shows the summary as text, by keyboard, and follows a tick", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "microsoft-365", a: M365_FIX }, { name: "<img src=x onerror=window.__x=1>", a: { owner: "", account: "Organisation", admins: "Two or more", depend: "Minor", data: "Personal", signin: "No", copy: "Yes", exp: "Yes", where: "UK, EU or EEA", value: "Green", fits: "Yes" } }]);
+  await page.evaluate(() => go(4));
+  const btn = page.locator("#previewTop"), box = page.locator("#sumPreview");
+  await expect(box).toBeHidden();
+  await expect(btn).toHaveAttribute("aria-expanded", "false");
+  await btn.focus();
+  await page.keyboard.press("Enter");
+  await expect(box).toBeVisible();
+  await expect(btn).toHaveAttribute("aria-expanded", "true");
+  await expect(btn).toBeFocused(); // focus stays on the button
+  const text = await page.locator("#sumPreviewText").textContent();
+  expect(text).toBe(await page.evaluate(() => board()));
+  expect(text).toContain("Technology check: summary for our trustees");
+  // A tool name with markup is shown as text.
+  expect(await page.evaluate(() => window.__x)).toBeUndefined();
+  await expect(page.locator("#sumPreviewText img")).toHaveCount(0);
+  // The preview text can be reached and scrolled by keyboard.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  // A tick changes the summary, and the preview with it.
+  await page.locator("section.todo li.pcard input[data-done]").first().check();
+  await expect(page.locator("#sumPreviewText")).toContainText("Done.");
+  // Space closes it again.
+  await btn.focus();
+  await page.keyboard.press("Space");
+  await expect(box).toBeHidden();
+  await expect(btn).toHaveText("See the summary first");
+});
+
+// ---------- Item 7: a reason to come back, and a calendar file ----------
+test("7: the calendar file has the renewals and a yearly check, only names, dates and fixed text, escaped and folded", async ({ page }) => {
+  await fresh(page);
+  const ics = await page.evaluate(() => {
+    const now = new Date(2026, 11, 8, 10, 0, 0);
+    return icsText([
+      { name: "Xero", renewalDate: "2027-04-01", owner: "SC-MARKER-owner", next: "SC-MARKER-next", renewal: "SC-MARKER-note" },
+      { name: "Evil\r\nBEGIN:VEVENT\r\nSUMMARY:pwned;,\\ x", renewalDate: "2027-05-02" },
+      { name: "Ætt og ørkén ".repeat(12), renewalDate: "2027-06-03" },
+      { name: "Old", renewalDate: "2025-01-01" },
+      { name: "Bad date", renewalDate: "2027-02-30" },
+      { name: "Not a date", renewalDate: "<script>" },
+    ], now);
+  });
+  const lines = ics.split("\r\n");
+  expect(lines[0]).toBe("BEGIN:VCALENDAR");
+  expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
+  // No bare line feeds: every line ends in CRLF.
+  expect(ics.replace(/\r\n/g, "")).not.toMatch(/[\r\n]/);
+  // Three renewals today or later, with real dates, and the yearly check.
+  expect(lines.filter((l) => l === "BEGIN:VEVENT")).toHaveLength(4);
+  expect(lines.filter((l) => /^DTSTART/.test(l))).toEqual(["DTSTART;VALUE=DATE:20270401", "DTSTART;VALUE=DATE:20270502", "DTSTART;VALUE=DATE:20270603", "DTSTART;VALUE=DATE:20271208"]);
+  expect(ics).toContain("RRULE:FREQ=YEARLY");
+  // Nothing but names, dates and fixed text.
+  expect(ics).not.toContain("SC-MARKER");
+  expect(ics).not.toContain("Old");
+  expect(ics).not.toContain("<script>");
+  // The hostile name stays one escaped SUMMARY value: no line starts with its text.
+  const unfolded = ics.replace(/\r\n /g, "");
+  expect(unfolded).toContain("SUMMARY:Renews: Evil\\nBEGIN:VEVENT\\nSUMMARY:pwned\\;\\,\\\\ x\r\n");
+  expect(unfolded.split("\r\n").filter((l) => l.startsWith("SUMMARY:pwned"))).toHaveLength(0);
+  // Folded at 75 octets, without splitting a character.
+  const enc = new TextEncoder();
+  for (const l of lines) expect(enc.encode(l).length, l).toBeLessThanOrEqual(75);
+  expect(lines.some((l) => l.startsWith(" "))).toBe(true);
+  expect(unfolded).toContain("SUMMARY:Renews: " + "Ætt og ørkén ".repeat(12).trim().slice(0, 120));
+  expect(ics).not.toContain("�");
+});
+
+test("7: the way back: the monthly check line, Save to a file, and the calendar download with no network request", async ({ page }) => {
+  const errors = watchErrors(page);
+  await fresh(page);
+  await ownList(page, [{ lib: "microsoft-365", a: { ...M365_FIX, renewalDate: "2099-04-01", owner: "SC-MARKER-7f3a" } }]);
+  await page.evaluate(() => go(4));
+  const back = page.locator("#comeBack");
+  // Microsoft 365 is in the monthly terms watch, so the line about it shows.
+  if (await page.evaluate(() => !!(twRun() && twTools().length))) await expect(back).toContainText("We check these suppliers' terms every month. Open your saved file to see changes.");
+  await expect(back).toContainText("1 renewal date and a reminder a year from today");
+  // After the plan, before the detail; no paid help.
+  expect(await page.evaluate(() => !!(document.querySelector("section.todo").compareDocumentPosition(document.getElementById("comeBack")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  expect(await page.evaluate(() => !!(document.getElementById("comeBack").compareDocumentPosition(document.querySelector("details.detail")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await expect(back).not.toContainText(/audit|book|paid|hire/i);
+  const requests = [];
+  page.on("request", (r) => requests.push(r.url()));
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#icsHook")]);
+  expect(dl.suggestedFilename()).toMatch(/^technology-check-dates-\d{4}-\d{2}-\d{2}\.ics$/);
+  const body = require("node:fs").readFileSync(await dl.path(), "utf8");
+  expect(body).toContain("SUMMARY:Renews: Microsoft 365");
+  expect(body).not.toContain("SC-MARKER");
+  await expect(page.locator("#hookStatus")).toHaveText("Calendar file saved. Open it to add the reminders.");
+  // The file is made in the browser: nothing but a blob: URL is touched.
+  expect(requests.filter((u) => !u.startsWith("blob:"))).toEqual([]);
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.click("#saveHook")]);
+  expect(saved.suggestedFilename()).toMatch(/\.json$/);
+  expect(requests.filter((u) => !u.startsWith("blob:"))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // ---------- Items 4 and 5: all three kinds always shown; what a tick does ----------
 test("4 and 5: the three kinds of action are always shown, None yet where empty; the tick note says what a tick does", async ({ page }) => {
   await fresh(page);

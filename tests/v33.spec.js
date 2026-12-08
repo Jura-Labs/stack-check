@@ -62,7 +62,8 @@ test("plan: the three columns, a heading count, a box per line, and the progress
   expect(p.length).toBe(cols.reduce((a, c) => a + c[3], 0));
   // #planProgress comes after the lead and before the plan, and is a polite status.
   // 3.5 r3: the lead, then "Start with this" (F4), then the line "<N> actions. Ticking marks the job as done. ..." (text review no. 1; W48-19 review wording).
-  expect(await page.evaluate(() => { const pp = document.getElementById("planProgress"), h = pp.previousElementSibling; return [h.previousElementSibling.id, h.previousElementSibling.previousElementSibling.classList.contains("lead"), h.textContent, pp.nextElementSibling.classList.contains("plan"), pp.getAttribute("role"), pp.getAttribute("aria-live")]; }))
+  // W48-19 review (phase 2): the verdict and the picture (each tool's checks, the small map) now come between the lead and "Start with this".
+  expect(await page.evaluate(() => { const pp = document.getElementById("planProgress"), h = pp.previousElementSibling, fs = h.previousElementSibling, pic = fs.previousElementSibling; return [fs.id, pic.classList.contains("picture") && pic.previousElementSibling.id === "verdict" && pic.previousElementSibling.previousElementSibling.classList.contains("lead"), h.textContent, pp.nextElementSibling.classList.contains("plan"), pp.getAttribute("role"), pp.getAttribute("aria-live")]; }))
     .toEqual(["firstStep", true, `${p.length} actions. Ticking marks the job as done. To update the lights, change your answer in step 2.`, true, "status", "polite"]);
   await expect(page.locator("#planProgress")).toHaveText(`0 of ${p.length} actions done.`);
   // Each box is labelled by the line's words; who follows outside the label.

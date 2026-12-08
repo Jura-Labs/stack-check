@@ -341,11 +341,47 @@ function gapNotes(t){
   });
   return out;
 }
+// W48-19 review (phase 2, item 1): the verdict, numbers first: how many tools need fixing now, a decision or a look this
+// year (each tool's one suggested action, scoring.js), then the most urgent tool on the plan and its reasons (why()).
+function verdictText(done,lines){
+  var n=[FIX,DECIDE,YEAR].map(function(a){return done.filter(function(t){return action(t)===a;}).length;});
+  if(!n[0]&&!n[1]&&!n[2])return "";
+  var who=SOLE()?"your decision":"a decision from your "+TR(),parts=[];
+  if(n[1])parts.push(n[1]+" "+(n[1]===1?"needs ":"need ")+who);
+  if(n[2])parts.push(n[2]+" "+(n[2]===1?"is":"are")+" for this year");
+  var s=n[0]?n[0]+" "+(n[0]===1?"needs":"need")+" fixing now"+(parts.length?", "+parts.join(" and "):"")+".":"Nothing needs fixing now. "+parts.join(" and ").replace(/^./,function(c){return c.toUpperCase();})+".";
+  // The most urgent: the first tool with a line of its own on the plan, or the first tool to fix in a grouped line.
+  var l=lines.filter(function(x){return x.t;})[0],u=n[0]&&!(l&&action(l.t)===FIX)?done.filter(function(t){return action(t)===FIX;})[0]:l&&l.t;
+  if(!u)return s;
+  var w=why(u),a=action(u),r=a===FIX?[].concat(safety(u)==="Red"?w.safety:[],w.control.filter(function(x){return /^(Nobody is responsible|It is in |They are |Only one person|Only you|Only one)/.test(x);})):a===DECIDE?w.mission:[].concat(exitL(u)==="Red"?w.exit:[],control(u)==="Red"?w.control:[]);
+  return s+" Most urgent: "+u.name+"."+(r.length?" "+r.slice(0,2).join(" "):"");
+}
+// W48-19 review (phase 2, item 2): the picture, above the plan: each tool's five checks in a strip (open, not folded),
+// most urgent first, and a small map that opens the full map further down. Shapes and words, never colour alone.
+function pictureHtml(done){
+  if(!done.length)return "";
+  var ord=[FIX,DECIDE,YEAR,"Keep"],rows=done.slice().sort(function(a,b){return ord.indexOf(action(a))-ord.indexOf(action(b));});
+  var places={};done.forEach(function(t){places[placeOf(t)+"|"+siteOf(t)]=1;});var np=Object.keys(places).length;
+  return '<div class="picture"><div class="pstrip"><h3 id="stripH">Each tool\'s five checks</h3><p class="small muted">In order: '+CHECKS.map(function(c){return esc(checkName(c[0]));}).join(", ")+'. Circle OK, triangle Check, square Problem, dashed not checked yet.</p>'+
+    '<ul class="lstrip" aria-labelledby="stripH">'+rows.map(function(t){return '<li><span class="lname">'+esc(t.name)+'</span>'+checkMarks(t)+'</li>';}).join("")+'</ul></div>'+
+    '<div class="pmap"><button type="button" class="mthumb" id="mapThumb">'+overviewMap(done,true)+'<span>Where your information is kept: '+plural(np,"place")+'. <b>Open the map</b></span></button></div></div>';
+}
+// W48-19 review (phase 2, item 7): a reason to come back. The line about the monthly terms check shows only when the
+// watch covers one of the person's checked tools (twSection's own rule); the calendar file is made in this browser.
+function comeBackHtml(){
+  var watched=twRun()&&twTools().length,n=state.tools.filter(function(t){return typeof t.renewalDate==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(t.renewalDate)&&daysTo(t.renewalDate)>=0;}).length;
+  return '<div class="comeback stack" id="comeBack"><h3 id="comeBackH">Come back to it</h3>'+
+    (watched?'<p class="small">We check these suppliers\' terms every month. Open your saved file to see changes.</p>':'<p class="small">Your answers are only in this browser. Save them to a file, and open it here when you look again.</p>')+
+    '<div class="row"><button type="button" class="btn" id="saveHook">Save to a file</button><button type="button" class="btn" id="icsHook">Add reminders to your calendar</button><span id="hookStatus" class="toast" role="status" aria-live="polite"></span></div>'+
+    '<p class="small muted">The calendar file (.ics) has '+(n?plural(n,"renewal date")+" and ":"")+'a reminder a year from today to look at your list again. It holds tool names and dates only, and is made in this browser.</p></div>';
+}
 function gapHtml(done){
   var g=done.map(function(t){return {t:t,n:gapNotes(t)};}).filter(function(x){return x.n.length;});
   if(!g.length)return "";
-  return '<div class="gaps" id="gaps"><h3>Problems with no action of their own yet</h3><p class="small muted">Each tool gets one action, the most urgent first.</p><ul class="small">'+
-    g.map(function(x){return x.n.map(function(n){return '<li><b>'+esc(x.t.name)+':</b> '+esc(n)+'</li>';}).join("");}).join("")+'</ul></div>';
+  // W48-19 review (phase 2): folded, so the plan stays near the top; a card's "See Problems with no action..." link opens it.
+  var n=g.reduce(function(a,x){return a+x.n.length;},0);
+  return '<details class="gaps" id="gaps"><summary>Problems with no action of their own yet ('+n+')</summary><p class="small muted">Each tool gets one action, the most urgent first.</p><ul class="small">'+
+    g.map(function(x){return x.n.map(function(n){return '<li><b>'+esc(x.t.name)+':</b> '+esc(n)+'</li>';}).join("");}).join("")+'</ul></details>';
 }
 // Decision 3 (Paul, 1 Dec 2026): the rule for Fits our values is unchanged; where its Check is only for want of answers,
 // a button opens that tool's More questions, where the three values questions are.
@@ -503,7 +539,7 @@ function curve(a,b){
   return "M"+a[0].toFixed(1)+" "+a[1].toFixed(1)+" Q"+(mx-dy*.18).toFixed(1)+" "+(my+dx*.18).toFixed(1)+" "+b[0].toFixed(1)+" "+b[1].toFixed(1);
 }
 function svgWrap(M,inner,label){return '<svg class="map" viewBox="'+M.vb+'" role="img" aria-label="'+esc(label)+'">'+inner+'</svg>';}
-function overviewMap(tools){
+function overviewMap(tools,thumb){
   var codes=tools.map(placeOf),M=pickMap(codes);
   var by={},held={},law={};
   tools.forEach(function(t){var c=placeOf(t),site=siteOf(t),key=c+"|"+site;(by[key]=by[key]||{c:c,site:site,ts:[]}).ts.push(t);held[c]=1;if(state.showLaw){var h=lawAway(t);if(h)law[h]=(law[h]||[]).concat([t]);}});
@@ -513,6 +549,9 @@ function overviewMap(tools){
     var r=Math.min(9+n*2.2,M.box[g.c]?15:20),y=p[1]+(M.box[g.c]?4:0);places.push({c:g.c,site:g.site,p:[p[0],y]});
     pins+='<g class="m-pin'+(outside(g.c)?" m-out":g.c==="UNKNOWN"?" m-unk":"")+'"><title>'+esc((g.site?SITE_NAME[g.site]:PLACE[g.c])+": "+g.ts.map(function(t){return t.name;}).join(", "))+'</title><circle cx="'+p[0]+'" cy="'+y+'" r="'+r+'"'+(sens?' class="m-sens"':pers?' class="m-pers"':"")+'/><text x="'+p[0]+'" y="'+(y+4)+'" text-anchor="middle">'+n+'</text></g>';});
   s+=lines+pins+labelsFor(M,places);
+  // W48-19 review (phase 2, item 2): the same drawing, small, inside the button that goes to the map. It is hidden from
+  // screen readers there: the button says what it is, and the map it opens has its own label and table.
+  if(thumb)return '<svg class="mthumbsvg" viewBox="'+M.vb+'" aria-hidden="true" focusable="false">'+s+'</svg>';
   return svgWrap(M,s,"Map of where your tools keep information: "+Object.keys(by).map(function(k){return (by[k].site?SITE_NAME[by[k].site]:PLACE[by[k].c])+" "+by[k].ts.length;}).join(", ")+". The table after the map lists each place, its tools, and whose law applies.")+mapTable(by);
 }
 // The map as a table: every place, the tools there, and the supplier's home
@@ -1228,6 +1267,8 @@ function renderResults(){
   var wl=fine0.filter(function(t){return [safety(t),control(t),exitL(t),mission(t)].indexOf("Amber")>=0||t.value==="Amber";});
   var hi0=highThemes();
   var todo='<section class="stack todo" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p class="lead">'+esc(lead)+'</p>'+
+    // W48-19 review (phase 2): the order is the verdict, the picture, the actions, then the detail.
+    (verdictText(done,lines)?'<p class="verdict" id="verdict">'+esc(verdictText(done,lines))+'</p>':"")+pictureHtml(done)+
     (lines.length?'<p class="firststep" id="firstStep"'+(first?"":" hidden")+'>'+firstStepHtml(first)+'</p>':"")+
     (state.mode==="example"&&lines.length?'<p class="small muted">This is the example: you can tick actions to see how the plan works, but nothing is saved.</p>':"")+
     (FROM_MATTERS?'<p class="small" id="prioDone">'+esc(hi0.length?"Your actions are now in the order of your priorities: "+hi0.map(themeName).join(", ")+".":"You chose no high priorities, so the most urgent actions come first.")+'</p>':"")+
@@ -1240,7 +1281,9 @@ function renderResults(){
     // Worth a look: every reason, and the values questions' button where that is all that is missing (F16, decision 3).
     (wl.length?'<div class="worthlook"><h3>Worth a look</h3><p class="small muted">No action needed, but each has something unclear or that could be better.</p><ul class="small">'+wl.map(function(t){return '<li><b>'+esc(t.name)+':</b> '+esc(allReasons(t).join(" "))+valuesBtn(t)+'</li>';}).join("")+'</ul></div>':"")+
     (fine0.length&&needs?'<p class="small"><b>No action needed:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
-    '<div class="row"><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="shareTop" hidden aria-describedby="shareNote">Share the summary</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><p class="small muted" id="shareNote" hidden>Share passes the summary to the app you choose.</p><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea><button type="button" class="btn ghost small" id="selAllTop" hidden>Select all</button></section>'+twSection();
+    // W48-19 review (phase 2, item 6): the summary can be read here before it is copied.
+    '<div class="row"><button type="button" class="btn" id="previewTop" aria-expanded="false" aria-controls="sumPreview">See the summary first</button><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="shareTop" hidden aria-describedby="shareNote">Share the summary</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><p class="small muted" id="shareNote" hidden>Share passes the summary to the app you choose.</p><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea><button type="button" class="btn ghost small" id="selAllTop" hidden>Select all</button>'+
+    '<div id="sumPreview" class="sumprev stack" hidden><p class="small muted">'+(SOLE()?"This is the summary Copy a summary copies.":"This is the summary for your "+esc(TR())+". Copy summary copies exactly this.")+'</p><pre id="sumPreviewText" class="copyout" tabindex="0" role="region" aria-label="The summary"></pre></div></section>'+twSection()+comeBackHtml();
   FROM_MATTERS=false;
   // Decision 1 (Paul, 1 Dec 2026): plan first, then how each tool is doing (folded on a phone, key first), then the glance
   // and the map together in one fold, then the detail.
@@ -1256,17 +1299,27 @@ function renderResults(){
   bindLaw();
   var co=document.getElementById("copyOwners");if(co)co.addEventListener("click",function(){copy(ownersText());});
   // The map is at the end of this step now (3.0): the button scrolls to it.
-  document.getElementById("toData").addEventListener("click",function(){var ff=view.querySelector('details[data-fold="fits"]');if(ff&&!ff.open){ff.open=true;state.foldFits=true;save();}var w=document.getElementById("whereH");if(w){w.setAttribute("tabindex","-1");w.focus({preventScroll:true});w.scrollIntoView({block:"start"});}});
+  // W48-19 review (phase 2, item 2): the small map above the plan opens the full map the same way.
+  function toMap(){var ff=view.querySelector('details[data-fold="fits"]');if(ff&&!ff.open){ff.open=true;state.foldFits=true;save();}var w=document.getElementById("whereH");if(w){w.setAttribute("tabindex","-1");w.focus({preventScroll:true});w.scrollIntoView({block:"start"});}}
+  document.getElementById("toData").addEventListener("click",toMap);
+  var mt=document.getElementById("mapThumb");if(mt)mt.addEventListener("click",toMap);
+  view.querySelectorAll('a[href="#gaps"]').forEach(function(a){a.addEventListener("click",function(e){var g=document.getElementById("gaps");if(!g)return;e.preventDefault();g.open=true;var s=g.querySelector("summary");s.focus({preventScroll:true});s.scrollIntoView({block:"center"});});});
   document.getElementById("toHow2").addEventListener("click",showHow);
   document.getElementById("printDecide").addEventListener("click",function(){window.print();});
   view.querySelectorAll("details[data-fold]").forEach(function(d){d.addEventListener("toggle",function(){foldRead(d);save();});});
   document.getElementById("copyBoardTop").addEventListener("click",function(){copy(board(),"Top");});
+  // W48-19 review (phase 2, items 6 and 7): the summary shown before copying (as text, never as markup), and the way back.
+  var pv=document.getElementById("previewTop");
+  function showPreview(){var box=document.getElementById("sumPreview");if(!box.hidden)document.getElementById("sumPreviewText").textContent=board();}
+  pv.addEventListener("click",function(){var box=document.getElementById("sumPreview"),open=box.hidden;box.hidden=!open;pv.setAttribute("aria-expanded",open?"true":"false");pv.textContent=open?"Hide the summary":"See the summary first";showPreview();});
+  document.getElementById("saveHook").addEventListener("click",function(){saveToFile();document.getElementById("hookStatus").textContent="Saved. Look in your downloads folder.";});
+  document.getElementById("icsHook").addEventListener("click",function(){downloadIcs();document.getElementById("hookStatus").textContent="Calendar file saved. Open it to add the reminders.";});
   // F12: on a phone that has a share sheet, the summary can go straight to Mail or a message (the person chooses where).
   var sh=document.getElementById("shareTop");if(sh&&navigator.share&&window.matchMedia&&matchMedia("(pointer:coarse)").matches){sh.hidden=false;var sn=document.getElementById("shareNote");if(sn)sn.hidden=false;sh.addEventListener("click",function(){navigator.share({text:board()}).catch(function(){});});}
   var sa=document.getElementById("selAllTop");if(sa)sa.addEventListener("click",function(){var a=document.getElementById("copyAreaTop");a.focus();a.select();});
   view.querySelectorAll("[data-done]").forEach(function(c){c.addEventListener("change",function(){var l=lines.find(function(x){return lineKey(x)===c.dataset.done;});if(!l)return;setDone(l,c.checked);leaveExample();save();
     c.closest("li").classList.toggle("done",c.checked);var pp=document.getElementById("planProgress");if(pp)pp.textContent=planProgress(lines);
-    var fs=document.getElementById("firstStep"),nx=lines.filter(function(x){return !lineDone(x);})[0];if(fs){fs.innerHTML=firstStepHtml(nx);fs.hidden=!nx;}});});
+    var fs=document.getElementById("firstStep"),nx=lines.filter(function(x){return !lineDone(x);})[0];if(fs){fs.innerHTML=firstStepHtml(nx);fs.hidden=!nx;}showPreview();});});
   bindStack();
   // W48-19 review (bug 3): "2 waiting for answers" opens the first of them in step 2.
   view.querySelectorAll("[data-wait]").forEach(function(b){b.addEventListener("click",function(){var i=ts.findIndex(function(x){return x.key===b.dataset.wait;});if(i<0)return;state.cur=i;state.grid=false;state.howPage=false;go(3);});});

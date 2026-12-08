@@ -61,6 +61,63 @@ function saveToFile() {
   downloadFile("stack-check-" + stamp() + ".json", "application/json", JSON.stringify(data, null, 1));
 }
 
+// W48-19 review (phase 2, item 7): a calendar file (RFC 5545), made here like the others: each renewal date answered
+// (today or later), and a yearly reminder to look at the list again. It holds tool names, dates and fixed text, and
+// nothing else: no owners, notes, next steps or answers. A name is one escaped text value, so it cannot start a line
+// or a property of its own; long lines are folded.
+function icsText(tools, now) {
+  now = now || new Date();
+  var p = function (n) { return (n < 10 ? "0" : "") + n; };
+  var ymd = function (d) { return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()); };
+  var stampUtc = now.getUTCFullYear() + p(now.getUTCMonth() + 1) + p(now.getUTCDate()) + "T" + p(now.getUTCHours()) + p(now.getUTCMinutes()) + p(now.getUTCSeconds()) + "Z";
+  // Text values: control characters become spaces (line breaks the escaped \n), then backslash, semicolon and comma
+  // are escaped, backslash first so no escape is doubled.
+  function text(v) {
+    var s = Array.from(String(v == null ? "" : v).replace(/\r\n|[\n\r\u0085\u2028\u2029]/g, "\n").replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, " ").trim()).slice(0, 120).join("");
+    return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  }
+  // A date only if it is a real calendar date written as the date field writes it.
+  function day(v) {
+    var m = typeof v === "string" && v.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return null;
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3] ? d : null;
+  }
+  // Lines of at most 75 octets (UTF-8); a continuation starts with a space. Never splits a character.
+  function fold(line) {
+    var out = [], cur = "", n = 0, limit = 75, enc = new TextEncoder();
+    Array.from(line).forEach(function (ch) {
+      var b = enc.encode(ch).length;
+      if (n + b > limit) { out.push(cur); cur = " "; n = 1; }
+      cur += ch; n += b;
+    });
+    out.push(cur);
+    return out.join("\r\n");
+  }
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), L = [], i = 0;
+  function event(start, summary, description, extra) {
+    var end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+    L.push("BEGIN:VEVENT", "UID:technology-check-" + stampUtc + "-" + (i++) + "@check.juralabs.org", "DTSTAMP:" + stampUtc,
+      "DTSTART;VALUE=DATE:" + ymd(start), "DTEND;VALUE=DATE:" + ymd(end), "SUMMARY:" + summary, "DESCRIPTION:" + description, "TRANSP:TRANSPARENT");
+    (extra || []).forEach(function (x) { L.push(x); });
+    L.push("END:VEVENT");
+  }
+  L.push("BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Jura Labs//Technology Check//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH");
+  (tools || []).forEach(function (t) {
+    var d = t && day(t.renewalDate);
+    if (!d || d < today || !t.name) return;
+    event(d, "Renews: " + text(t.name), text("Decide whether to keep it before it renews. From your Technology Check."),
+      ["BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-P14D", "DESCRIPTION:" + text("A tool renews in two weeks."), "END:VALARM"]);
+  });
+  var year = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate());
+  event(year, text("Technology Check: look at your list again"), text("Open your saved file at https://check.juralabs.org and check your answers again, once a year."), ["RRULE:FREQ=YEARLY"]);
+  L.push("END:VCALENDAR");
+  return L.map(fold).join("\r\n") + "\r\n";
+}
+
+function downloadIcs() {
+  downloadFile("technology-check-dates-" + stamp() + ".ics", "text/calendar;charset=utf-8", icsText(state.tools));
+}
+
 // Copies only plain values. Anything else in the file is dropped.
 function plain(v) {
   if (v === null) return null;

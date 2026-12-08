@@ -468,11 +468,17 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
 .pcol ul{list-style:none;padding:0}
 /* W48-19 review (phase 2, item 4): a kind with nothing in it yet is still shown, quieter. */
 .pcol.empty{border-top-width:2px}.pcol .nonyet{margin:.3rem 0 0}
-.pcard{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.55rem .65rem;display:grid;gap:.25rem}
+/* W48-19 review (phase 2, item 3): one action per tick box makes more cards, so a kind with actions takes the whole width
+   and lays its cards out side by side, instead of one tall narrow column; kinds with none yet sit side by side. */
+.plan{grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))}
+.pcol.k0:not(.empty){grid-column:1/-1}
+.pcol:not(.empty) ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:.5rem;margin:.4rem 0 0}
+.pcard{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.45rem .6rem;display:grid;gap:.1rem}
 .pcard label{display:flex;gap:.55rem;align-items:flex-start;cursor:pointer}
 .pcard input{width:24px;height:24px;min-width:24px;min-height:24px;margin:0;flex:0 0 24px;accent-color:var(--accent)}
 .pcard.done label span{text-decoration:line-through;color:var(--muted)}
-.pcard label .small{display:block}
+/* W48-19 review (phase 2): who does it follows the words, to keep the cards short now there is one per action. */
+.pcard label .small{display:inline}
 /* 3.3: your technology at a glance. */
 .tabs3{display:flex;flex-wrap:wrap;gap:.4rem;border-bottom:1px solid var(--line);padding-bottom:.4rem}
 .tabs3 [role=tab]{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.4rem .9rem;min-height:40px;cursor:pointer}
@@ -526,6 +532,25 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
 
 /* 3.5 r3: the first step, the priority line under a plan line, and the report's folds. */
 .todo .firststep{margin:.2rem 0;padding:.55rem .8rem;border-left:4px solid var(--accent);background:var(--tint);border-radius:6px}
+/* W48-19 review (phase 2, items 1 and 2): the verdict, then the picture (the five checks per tool, and a small map). */
+.todo .verdict,.todo>p.small{margin:0;max-width:none}
+.pcard{align-content:start}
+.picture{display:grid;grid-template-columns:minmax(0,1fr) 11rem;gap:.8rem;align-items:start}
+@media (max-width:700px){.picture{grid-template-columns:minmax(0,1fr)}}
+.pstrip h3{font-size:1rem;margin:0}
+.pstrip>p{margin:.15rem 0 .35rem;max-width:none}
+.lstrip{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr));gap:.25rem .8rem}
+.lstrip li{display:flex;justify-content:space-between;align-items:center;gap:.5rem;min-width:0;padding:.15rem 0;border-bottom:1px solid var(--line)}
+.lstrip .lname{min-width:0;overflow-wrap:anywhere;font-size:.9rem}
+.lstrip .marks{flex:none}
+.mthumb{display:block;width:100%;padding:.4rem;text-align:left;font:inherit;font-size:.85rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:44px}
+.mthumb:hover{border-color:var(--accent)}
+.mthumbsvg{display:block;width:100%;height:auto;max-height:8.5rem;border-radius:6px;margin-bottom:.3rem}
+.mthumb b{color:var(--accent);text-decoration:underline}
+/* W48-19 review (phase 2, items 6 and 7): the summary before copying, and the way back. */
+.sumprev pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:28rem;overflow:auto;color:var(--ink)}
+.comeback{border-top:1px solid var(--line);padding-top:.8rem}
+.comeback h3{margin:0}
 li.pcard .whyprio{display:block;margin:.1rem 0 0 1.9rem}
 details.healthfold>summary,details.fits>summary{font-weight:600}
 .hkey{margin:.4rem 0}
@@ -541,7 +566,8 @@ details.healthfold>summary,details.fits>summary{font-weight:600}
 .twchg{margin:.2rem 0 0;padding-left:1.1rem;display:grid;gap:.2rem}
 .twchg li,.twsec p,.twfacts p{overflow-wrap:anywhere}
 /* W48-19 review (bug 1): Problems with no action of their own yet, under the plan. */
-.gaps{display:grid;gap:.35rem;border-left:4px solid var(--bad);padding:.2rem 0 .2rem .8rem}
+.gaps{display:block;border-left:4px solid var(--bad);padding:.2rem 0 .2rem .8rem}
+.gaps>summary{font-weight:600;cursor:pointer;min-height:24px}.gaps>p{margin:.35rem 0}
 .gaps ul{margin:0;padding-left:1.1rem;display:grid;gap:.35rem}
 .gaps li{max-width:70ch;overflow-wrap:anywhere}
 /* W48-19 review (bug 8): Delete all my answers, last on What to do and set apart from Print. */
