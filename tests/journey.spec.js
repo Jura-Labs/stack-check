@@ -61,8 +61,8 @@ test("step 2 says how many are left, and results are one click away", async ({ p
   await pick(page, "xero"); // 3.2: chips show one job at a time
   await pick(page, "canva"); // 3.2: chips show one job at a time
   await step(page, 2);
-  // 3.2: with nothing answered yet the count reads "Not answered yet."
-  await expect(page.locator("#view")).toContainText("Tool 1 of 2. Not answered yet.");
+  // 3.2: with nothing answered yet the count reads "Not answered yet." W48-19 review (bug 5): it counts the questions.
+  await expect(page.locator("#view")).toContainText("Tool 1 of 2. 0 of 8 questions answered. 0 of 2 tools answered.");
   await page.click("#toResults");
   await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: the results are step 4
   await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "step");

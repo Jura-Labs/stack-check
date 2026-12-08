@@ -869,7 +869,12 @@ function whyList(t){
   return all.length?'<ul class="why">'+all.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>':"";
 }
 // 3.5 r3 (F13): "Tool 2 of 3. Answered. 1 of 3 answered.", the same count as the step bar.
-function askCount(t,i,n){var a=state.tools.filter(essentialsDone).length;return "Tool "+(i+1)+" of "+n+". "+(essentialsDone(t)?"Answered.":"Not answered yet.")+(n>1?" "+a+" of "+n+" answered.":"");}
+// W48-19 review (bug 5): the header moves with each answer: "Tool 1 of 18. 3 of 8 questions answered. 0 of 18 tools answered."
+// It counts the questions on the tool's page (not More questions); a tool is Answered once its essentials are, as before.
+function askFields(t){var d=dev(t),loc=app(t),custom=!t.lib&&!d&&!loc;
+  return (t.lib?[]:["kind"]).concat(loc?[]:["account"],["admins","depend","data"],d?["enc","upd"]:["signin"],!d&&!loc&&t.signin==="Yes"?["recovery"]:[],["copy"],custom?["exp","where","based"]:[],["value","fits"]);}
+function askCount(t,i,n){var a=state.tools.filter(essentialsDone).length,f=askFields(t),q=f.filter(function(x){return !!t[x];}).length;
+  return "Tool "+(i+1)+" of "+n+". "+(essentialsDone(t)?(q===f.length?"Answered.":"Answered: "+q+" of "+f.length+" questions."):q+" of "+f.length+" questions answered.")+(n>1?" "+a+" of "+n+" tools answered.":"");}
 function toHowPage(){state.howPage=true;render();window.scrollTo({top:0});focusHeading("#howH");}
 function renderHowWork(){
   view.innerHTML=(state.mode==="example"?'<p class="note">This is the example. Try answering: nothing here is saved.</p>':"")+howHtml()+

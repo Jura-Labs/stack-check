@@ -135,3 +135,24 @@ test("1a-4: ticking and unticking a chip at 555px does not move the chips; the c
   const after = await page.evaluate(() => { const c = document.querySelector('[data-lib="microsoft-365"]'); return [document.getElementById("pickCount"), document.querySelector("#view .undo")].map((e) => !!(c.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)); });
   expect(after).toEqual([true, true]);
 });
+
+// ---------- 1a-5: the header moves with each answer ----------
+test("1a-5: the questions' header counts this tool's questions as they are answered", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "microsoft-365", a: {} }, { lib: "win11", a: {} }, { lib: "libreoffice", a: {} }, { lib: "zoom", a: {} }]);
+  await page.evaluate(() => go(3));
+  const k = await page.evaluate(() => state.tools[0].key);
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4. 0 of 8 questions answered. 0 of 4 tools answered.");
+  await page.click(`label[for="depend-${k}-0"]`);
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4. 1 of 8 questions answered. 0 of 4 tools answered.");
+  await page.click(`label[for="data-${k}-2"]`);
+  await page.click(`label[for="copy-${k}-1"]`);
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4. 3 of 8 questions answered. 0 of 4 tools answered.");
+  // Two-step sign-in on adds the account recovery question to this page, and to the count.
+  await page.click(`label[for="signin-${k}-0"]`);
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4. 4 of 9 questions answered. 0 of 4 tools answered.");
+  // Devices ask two questions in place of sign-in; a program on your computers has no account question.
+  expect(await page.evaluate(() => state.tools.slice(1).map((t) => askFields(t).length))).toEqual([9, 7, 8]);
+  // The step bar keeps counting tools.
+  await expect(page.locator("#nav2 .sub")).toHaveText("0 of 4 answered");
+});
