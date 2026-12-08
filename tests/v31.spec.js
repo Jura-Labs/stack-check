@@ -18,8 +18,9 @@ const OK = { owner: "Office manager", account: "Organisation", admins: "Two or m
 const ok = (a) => Object.assign({}, OK, a || {});
 // 3.3: each h3 reads "<label> (<count>)": the label is in .when, and the count is checked here against the lines.
 // A line is now a checkbox label then " (who)"; its textContent is the same words as before.
+// W48-19 review (phase 2, item 4): a kind with no lines is shown as "None yet" (class empty); these read the kinds with lines.
 const todo = async (page) => {
-  const gs = await page.evaluate(() => [...document.querySelectorAll("section.todo .todogroup")].map((g) => [g.querySelector("h3 .when").textContent, [...g.querySelectorAll("li")].map((l) => l.textContent), g.querySelector("h3").textContent]));
+  const gs = await page.evaluate(() => [...document.querySelectorAll("section.todo .todogroup:not(.empty)")].map((g) => [g.querySelector("h3 .when").textContent, [...g.querySelectorAll("li")].map((l) => l.textContent), g.querySelector("h3").textContent]));
   for (const [when, ls, h3] of gs) expect(h3, "3.3: the heading counts its lines").toBe(`${when} (${ls.length})`);
   return gs.map(([when, ls]) => [when, ls]);
 };

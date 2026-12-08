@@ -131,7 +131,9 @@ async function readStep3(page) {
       todo: {
         lead: tx(document.querySelector("section.todo p.lead")),
         // 3.3: the h3 reads "<label> (<count>)"; the label is in .when, and count is the muted span.
-        groups: [...document.querySelectorAll("section.todo .todogroup")].map((g) => ({ when: tx(g.querySelector("h3 .when")), count: tx(g.querySelector("h3 .muted")), lines: [...g.querySelectorAll("li")].map(tx) })),
+        // W48-19 review (phase 2, item 4): kinds with no lines say "None yet" (class empty), counted in "none" below.
+        none: [...document.querySelectorAll("section.todo .todogroup.empty")].map((g) => tx(g.querySelector("h3 .when")) + ": " + tx(g.querySelector("p.nonyet"))),
+        groups: [...document.querySelectorAll("section.todo .todogroup:not(.empty)")].map((g) => ({ when: tx(g.querySelector("h3 .when")), count: tx(g.querySelector("h3 .muted")), lines: [...g.querySelectorAll("li")].map(tx) })),
         // 3.3: #planProgress is also a p.small in section.todo.
         // 3.5: also the "N actions across M tools" line and, in the example, a note; "No action needed:" is found by its words.
         fine: tx([...document.querySelectorAll("section.todo p.small")].find((p) => /^No action needed:/.test(p.textContent.trim())) || null),
@@ -345,6 +347,9 @@ async function run(page, sc) {
   soft(td.groups.map((g) => groupKind(g.when)).every((k, i, a) => k < 9 && (!i || k > a[i - 1])), `3.1: groups in order, once each: ${td.groups.map((g) => g.when).join(" / ")}`).toBe(true);
   // 3.3: each group's heading counts its lines.
   for (const g of td.groups) soft(g.count, `3.3: count in the ${g.when} heading`).toBe(`(${g.lines.length})`);
+  // W48-19 review (phase 2, item 4): all three kinds show once a tool is checked; the empty ones say "None yet".
+  soft(td.groups.length + td.none.length, "W48-19: three kinds of action shown").toBe(answeredT.length ? 3 : 0);
+  for (const n of td.none) soft(n, "W48-19: an empty kind says None yet").toMatch(/: None yet$/);
   const allLines = td.groups.flatMap((g) => g.lines.map((l) => ({ when: g.when, l })));
   const toolLine = (name) => allLines.filter((x) => x.l.startsWith(name + ": "));
   for (const t of T) {
