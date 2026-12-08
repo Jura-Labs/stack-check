@@ -1110,7 +1110,9 @@ function renderGrid(){
   ts.forEach(function(t){view.querySelectorAll('input[type=radio][name$="-'+t.key+'"]').forEach(function(r){var f0=r.name.slice(0,r.name.length-t.key.length-1);
     r.addEventListener("click",function(){if(r.checked&&isPre(t,f0)){answeredPre(t,f0);r.closest("td").classList.remove("gpre");save();}});
     r.addEventListener("change",function(){var f=r.name.slice(0,r.name.length-t.key.length-1);t[f]=r.value;answeredPre(t,f);var td=r.closest("td");if(td)td.classList.remove("gpre");if(f==="enc"||f==="upd")t.signin=deviceSignin(t);leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);stepCounts();var gl=document.getElementById("gridLive");if(gl)gl.textContent=t.name+": "+(scored(t)?ACT(action(t)):"not answered yet")+".";});});});
-  view.querySelectorAll("[data-owner]").forEach(function(e){e.addEventListener("input",function(){var t=ts.find(function(x){return x.key===e.dataset.owner;});t.owner=e.value;leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);});});
+  view.querySelectorAll("[data-owner]").forEach(function(e){e.addEventListener("input",function(){var t=ts.find(function(x){return x.key===e.dataset.owner;});t.owner=e.value;leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);});
+    // Once a box is left, the suggestions include what was typed in it.
+    e.addEventListener("change",function(){var dl=document.getElementById("roleList");if(dl&&state.mode!=="example")dl.innerHTML=usedRoles().map(function(x){return '<option value="'+esc(x)+'"></option>';}).join("");});});
   view.querySelectorAll("[data-page]").forEach(function(b){b.addEventListener("click",function(){state.grid=false;state.qmode=false;state.cur=+b.dataset.page;render();focusHeading("#askH");});});
   document.getElementById("toPages").addEventListener("click",function(){state.grid=false;state.qmode=false;render();focusHeading("#askH");});
   document.getElementById("gridQF").addEventListener("click",toQF);
@@ -1275,7 +1277,9 @@ function usedRoles(){var n={},first={},order=[];state.tools.forEach(function(t){
   if(SOLE()&&!r.some(function(x){return x.toLowerCase()==="me";}))r.unshift("Me");
   return r;}
 function roleChips(t,forId){var r=usedRoles();if(!r.length)return "";
-  return '<div class="rolechips" role="group" aria-label="Already used in your list, for '+esc(t.name)+'" data-for="'+esc(forId)+'"><span class="small muted" aria-hidden="true">Already used in your list:</span> '+
+  // A sole trader with nothing written yet is offered "Me" as a quick answer, not as something already used.
+  var w=state.tools.some(function(x){return String(x.owner||"").trim();})?"Already used in your list":"Quick answer";
+  return '<div class="rolechips" role="group" aria-label="'+w+', for '+esc(t.name)+'" data-for="'+esc(forId)+'"><span class="small muted" aria-hidden="true">'+w+':</span> '+
     r.map(function(x){return '<button type="button" class="chip rchip" data-role="'+esc(x)+'">'+esc(x)+'</button>';}).join("")+'</div>';}
 function bindRoleChips(root,said){root.querySelectorAll(".rolechips[data-for]").forEach(function(g){g.querySelectorAll("[data-role]").forEach(function(b){b.addEventListener("click",function(){
   var e=document.getElementById(g.dataset.for);if(!e)return;e.value=b.dataset.role;e.dispatchEvent(new Event("input",{bubbles:true}));if(said)said(b.dataset.role);});});});}
@@ -1294,14 +1298,13 @@ function qfCountText(qs,qi){var q=qs[qi],a=q.items.filter(function(it){return qf
 function qfTool(t,f,x,head){
   var key=t.key,k=esc(key),own=x.legend!==head.legend?'<span class="qfown small">'+esc(x.legend)+'</span>':"",tag=t.top===true?' <span class="small muted">(key tool)</span>':"";
   if(f==="owner")return '<div class="field qft"><label for="qfo-'+k+'">'+esc(t.name)+tag+'</label><input type="text" id="qfo-'+k+'" data-qfo="'+k+'" value="'+esc(t.owner)+'" placeholder="'+(SOLE()?"Me":"For example: Treasurer")+'">'+roleChips(t,"qfo-"+key)+'</div>';
-  // What this tool's question says beyond the question above: its own reason (what we found about its plans), and an
-  // answer's meaning where it differs (where to look on this kind of laptop or phone).
-  var more=x.why&&x.why!==head.why?(x.why.indexOf(head.why)===0?x.why.slice(head.why.length).trim():own?"":x.why):"";
-  var hm={};head.opts.forEach(function(o){hm[o[0]]=o[2];});
-  var notes=x.opts.filter(function(o){return o[2]&&o[2]!==hm[o[0]];}).map(function(o){return o[1]+": "+o[2];});
+  // What this tool's question says that the top of the screen does not (the top says only what is the same for every
+  // tool here): its own reason, what we found about its plans, and an answer's meaning (where to look on this device).
+  var more=!x.why?"":head.why&&x.why.indexOf(head.why)===0?x.why.slice(head.why.length).trim():x.why;
+  var notes=x.opts.filter(function(o){return o[2]&&head.mean[o[0]]!==o[2];}).map(function(o){return o[1]+": "+o[2];});
   if(more)notes.unshift(more);
   var pn=preNote(t,f),nid="qfn-"+f+"-"+k,desc=(pn?"pre-"+f+"-"+k+" ":"")+(notes.length?nid:"");
-  return '<fieldset class="q qft"'+(desc.trim()?' aria-describedby="'+desc.trim()+'"':"")+'><legend><b>'+esc(t.name)+'</b>'+tag+(own?" ":"")+own+'</legend>'+pn+
+  return '<fieldset class="q qft"'+(desc.trim()?' aria-describedby="'+desc.trim()+'"':"")+'><legend><b>'+esc(t.name)+'</b>'+tag+(own?" ":"")+own+(own?"":'<span class="vh">: '+esc(x.legend)+'</span>')+'</legend>'+pn+
     '<div class="opts">'+x.opts.map(function(o,i){var id="qf-"+f+"-"+k+"-"+i;
       return '<label class="opt" for="'+id+'"><input type="radio" id="'+id+'" name="'+f+'-'+k+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+esc(o[1])+'</span></label>';}).join("")+'</div>'+
     (notes.length?'<span class="hint small" id="'+nid+'">'+esc(notes.join(" "))+'</span>':"")+'</fieldset>'+
@@ -1311,12 +1314,13 @@ function renderQF(){
   topFirst();
   var qs=qfList(),qi=Math.max(0,qs.map(function(q){return q.f;}).indexOf(state.qf));state.qf=qs[qi].f;
   var q=qs[qi],h0=q.f==="owner"?{legend:"Who is responsible for it?",why:"",opts:[]}:qfHead(q.items),sole=SOLE();
-  // What we found about one tool's plans is said under that tool, not in the question's reason.
-  var cut=h0.why.indexOf(" We found"),head={legend:h0.legend,opts:h0.opts,why:cut>0?h0.why.slice(0,cut):h0.why};
+  // The top says only what every tool here shares: the reason (what we found about one tool's plans goes under that
+  // tool), and each answer's meaning where it is the same for all (a phone's "Not sure" is not a laptop's).
+  var whys=q.items.map(function(it){var w=it.x.why||"",c=w.indexOf(" We found");return c>0?w.slice(0,c):w;});
+  var head={legend:h0.legend,why:whys.every(function(w){return w===whys[0];})?whys[0]:"",mean:{}},meanings=[];
+  h0.opts.forEach(function(o){if(o[2]&&q.items.every(function(it){return it.x.opts.some(function(p){return p[0]===o[0]&&p[2]===o[2];});})){head.mean[o[0]]=o[2];meanings.push(o);}});
   var skipped=state.tools.filter(function(t){return !q.items.some(function(it){return it.t===t;});});
-  var meanings=head.opts.filter(function(o){return o[2];});
-  var h=(state.mode==="example"?'<p class="note">This is the example. Try answering: nothing here is saved.</p>':"")+
-    '<section class="panel stack qf" aria-labelledby="qfH"><div class="cardhead"><p class="small" id="qfCount">'+esc(qfCountText(qs,qi))+'</p><button type="button" class="btn ghost" id="qfPages">One tool at a time</button></div>'+
+  var h='<section class="panel stack qf" aria-labelledby="qfH"><div class="cardhead"><p class="small" id="qfCount">'+esc(qfCountText(qs,qi))+'</p><button type="button" class="btn ghost" id="qfPages">One tool at a time</button></div>'+
     '<h2 id="qfH" tabindex="-1">'+esc(head.legend)+'</h2>'+
     (q.f==="owner"?'<p class="muted small">'+(sole?"Usually you. Write \"Me\" if so.":"A role, such as Treasurer. Leave it blank if nobody is: naming someone is the first fix.")+'</p>':"")+
     (head.why?'<p class="muted small">'+esc(head.why)+'</p>':"")+
@@ -1338,8 +1342,13 @@ function renderQF(){
     if(f==="where"){view.querySelectorAll('input[name="based-'+t.key+'"]').forEach(function(r){r.addEventListener("change",function(){writeAnswer(t,"based",r.value);save();});});
       ["loc","hq"].forEach(function(g){var e=document.getElementById(g+"-"+t.key);if(e)e.addEventListener("change",function(){t[g]=e.value;leaveExample();answeredPre(t,g);save();});});}});
   view.querySelectorAll("[data-qfo]").forEach(function(e){var t=state.tools.find(function(x){return x.key===e.dataset.qfo;});
-    e.addEventListener("input",function(){t.owner=e.value;leaveExample();counted();});});
-  bindRoleChips(view,function(r){if(state.mode!=="example")say("Responsible: "+r+".");});
+    e.addEventListener("input",function(){t.owner=e.value;leaveExample();counted();});
+    // Once a box is left, the other tools' buttons are drawn again, so a role just typed is there for the next one.
+    e.addEventListener("change",function(){if(state.mode!=="example")view.querySelectorAll("[data-qfo]").forEach(function(o){if(o===e)return;
+      var u=state.tools.find(function(x){return x.key===o.dataset.qfo;}),box=o.parentNode,g=box.querySelector(".rolechips");if(g)g.remove();
+      box.insertAdjacentHTML("beforeend",roleChips(u,o.id));bindRoleChips(box,saidRole);});});});
+  function saidRole(r){if(state.mode!=="example")say("Responsible: "+r+".");}
+  bindRoleChips(view,saidRole);
   function to(j){state.qf=qs[j].f;render();window.scrollTo({top:0});focusHeading("#qfH");say(qfCountText(qfList(),j),true);}
   document.getElementById("qfPrev").addEventListener("click",function(){if(qi===0)go(2);else to(qi-1);});
   document.getElementById("qfNext").addEventListener("click",function(){var l=qfList(),j=l.map(function(x){return x.f;}).indexOf(q.f);if(j<l.length-1){qs=l;to(j+1);}else if(state.howSeen)go(4);else toHowPage();});

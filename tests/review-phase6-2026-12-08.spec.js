@@ -280,15 +280,25 @@ test("phase 6 (trust): the example has no unconfirmed answers, so its results ar
   await expect(page.locator(".lstrip [data-confirm]")).toHaveCount(0);
 });
 
-for (const scheme of ["light", "dark"]) for (const width of [320, 1100]) {
+for (const scheme of ["light", "dark"]) for (const width of [320, 555, 1100]) {
   test(`axe: the unconfirmed marks, ${scheme}, ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.emulateMedia({ colorScheme: scheme });
     await fresh(page);
     await unconfirmed(page);
-    await toTool(page, 0);
+    // The second tool's page: the live marks, the two ways to answer for all tools, and the role buttons.
+    await page.evaluate(() => { state.tools[0].owner = "Office manager"; });
+    await toTool(page, 1);
+    await expect(page.locator(".rolechips")).toBeVisible();
+    await expect(page.locator("#liveLights")).toBeVisible();
     let r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await toTool(page, 0);
+    await expect(page.locator("#liveLights .pill.unconf").first()).toBeVisible();
+    r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.evaluate(() => go(4));
     await expect(page.locator(".mk.unc").first()).toBeAttached();
     r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
@@ -296,3 +306,42 @@ for (const scheme of ["light", "dark"]) for (const width of [320, 1100]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+test("phase 6 (question-first): a role typed for one tool is a button for the next once the box is left, by keyboard", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "microsoft-365" }, { lib: "mailchimp" }, { lib: "zoom" }]);
+  await page.evaluate(() => { go(3); state.allPage = false; state.qmode = true; state.qf = "owner"; render(); });
+  const keys = await page.evaluate(() => state.tools.map((t) => t.key));
+  await expect(page.locator(".rolechips")).toHaveCount(0);
+  await page.fill("#qfo-" + keys[0], "Treasurer");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#qfo-" + keys[1])).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("group", { name: "Already used in your list, for Mailchimp" }).getByRole("button", { name: "Treasurer" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#qfo-" + keys[1])).toHaveValue("Treasurer");
+  expect(await page.evaluate(() => state.tools.map((t) => t.owner))).toEqual(["Treasurer", "Treasurer", ""]);
+  await expect(page.locator("#qfCount")).toHaveText(/: 2 of 3 tools answered\./);
+  // The grid's suggestions follow a box once it is left, too.
+  await page.evaluate(() => { state.qmode = false; state.grid = true; render(); });
+  await page.fill(`[data-owner="${keys[2]}"]`, "Office manager");
+  await page.keyboard.press("Tab");
+  expect(await page.locator("#roleList option").evaluateAll((o) => o.map((x) => x.value))).toEqual(["Treasurer", "Office manager"]);
+});
+
+test("phase 6 (question-first): the top of the screen says only what is the same for every tool on it", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "win11" }, { lib: "work-phones" }]);
+  await page.evaluate(() => { go(3); state.allPage = false; state.qmode = true; state.qf = "upd"; render(); });
+  await expect(page.locator(".qf .qfmean")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: /^Laptops on Windows 11/ })).toContainText("Windows 10 stopped getting free updates");
+  await expect(page.getByRole("group", { name: /^Work phones/ })).not.toContainText("Windows 10");
+  await expect(page.getByRole("group", { name: /^Work phones/ })).toContainText("The phone's Settings shows");
+  await page.evaluate(() => { state.qf = "enc"; render(); });
+  await expect(page.locator("#qfH")).toHaveText("If one is lost or stolen, is the information on it locked?");
+  await expect(page.locator(".qf .qfmean")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: /^Laptops on Windows 11/ })).toContainText("BitLocker");
+  await expect(page.getByRole("group", { name: /^Work phones/ })).not.toContainText("BitLocker");
+  // The reason shared by both is said once, at the top.
+  await expect(page.locator(".qf > p.muted").filter({ hasText: "A locked (encrypted) laptop" })).toHaveCount(1);
+});
