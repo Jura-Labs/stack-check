@@ -597,3 +597,10 @@ details.healthfold>summary,details.fits>summary{font-weight:600}
 /* W48-19 review (phase 4): an answer we filled in, until the person answers it. A dashed edge and words, not colour alone. */
 .prefill{display:block;margin:.15rem 0 .35rem;padding:.1rem .45rem;border-left:3px dashed currentColor;}
 td .prefill{margin:.25rem 0 0;font-size:.8rem;white-space:normal;}
+/* W48-19 review (phase 5): the list looked over at the end of step 1, all jobs on one page, and the quick check. */
+.revjob h4{margin:.6rem 0 .3rem;font-size:1rem}
+.revjob .chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.jobmode{align-items:center;justify-content:space-between}
+.jobmode p{margin:0}
+.quick{margin:.8rem 0 0;padding:.6rem .8rem;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--surface)}
+.quick p{margin:0 0 .4rem}

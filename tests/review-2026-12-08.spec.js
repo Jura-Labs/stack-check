@@ -319,12 +319,15 @@ test("1b: job 10 offers work phones, Chromebooks and Linux laptops, as devices w
 });
 
 // ---------- 1c: the start screen ----------
-test("1c-1, 1c-3: the start screen does not repeat the header's line, and keeps the time line for now", async ({ page }) => {
+test("1c-1, 1c-3: the start screen does not repeat the header's line, and says when the first results come", async ({ page }) => {
   await fresh(page);
   const text = await page.locator("body").innerText();
   expect(text.match(/List your software and devices\. Get a short list of what to fix/g)).toHaveLength(1);
   await expect(page.locator("#view")).not.toContainText("List your software and devices");
-  await expect(page.locator("#view")).toContainText("About 3 minutes a tool: 10 tools take about 30 minutes. You can stop and carry on later.");
+  // Phase 5c (Paul, 8 Dec 2026, decisions/2026-12-08-technology-check-review-amendments.md): the first results come after the
+  // five key tools at about 3 minutes each, so 15 minutes, not the review's suggested 10.
+  await expect(page.locator("#view")).toContainText("See your first results in about 15 minutes. Add the rest when you can.");
+  await expect(page.locator("#view")).not.toContainText("10 tools take");
 });
 
 test("1c-2: the numbered steps are replaced by a picture of a finished result, read out as one image", async ({ page }) => {

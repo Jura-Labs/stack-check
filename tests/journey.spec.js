@@ -23,7 +23,7 @@ test("search keeps its text after ticking, and a count is announced", async ({ p
   await page.click('[data-lib="xero"]');
   await expect(page.locator("#findTool")).toHaveValue("xero");
   await expect(page.locator('[data-lib="asana"]')).toBeHidden();
-  await expect(page.locator("#pickCount")).toHaveText("Added Xero. 1 tool chosen: about 3 minutes.");
+  await expect(page.locator("#pickCount")).toHaveText("Added Xero. 1 tool chosen."); // W48-19 review (phase 5c): no running time total
 });
 
 test("no match says so and offers the name for 'Something not on the list?'", async ({ page }) => {

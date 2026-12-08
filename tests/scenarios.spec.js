@@ -300,7 +300,9 @@ async function run(page, sc) {
   if (how) soft(how.when, "how card label").toBe(SHOW(sc, "Fix it ourselves, now"));
   soft(single.map((x) => [x.title, x.when]), "What to do: tools, labels and order").toEqual(wantList);
   // 3.5 r3 (F18): the whole list is looked at again once a year.
-  soft(s3.intro, "What to do intro").toBe(sc.nothing ? "Nothing needs attention. Look at this list again once a year, or when " + (sc.org === "sole" ? "you start" : "someone starts") + " using a new tool." : "Everything not listed here can stay as it is. Look at this list again once a year.");
+  // W48-19 review (phase 5b): tools waiting for answers are said to be not checked yet, so nothing implies they are fine.
+  const waitLine = unanswered ? ` ${unanswered === 1 ? "1 tool is" : unanswered + " tools are"} waiting for answers, and not checked yet.` : "";
+  soft(s3.intro, "What to do intro").toBe((sc.nothing ? "Nothing needs attention. Look at this list again once a year, or when " + (sc.org === "sole" ? "you start" : "someone starts") + " using a new tool." : "Everything not listed here can stay as it is. Look at this list again once a year.") + waitLine);
   for (const t of T) {
     const it = single.find((x) => x.title === t.name);
     if (!it) continue;
@@ -341,8 +343,9 @@ async function run(page, sc) {
   const fineN = answeredT.filter((t) => t.act === "Keep").length;
   soft(td.lead, "3.1: What to do lead").toBe(!answeredT.length ? "Answer the questions for at least one tool to see what to do." : needT.length
     // 3.2: "N of your M tools need attention. K are fine." (K left out when no tool is fine).
-    ? (answeredT.length === 1 ? "Your tool needs attention." : `${needT.length} of your ${answeredT.length} tools need${needT.length === 1 ? "s" : ""} attention.${fineN ? ` ${fineN} ${fineN === 1 ? "is" : "are"} fine.` : ""}`) // 3.5 r3 (text review no. 2)
-    : `${answeredT.length === 1 ? "Your tool is working well." : `All ${answeredT.length} of your tools are working well.`} ${((n) => n > 1 ? `There are ${n} things to plan for.` : n ? "There is one thing to plan for." : "Look at this list again once a year.")(td.groups.reduce((a, g) => a + g.lines.length, 0))}`); // 3.5: one tool; 3.5 r3: "Your tool", "once a year"
+    // W48-19 review (phase 5b): with tools waiting for answers, the lead speaks of "the tools checked so far".
+    ? (answeredT.length === 1 ? (unanswered ? "The tool checked so far needs attention." : "Your tool needs attention.") : `${needT.length} of ${unanswered ? `the ${answeredT.length} tools checked so far` : `your ${answeredT.length} tools`} need${needT.length === 1 ? "s" : ""} attention.${fineN ? ` ${fineN} ${fineN === 1 ? "is" : "are"} fine.` : ""}`) // 3.5 r3 (text review no. 2)
+    : `${answeredT.length === 1 ? (unanswered ? "The tool checked so far is working well." : "Your tool is working well.") : unanswered ? `All ${answeredT.length} tools checked so far are working well.` : `All ${answeredT.length} of your tools are working well.`} ${((n) => n > 1 ? `There are ${n} things to plan for.` : n ? "There is one thing to plan for." : "Look at this list again once a year.")(td.groups.reduce((a, g) => a + g.lines.length, 0))}`); // 3.5: one tool; 3.5 r3: "Your tool", "once a year"
   const fixL = SHOW(sc, "Fix it ourselves, now"), groupKind = (w) => (w === fixL ? 0 : w === sc.decLabel ? 1 : w === "This year" ? 2 : 9);
   soft(td.groups.map((g) => groupKind(g.when)).every((k, i, a) => k < 9 && (!i || k > a[i - 1])), `3.1: groups in order, once each: ${td.groups.map((g) => g.when).join(" / ")}`).toBe(true);
   // 3.3: each group's heading counts its lines.

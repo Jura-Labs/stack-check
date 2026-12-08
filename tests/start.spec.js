@@ -13,7 +13,7 @@ test("first visit opens on a start screen, not on the example's results", async 
   await expect(page).toHaveTitle("Technology Check by Jura Labs: stay in command of your technology");
   await expect(page.locator("#exampleBanner")).toBeHidden();
   expect(await page.locator("nav.steps [aria-current]").count()).toBe(0);
-  await expect(page.locator("#view")).toContainText("About 3 minutes a tool: 10 tools take about 30 minutes."); // 3.2: plain wording
+  await expect(page.locator("#view")).toContainText("See your first results in about 15 minutes. Add the rest when you can."); // W48-19 review (phase 5c, 8 Dec 2026 amendment of 11a)
 });
 
 test("start screen: See the example, and Start your own", async ({ page }) => {
