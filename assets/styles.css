@@ -992,3 +992,5 @@ input[type=text],input[type=number],input[type=search],input[type=date],select,
 /* Montserrat is wider than the old fallbacks: at 320px with 200% text the start heading breaks inside "command" and
    "technology"; with hyphens it breaks as "com-mand" and "techno-logy" (lang="en-GB"), and never scrolls sideways. */
 #view .hero h1{hyphens:auto;-webkit-hyphens:auto}
+/* Phones: the start screen's sentences and both buttons fit the first screen (375x667) even with wider fonts. */
+@media (max-width:560px){.hero{padding-top:0}#view .hero.stack{gap:var(--s3)}}
