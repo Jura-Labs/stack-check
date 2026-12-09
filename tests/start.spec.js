@@ -9,7 +9,8 @@ const { watchErrors, fresh, step, openDetail, pick, useTheme } = require("./help
 
 test("first visit opens on a start screen, not on the example's results", async ({ page }) => {
   await fresh(page);
-  await expect(page.locator("#startH")).toHaveText("Start here");
+  await expect(page.locator("#startH")).toHaveText("Stay in command of your technology"); // 9 Dec design review (W48-19, item 9)
+  await expect(page.locator("nav.steps")).toBeHidden();
   await expect(page).toHaveTitle("Technology Check by Jura Labs: stay in command of your technology");
   await expect(page.locator("#exampleBanner")).toBeHidden();
   expect(await page.locator("nav.steps [aria-current]").count()).toBe(0);
@@ -37,7 +38,7 @@ test("coming back: Welcome back with progress, and Carry on returns to where the
   await pick(page, "canva"); // 3.2: chips show one job at a time
   await step(page, 2);
   await page.reload();
-  await expect(page.locator("#startH")).toHaveText("Welcome back");
+  await expect(page.locator("#view .hero")).toContainText("Welcome back."); // 9 Dec design review (W48-19, item 9): the slogan is the heading
   await expect(page.locator("#view")).toContainText("0 of 2 tools answered");
   await page.click("#carryOn");
   // 3.0: the questions are state.step 3.

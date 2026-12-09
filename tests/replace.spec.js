@@ -26,7 +26,7 @@ async function withWork(page) {
 
 // The three places "Open a saved file" appears, each reached with work in progress.
 const ENTRY = {
-  "#openFile0": { status: "#fileStatus", reach: async (page) => { await page.reload(); await expect(page.locator("#startH")).toHaveText("Welcome back"); } },
+  "#openFile0": { status: "#fileStatus", reach: async (page) => { await page.reload(); await expect(page.locator("#view .hero")).toContainText("Welcome back."); } }, // 9 Dec design review (W48-19, item 9)
   "#openFile": { status: "#fileStatus", reach: async (page) => { await step(page, 3); await openDetail(page); } }, // 3.1: in the detail fold
   "#openAny": { status: "#saveAnyStatus", reach: async () => {} },
 };
@@ -86,7 +86,7 @@ test("no list of your own: the file opens straight away, from the start screen, 
   const file = await savedFile(page);
   // A blank start screen
   await page.reload();
-  await expect(page.locator("#startH")).toHaveText("Start here");
+  await expect(page.locator("#startH")).toHaveText("Stay in command of your technology"); // 9 Dec design review (W48-19, item 9): the slogan is the start screen's heading
   await page.setInputFiles("#openFile0", file);
   await expect.poll(() => page.evaluate(() => state.tools.length)).toBe(9);
   await expect(page.locator("#confirmReplace")).toBeHidden();

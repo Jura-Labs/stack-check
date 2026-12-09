@@ -200,7 +200,7 @@ test("item 6: two steps that come after a fix are numbered, not run together", a
   expect(r.a).toBe("Fix it ourselves, now");
   expect(r.notes.join(" ")).toMatch(/After the fix, there are 2 This year actions: 1\. .+\. 2\. .+\.$/);
   expect(r.notes.join(" ")).not.toContain("shows Problem");
-  await expect(page.locator("#gaps summary")).toHaveText("Problems that get an action once the first fix is done (1)");
+  await expect(page.locator("#gaps summary")).toHaveText("What comes after the first fix (1)"); // 9 Dec design review (W48-19): the heading in warmer words
 });
 
 test("item 9: the summary reads on its own: counts of the tools answered, critical tools and devices apart, whose job, which fix", async ({ page }) => {

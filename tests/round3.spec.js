@@ -65,7 +65,8 @@ test("T2: the example: the lead's needs and fine add to 9, and the filter chips 
   await page.click("#seeExample");
   await page.waitForFunction(() => state.step === 4);
   const lead = await page.locator("section.todo p.lead").textContent();
-  const m = lead.match(/^(\d+) of your 9 tools need attention\. (\d+) are fine\.$/);
+  const m0 = lead.match(/^(\d+) of your 9 tools are fine\. (\d+) need attention\.$/); // 9 Dec design review (W48-19, item 10): what is fine first
+  const m = m0 && [m0[0], m0[2], m0[1]];
   expect(m, lead).not.toBeNull();
   expect(+m[1] + +m[2]).toBe(9);
   await openAll(page);
@@ -326,7 +327,10 @@ test("T21: in the example, who it is for cannot be changed", async ({ page }) =>
 
 test("T22: a first visit: step 1 in the step bar starts your own list, and the example's banner is hidden", async ({ page }) => {
   await fresh(page);
-  await page.click("#nav1");
+  // 9 Dec design review (W48-19, item 9): the start screen shows no step bar; its buttons keep their rule (a first visit
+  // starts the person's own list), checked here by pressing the hidden button from script.
+  await expect(page.locator("nav.steps")).toBeHidden();
+  await page.evaluate(() => document.getElementById("nav1").click());
   await page.waitForFunction(() => state.step === 2);
   expect(await page.evaluate(() => state.mode)).toBe("own");
   await expect(page.locator("#exampleBanner")).toBeHidden();
@@ -593,7 +597,7 @@ test("T39: every step puts focus on its first heading", async ({ page }) => {
   await ownState(page, "nonprofit", [{ lib: "zoom", a: best({ signin: "No" }) }, { lib: "canva", a: BEST }]);
   for (const [n, id] of [[1, "mattersH"], [2, "pickH"], [3, "askH"], [4, "todoH"]]) {
     await page.evaluate((n) => go(n), n);
-    expect(await page.evaluate(() => [document.activeElement.id, document.activeElement === document.querySelector("#view h2")]), `go(${n})`).toEqual([id, true]);
+    expect(await page.evaluate(() => [document.activeElement.id, document.activeElement === document.querySelector("#view h1")] /* 9 Dec design review (W48-19, item 11) */), `go(${n})`).toEqual([id, true]);
   }
 });
 
@@ -747,8 +751,12 @@ test("F9: plan lines say they are linked to a priority, and coming back from Wha
   await ownState(page, "nonprofit", [{ lib: "mailchimp", a: best({ admins: "One person" }) }, { lib: "zoom", a: best({ signin: "No" }) }], { prio: { independence: "High" } });
   await page.evaluate(() => go(4));
   const mc = page.locator("section.todo li.pcard", { hasText: "Mailchimp:" });
-  await expect(mc.locator(".whyprio")).toHaveText("Linked to your priority: Staying in control of our technology");
-  await expect(page.locator("section.todo li.pcard", { hasText: "Zoom:" }).locator(".whyprio")).toHaveCount(0);
+  // 9 Dec design review (W48-19, item 13): when half the actions or more are linked to a high priority, it is said once
+  // above the plan instead of on each line.
+  const n = await page.locator("section.todo li.pcard").count();
+  await expect(page.locator("#prioOnce")).toHaveText(new RegExp(`(This action is|Every action here is|\\d+ of these ${n} actions are) linked to your high priority: Staying in control of our technology\\.`));
+  await expect(page.locator("section.todo li.pcard .whyprio")).toHaveCount(0);
+  await expect(mc).toBeVisible();
   await expect(page.locator("#prioDone")).toHaveCount(0);
   await page.click("#toMatters");
   await page.click("#toResultsM");

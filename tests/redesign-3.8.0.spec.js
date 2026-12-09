@@ -140,3 +140,83 @@ for (const scheme of ["light", "dark"]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 }
+
+// ---------- Item 9: the start screen ----------
+test("item 9: the start screen: the slogan, two sentences and the buttons on a phone's first screen; no step bar; set-up folded", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await fresh(page, { folded: true });
+  await expect(page.locator("#startH")).toHaveText("Stay in command of your technology");
+  await expect(page.locator("nav.steps")).toBeHidden();
+  for (const id of ["#startNew", "#seeExample"]) {
+    const box = await page.locator(id).boundingBox();
+    expect(box.y + box.height, id).toBeLessThanOrEqual(667);
+  }
+  await expect(page.locator('details[data-fold1="setup"]')).not.toHaveAttribute("open", "");
+  await expect(page.getByRole("group", { name: "Who is this for?" })).toBeHidden();
+  // Changing where you are based redraws the page: the fold stays open and focus stays on the choice.
+  await page.locator('details[data-fold1="setup"] > summary').click();
+  await page.click('label[for="loc-1"]');
+  await expect(page.locator('details[data-fold1="setup"]')).toHaveAttribute("open", "");
+  await expect(page.locator("#setFor")).toContainText("Europe");
+  // The country list starts with "not stated" (Ireland had been first, so it looked chosen); the stored value is as before.
+  const opts = await page.locator("#home option").allTextContents();
+  expect(opts[0]).toBe("EU or EEA, country not stated");
+  expect(opts.slice(1)).toEqual([...opts.slice(1)].sort((a, b) => a.localeCompare(b, "en-GB")));
+  expect(await page.evaluate(() => [state.home, document.getElementById("home").value])).toEqual(["EU", "EU"]);
+  await page.selectOption("#home", "DK");
+  expect(await page.evaluate(() => [state.home, state.ccy])).toEqual(["DK", "DKK"]);
+});
+
+// ---------- Item 11: one h1 a screen, the page title fixed ----------
+test("item 11: every screen has one h1, its own heading; the header has no h1; the page title does not follow the heading", async ({ page }) => {
+  await fresh(page);
+  for (const [n, title] of [[1, "Step 1 of 3, Your tools: Technology Check"], [2, "Step 2 of 3, The questions: Technology Check"], [3, "Step 3 of 3, What to do: Technology Check"]]) {
+    await page.evaluate((m) => go(m), { 1: 2, 2: 3, 3: 4 }[n]);
+    expect(await page.locator("h1").count(), `step ${n}`).toBe(1);
+    expect(await page.locator("header h1").count()).toBe(0);
+    await expect(page).toHaveTitle(title);
+  }
+});
+
+// ---------- Item 12: the footer ----------
+test("item 12: the footer is one sentence and links; the analytics links are as they were; the moved text is whole in How this works", async ({ page }) => {
+  await fresh(page);
+  const html = await page.locator("footer").innerHTML();
+  for (const a of [
+    '<a href="downloads/stay-in-command-register-v2.5.xlsx" download="" data-umami-event="register-download" data-umami-event-format="xlsx" data-umami-event-place="footer">Excel (.xlsx, 95 KB)</a>',
+    '<a href="downloads/stay-in-command-register-v2.5.ods" download="" data-umami-event="register-download" data-umami-event-format="ods" data-umami-event-place="footer">LibreOffice (.ods, 110 KB)</a>',
+    '<a href="https://juralabs.org/updates/stay-in-command-of-your-technology" data-umami-event="guide-visit" data-umami-event-place="footer">The guide</a>',
+  ]) expect(html).toContain(a);
+  await expect(page.locator("footer > p")).toContainText("Jura Labs provides general guidance and not legal advice.");
+  await page.click("#footLicence");
+  await expect(page.locator("#hwLicence")).toBeFocused();
+  const text = await page.locator("#view").innerText();
+  for (const s of [
+    "© 2026 Jura Labs CIC. The questions, scoring rules and text are licensed under Creative Commons Attribution 4.0 (CC BY 4.0). Share and adapt them as long as you credit Jura Labs. Suggested credit: \"Based on the Stay in command register by Jura Labs (juralabs.org), CC BY 4.0.\"",
+    "Pre-filled facts about each tool come from the suppliers' own pages, checked between 29 September and 2 December 2026. Each tool shows its own date.",
+    "Source code (MIT).",
+    "Building ethical technology that serves people and the planet.",
+    "A Community Interest Company registered in the UK.",
+  ]) expect(text.replace(/\s*\(opens in a new tab\)\s*/g, "").replace(/\s+/g, " ")).toContain(s);
+});
+
+// ---------- Item 14: an empty What to do ----------
+test("item 14: with nothing answered, What to do says one thing and offers one filled button; nothing to copy", async ({ page }) => {
+  await fresh(page);
+  await ownList(page, [{ lib: "mailchimp" }, { lib: "zoom" }]);
+  await page.evaluate(() => go(4));
+  await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
+  await expect(page.locator("#view .btn.primary:visible")).toHaveCount(1);
+  await expect(page.locator("#finish")).toHaveClass(/primary/);
+  await expect(page.locator("#copyBoardTop")).toBeHidden();
+  await expect(page.locator("#previewTop")).toBeHidden();
+});
+
+// ---------- Item 10: the results' top ----------
+test("item 10: What to do leads with what is fine, then the verdict and Start with this, before the plan; the checks' drawing follows it", async ({ page }) => {
+  await fresh(page);
+  await page.evaluate(() => { state = example(); go(4); });
+  await expect(page.locator("section.todo p.lead")).toHaveText("4 of your 9 tools are fine. 5 need attention.");
+  const order = await page.evaluate(() => ["p.lead", "#verdict", "#firstStep", "p.planmeta", ".plan", ".picture"].map((s) => document.querySelector("section.todo " + s).getBoundingClientRect().top));
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+});

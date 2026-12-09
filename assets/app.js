@@ -383,9 +383,9 @@ function gapNotes(t){return gapItems(t).map(function(x){return x.s;});}
 // The fold's heading and first line, by what is in it: Problems that come next, ones that are not on the plan, or both.
 function gapWords(done){var it=[];done.forEach(function(t){it=it.concat(gapItems(t));});
   var nx=it.filter(function(x){return x.next;}).length,lead="Each tool shows one fix at a time, the most urgent first.";
-  return nx===it.length?{h:"Problems that get an action once the first fix is done",p:lead+" These come next."}:
-    !nx?{h:"Problems not on the plan, and why",p:lead+" These are not on the plan: each says why."}:
-    {h:"Problems that get an action later, or are not on the plan",p:lead+" Some of these come next; the others say why they are not on the plan."};}
+  return nx===it.length?{h:"What comes after the first fix",p:lead+" These come next."}:
+    !nx?{h:"Not on the plan yet, and why",p:lead+" These are not on the plan: each says why."}:
+    {h:"What comes later, and what is not on the plan yet",p:lead+" Some of these come next; the others say why they are not on the plan."};}
 // W48-19 review (phase 2, item 1): the verdict, numbers first: how many tools need fixing now, a decision or a look this
 // year (each tool's one suggested action, scoring.js), then the most urgent tool on the plan and its reasons (why()).
 function verdictText(done,lines){
@@ -422,15 +422,15 @@ function pictureHtml(done){
   if(!done.length)return "";
   var ord=[FIX,DECIDE,YEAR,"Keep"],rows=done.slice().sort(function(a,b){return ord.indexOf(action(a))-ord.indexOf(action(b));});
   var places={};done.forEach(function(t){places[placeOf(t)+"|"+siteOf(t)]=1;});var np=Object.keys(places).length;
-  return '<div class="picture"><div class="pstrip"><h3 id="stripH">Each tool\'s five checks</h3><p class="small muted" id="stripKey">The marks on every row are in the same order: '+CHECKS.map(function(c,i){return (i+1)+" "+esc(checkName(c[0]));}).join(", ")+'. Circle OK, triangle Check, square Problem, dashed not checked yet.</p>'+
+  return '<div class="picture"><div class="pstrip"><h3 id="stripH">Each tool\'s five checks</h3><p class="small muted" id="stripKey">Circle OK, triangle Check, square Problem, dashed not checked yet.</p>'+
     // W48-19 review (phase 6): a check that depends on an answer we filled in, not yet confirmed, is ringed and says so.
     // Paul, 8 Dec 2026 (fix round): one line for the page, not a link on each row; its button goes to the first tool
     // with such a check (that tool's page then names its questions). The line is there only when one is.
     (function(){var u=rows.filter(function(t){var pc=preChecks(t);return CHECKS.some(function(c){var v=checkVal(t,c[0]);return v&&v!=="Not checked"&&pc[c[0]];});});
       return u.length?'<p class="small muted" id="uncLine">A dotted ring: '+(u.length===1?"a check depends":"some checks depend")+' on answers we filled in. <button type="button" class="linkbtn small" data-confirm="'+esc(u[0].key)+'">Go to them in step 2</button></p>':"";})()+
-    // Fix round (a11y item 3): a row of numbers over the marks, 1 to 5, matching the key above. Hidden from screen
-    // readers: each mark already says its check's name.
-    '<ul class="lstrip" aria-labelledby="stripH"><li class="shead" aria-hidden="true"><span class="lname">Checks</span><span class="marks snum">'+CHECKS.map(function(c,i){return '<span title="'+esc(checkName(c[0]))+'">'+(i+1)+'</span>';}).join("")+'</span></li>'+rows.map(function(t){var pc=preChecks(t);
+    // 9 Dec design review (W48-19, items 10 and 15): the checks' names are the column heads (they were numbers 1 to 5,
+    // with a key to read them by). Hidden from screen readers: each mark already says its check's name.
+    '<ul class="lstrip" aria-labelledby="stripH"><li class="shead" aria-hidden="true"><span class="lname">Checks</span><span class="marks snum">'+CHECKS.map(function(c){return '<span>'+esc(checkName(c[0]))+'</span>';}).join("")+'</span></li>'+rows.map(function(t){var pc=preChecks(t);
       return '<li><span class="lname">'+esc(t.name)+'</span>'+checkMarks(t,pc)+'</li>';}).join("")+'</ul></div>'+
     '<div class="pmap"><button type="button" class="mthumb" id="mapThumb"><span aria-hidden="true">'+overviewMap(done,true)+'</span><span>Where your information is kept: '+plural(np,"place")+'. <b>Open the map</b></span></button></div></div>';
 }
@@ -850,20 +850,23 @@ function stepCounts(){var n=state.tools.length,a=state.tools.filter(essentialsDo
 function renderStart(){
   view.querySelectorAll("details[data-fold1]").forEach(function(d){FOLD1[d.dataset.fold1]=d.open;});
   var own=state.mode!=="example"&&state.tools.length?state:ownSaved(),n=own?own.tools.length:0,a=own?own.tools.filter(essentialsDone).length:0;
-  var h='<section class="panel stack" aria-labelledby="startH"><h2 id="startH">'+(own?"Welcome back":"Start here")+'</h2>'+
-    (own?'<p><b>'+a+' of '+n+' tool'+(n===1?"":"s")+' answered</b> in this browser.</p><div class="row"><button type="button" class="btn primary" id="carryOn">Carry on where you left off</button></div>':'')+
-    // W48-19 review (start screen 1 and 3): the header already says what the check gives, so it is not said again here.
+  // 9 Dec design review (W48-19, item 9): the slogan is this screen's h1 (it was the page's on every screen), then two
+  // sentences and the buttons, on the first screen of a phone. Start and See an example first keep the same weight
+  // (Paul, 9 Dec 2026). The header's third line ("List your software and devices...") is not repeated here.
+  var h='<section class="hero stack" aria-labelledby="startH"><h1 id="startH">Stay in command of your technology</h1>'+
+    '<p class="tagline">A plain check of the software and devices your organisation relies on.</p>'+
     // Phase 5c (8 Dec 2026 amendment of 11a): first results after the five key tools, about 3 minutes each (timeFor), so
     // "about 15 minutes", not the review's suggested 10. Welcome back still says what is left.
-    (own?'<p>About 3 minutes a tool'+(n-a?": the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):", and every tool on your list is answered")+'. You can stop and carry on later.</p>':'<p>'+FIRST_RESULTS+'</p>')+
-    // Start screen 2: the step bar above shows the steps; here is a picture of what you get at the end.
-    previewHtml()+principlesHtml()+
-    // Start screen 5: who it is set up for is chosen already, and says so.
-    (own?"":'<p class="small" id="setFor"><b>Set up for:</b> '+esc(orgSummary())+'. You can change this later.</p>'+orgFields())+
-    // Start screen 4: the example has the same weight as Start, and says what it asks of you.
-    '<div class="row">'+(own?'<button type="button" class="btn" id="startNew" data-umami-event="start-own" data-umami-event-place="start-new-list">Start a new list</button>':'<button type="button" class="btn primary" id="startNew" data-umami-event="start-own" data-umami-event-place="start">Start</button>')+
-    '<button type="button" class="btn'+(own?"":" primary")+'" id="seeExample">See an example first <span class="btnnote">(2 minutes, nothing to fill in)</span></button><input type="file" id="openFile0" class="vh" accept=".json,application/json"><label class="btn" for="openFile0">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div>'+
-    '<p class="small muted">Prefer a spreadsheet? Download the same check: '+DOWNLOADS+'.</p></section>';
+    (own?'<p><b>Welcome back.</b> '+a+' of '+n+' tool'+(n===1?"":"s")+' answered in this browser. About 3 minutes a tool'+(n-a?": the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):", and every tool on your list is answered")+'. You can stop and carry on later.</p>'+
+      '<div class="row"><button type="button" class="btn primary" id="carryOn">Carry on where you left off</button>':
+      '<p>'+FIRST_RESULTS+'</p><div class="row">')+
+    (own?'<button type="button" class="btn" id="startNew" data-umami-event="start-own" data-umami-event-place="start-new-list">Start a new list</button>':'<button type="button" class="btn primary" id="startNew" data-umami-event="start-own" data-umami-event-place="start">Start</button>')+
+    '<button type="button" class="btn'+(own?"":" primary")+'" id="seeExample">See an example first <span class="btnnote">(2 minutes, nothing to fill in)</span></button></div>'+
+    // Who it is set up for is chosen already, and says so; changing it is one tap away, folded (Paul, 9 Dec 2026).
+    (own?"":'<details class="setup" data-fold1="setup"'+(FOLD1.setup?" open":"")+'><summary><span id="setFor"><b>Set up for:</b> '+esc(orgSummary())+'.</span> <span class="chg" aria-hidden="true">Change</span></summary><div class="stack setupin">'+orgFields()+'</div></details>')+
+    '</section>'+previewHtml()+principlesHtml()+
+    // A saved file and the spreadsheet: one line of links.
+    '<p class="small muted startlinks"><input type="file" id="openFile0" class="vh" accept=".json,application/json"><label class="linklabel" for="openFile0">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span> <span>Prefer a spreadsheet? Download the same check: '+DOWNLOADS+'.</span></p>';
   view.innerHTML=h;
   if(!own)bindOrg();
   var co=document.getElementById("carryOn");if(co)co.addEventListener("click",function(){state=own;RESUME=own.step>0?own.step:RESUME;go(RESUME);});
@@ -871,19 +874,15 @@ function renderStart(){
   document.getElementById("seeExample").addEventListener("click",function(){state=example();go(4);});
   bindOpenFile(document.getElementById("openFile0"),document.getElementById("fileStatus"));
 }
-// W48-19 review (start screen 2): a small picture of a finished result, one made-up tool with its five checks and what to do,
-// and a map. It is drawn here (no image file: the page loads nothing from elsewhere), and read out as one picture.
+// 9 Dec design review (W48-19, item 9): what you get at the end, as the five rows the results use (no map): one made-up
+// tool, Shared files, its five checks and what to do. Read as a list, the same as the results.
 function previewHtml(){
   var L=[["safety","Green"],["control","Green"],["exit","Red"],["value","Green"],["mission","Amber"]],W={Green:"OK",Amber:"Check",Red:"Problem"};
-  var label="An example of a finished result: a made-up tool, Shared files, with its five checks ("+L.map(function(x){return checkName(x[0])+": "+W[x[1]];}).join(", ")+"), what to do ("+YEAR+"), and a small map of where its information is kept.";
-  return '<figure class="preview"><div class="pv" role="img" aria-label="'+esc(label)+'"><div class="pvtool"><div class="pvrow"><b>Shared files</b><span class="when year">'+esc(YEAR)+'</span></div>'+
-    '<div class="minis">'+L.map(function(x){return mini(x[1],checkName(x[0]));}).join("")+'</div></div>'+
-    '<svg class="pvmap" viewBox="0 0 160 96" aria-hidden="true" focusable="false"><rect class="m-sea" width="160" height="96"/>'+
-    '<path class="m-land" d="M8 78 C14 52 30 40 48 46 C62 50 70 36 78 40 C86 46 82 70 70 82 C52 92 24 92 8 78 Z"/>'+
-    '<path class="m-ukeu" d="M100 22 C112 10 132 14 142 26 C152 40 144 58 128 62 C114 66 100 58 98 44 C96 36 96 28 100 22 Z"/>'+
-    '<path class="m-ukeu" d="M86 22 C90 14 96 18 94 26 C93 32 88 34 86 30 Z"/>'+
-    '<g class="m-pin"><circle cx="122" cy="38" r="6"/></g><g class="m-pin m-out"><circle cx="42" cy="64" r="6"/></g></svg></div>'+
-    '<figcaption class="small muted">What you get at the end: each tool\'s five checks and what to do, and a map of where your information is kept.</figcaption></figure>';
+  return '<section class="preview stack" aria-labelledby="getH"><h2 id="getH">What you get at the end</h2>'+
+    '<p class="toolname"><b>Shared files</b> <span class="muted small">a made-up tool</span></p>'+
+    checksHtml(L.map(function(x){return {k:x[0],v:x[1]};}),function(v){return W[v];})+
+    '<p><span class="muted">What to do:</span> <b>'+esc(YEAR)+'</b></p>'+
+    '<p class="small muted">Each tool\'s five checks and what to do, and a map of where your information is kept.</p></section>';
 }
 // W48-19 review (start screen 6): the three principles, word for word, and the checks that follow from each.
 function principlesHtml(){
@@ -915,11 +914,19 @@ function render(){
   stepCounts();
   [1,2,3].forEach(function(n){var b=document.getElementById("nav"+n);if(!HOWV&&NAVOF[state.step]===n)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");});
   if(HOWV)renderHow();else if(state.step===0)renderStart();else if(state.step===1)renderMatters();else if(state.step===2)renderPick();else if(state.step===3)renderAsk();else renderResults();
+  // 9 Dec design review (W48-19, item 11): each screen's own heading is its h1 (the tool's name, What to do), and the
+  // slogan is the start screen's h1 only. The first h2 a screen draws is made the h1, keeping its id and contents.
+  // The page title (stepTitle) stays fixed for each screen, and never follows the heading.
+  promoteHeading();
+  // Item 9: no step bar on the start screen.
+  var bar=document.querySelector("nav.steps");if(bar)bar.hidden=state.step===0&&!HOWV;
   stepTitle();
   save();
   // A redraw (a step change) while the replace question is open cancels it: nothing is opened.
   if(replacePending)closeReplace();
 }
+function promoteHeading(){if(view.querySelector("h1"))return;var h=view.querySelector("h2");if(!h)return;var n=document.createElement("h1");
+  for(var k=0;k<h.attributes.length;k++)n.setAttribute(h.attributes[k].name,h.attributes[k].value);while(h.firstChild)n.appendChild(h.firstChild);h.parentNode.replaceChild(n,h);}
 // The example is read-only (Paul, 29 Sep): changes are stopped before they happen (see exampleGuard),
 // so nothing here turns the example into someone's own list.
 function leaveExample(){}
@@ -989,7 +996,7 @@ function renderReview(){
   var order=JOBS.map(function(x,i){return i;}).concat([-1]).filter(function(i){return by[i];});
   var h='<section class="panel stack" aria-labelledby="revH"><h2 id="revH" tabindex="-1">Your list: '+plural(state.tools.length,"tool")+'</h2>'+
     '<p class="muted">Check nothing is missing. To add or take off a tool, go back to the list.</p>'+
-    '<h3 id="topQ">Which could you not work for a week without?</h3><p class="small muted" id="topHint">Tap up to five. We ask about them first, and you can see your first results after them. Add the rest when you can. Choosing one answers “How much do you rely on it?” for it.</p>'+
+    '<h3 id="topQ">Which could you not work for a week without?</h3><p class="small muted" id="topHint">Tap up to five. We start with these, and your first results come after them. Choosing one answers “How much do you rely on it?” for it.</p>'+
     order.map(function(i){return '<div class="revjob"><h4 id="revJ'+(i+1)+'">'+esc(jobName(i))+'</h4><div class="chips" role="group" aria-labelledby="topQ revJ'+(i+1)+'">'+by[i].map(function(t){
       return '<button type="button" class="chip" data-top="'+esc(t.key)+'" aria-pressed="'+(t.top===true?"true":"false")+'"><span class="tick" aria-hidden="true"></span>'+esc(t.name)+'</button>';}).join("")+'</div></div>';}).join("")+
     '<p id="topCount" class="small" role="status" aria-live="polite"></p><p class="small"><b id="topTime">'+esc(topTimeText())+'</b></p></section>'+
@@ -1099,6 +1106,9 @@ function renderPick(){
 // Who this is for: organisation type, place and currency. On the start screen and, folded, above the list (3.1).
 function orgFields(){
   var euOpts=PLACE_OPTS.filter(function(c){return c!=="GB"&&c!=="US"&&c!=="OTHER";});
+  // Walk-through (9 Dec 2026): "EU or EEA, country not stated" first, then the countries A to Z (Ireland had been first,
+  // so it looked chosen). The order only: the stored value (state.home) and the default are as before.
+  euOpts=euOpts.filter(function(c){return c==="EU";}).concat(euOpts.filter(function(c){return c!=="EU";}).sort(function(a,b){return String(PLACE[a]).localeCompare(String(PLACE[b]),"en-GB");}));
   var h=
     '<fieldset class="q"><legend>Who is this for?</legend>'+radios("org",ORGS.map(function(o){return o[0];}),state.org,ORGS.map(function(o){return o[1];}))+'</fieldset>'+
     '<fieldset class="q"><legend>Where are you based?</legend>'+radios("loc",LOCS.map(function(o){return o[0];}),state.loc||"UK",LOCS.map(function(o){return o[1];}))+'</fieldset>'+
@@ -1107,7 +1117,7 @@ function orgFields(){
   // Step 1 is shorter (28 Oct 2026): the currency is folded, since it follows the location and is used
   // only for costs; "Open a saved file" is on the start screen; asking the team is folded, and not
   // shown to sole traders.
-  h+='<details class="facts" data-fold1="ccy"'+(FOLD1.ccy?" open":"")+'><summary id="ccySum">More detail (optional: the currency for costs, now '+esc(ccyLabel())+')</summary><div class="s11 s3 field"><label for="ccy">Currency for costs</label><select id="ccy">'+CCYS.map(function(o){return '<option value="'+o[0]+'"'+((state.ccy||"GBP")===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select><span class="small muted">It follows where you are based. Use one currency for the whole register. The check does not convert between currencies.</span></div></details></section>';
+  h+='<details class="facts" data-fold1="ccy"'+(FOLD1.ccy?" open":"")+'><summary id="ccySum">More detail (optional: the currency for costs, now '+esc(ccyLabel())+')</summary><div class="s11 s3 field"><label for="ccy">Currency for costs</label><select id="ccy">'+CCYS.map(function(o){return '<option value="'+o[0]+'"'+((state.ccy||"GBP")===o[0]?" selected":"")+'>'+o[1]+'</option>';}).join("")+'</select><span class="small muted">It follows where you are based. Use one currency for the whole register. The check does not convert between currencies.</span></div></details>';
   h+='<p id="orgStatus" class="small" role="status" aria-live="polite"></p>';
   return h;
 }
@@ -1614,7 +1624,7 @@ function renderResults(){
   // Fix round (audience item 5): on a phone, a long list of names is folded behind a count, so What to do is near the top.
   var nyNames=esc(notYet.map(function(t){return t.name;}).join(", "));
   if(notYet.length)banner+='<div class="banner" role="status" id="notYet">'+(narrow()&&notYet.length>3?'<span><b>'+plural(notYet.length,"tool")+' not answered yet.</b> They are not checked yet.</span><details class="nyfold"><summary>Which ones</summary><p class="small">'+nyNames+'.</p></details>':
-    '<span><b>Not answered yet:</b> '+nyNames+'. '+(notYet.length===1?"It still has questions to answer, so it is not checked yet.":"They still have questions to answer, so they are not checked yet.")+'</span>')+'<button type="button" class="btn" id="finish">Answer them</button></div>';
+    '<span><b>Not answered yet:</b> '+nyNames+'. '+(notYet.length===1?"It still has questions to answer, so it is not checked yet.":"They still have questions to answer, so they are not checked yet.")+'</span>')+'<button type="button" class="btn'+(done.length?"":" primary")+'" id="finish">Answer them</button></div>';
   var lines0=planLines(done),nk=function(k){return lines0.filter(function(l){return l.k===k;}).length;};
   h+='<div class="tiles">'+
    '<div class="tile"><span class="eyebrow">Tools checked</span><span class="num">'+done.length+'</span><span class="small muted">'+(notYet.length?"of "+ts.length+" listed. ":"")+(cost>0?money(cost)+' a year listed':'No costs entered')+'</span></div>'+
@@ -1757,31 +1767,41 @@ function renderResults(){
   // tools checked so far, so it never says the others are fine.
   var wt=notYet.length;
   var lead=!done.length?"Answer the questions for at least one tool to see what to do.":
-    needs?(done.length===1?(wt?"The tool checked so far needs attention.":"Your tool needs attention."):needs+" of "+(wt?"the "+done.length+" tools checked so far":"your "+done.length+" tools")+" need"+(needs===1?"s":"")+" attention."+(fine0.length?" "+fine0.length+" "+(fine0.length===1?"is":"are")+" fine.":"")):
+    // 9 Dec design review (W48-19, item 10): what is fine comes first, then what needs attention.
+    needs?(done.length===1?(wt?"The tool checked so far needs attention.":"Your tool needs attention."):fine0.length?fine0.length+" of "+(wt?"the "+done.length+" tools checked so far":"your "+done.length+" tools")+" "+(fine0.length===1?"is":"are")+" fine. "+needs+" need"+(needs===1?"s":"")+" attention.":needs+" of "+(wt?"the "+done.length+" tools checked so far":"your "+done.length+" tools")+" need"+(needs===1?"s":"")+" attention."):
     (done.length===1?(wt?"The tool checked so far is working well.":"Your tool is working well."):"All "+done.length+(wt?" tools checked so far are working well.":" of your tools are working well."))+(lines.length?" "+(lines.length===1?"There is one thing to plan for.":"There are "+lines.length+" things to plan for."):" Look at this list again once a year.");
   // F4: one place to start: the first action not yet done, and who does it.
   var first=lines.filter(function(l){return !lineDone(l);})[0];
   // F9: the plan says which actions are linked to a high priority.
-  function prioTag(l){var hi=l.themes.filter(function(id){return id!=="safe"&&prioOf(id)==="High";}).map(themeName);return hi.length?'<span class="small whyprio" title="'+esc(hi.join(", "))+'">Linked to your '+(hi.length>1?"priorities":"priority")+'<span class="vh">: '+esc(hi.join(", "))+'</span></span>':"";}
+  // 9 Dec design review (W48-19, item 13): when half the actions or more are linked to a high priority, that is said once
+  // above the plan, not on each line.
+  function hiOf(l){return l.themes.filter(function(id){return id!=="safe"&&prioOf(id)==="High";});}
+  var tagged=lines.filter(function(l){return hiOf(l).length;}).length,tagOnce=lines.length>0&&tagged*2>=lines.length;
+  function prioTag(l){if(tagOnce)return "";var hi=l.themes.filter(function(id){return id!=="safe"&&prioOf(id)==="High";}).map(themeName);return hi.length?'<span class="small whyprio" title="'+esc(hi.join(", "))+'">Linked to your '+(hi.length>1?"priorities":"priority")+'<span class="vh">: '+esc(hi.join(", "))+'</span></span>':"";}
   var wl=fine0.filter(worthLook);
   var hi0=highThemes();
   var todo='<section class="stack todo" aria-labelledby="todoH"><h2 id="todoH">What to do</h2><p class="lead">'+esc(lead)+'</p>'+
-    // W48-19 review (phase 2): the order is the verdict, the picture, the actions, then the detail.
-    (verdictText(done,lines)?'<p class="verdict" id="verdict">'+esc(verdictText(done,lines))+'</p>':"")+pictureHtml(done)+
+    // 9 Dec design review (W48-19, item 10): what is fine, the verdict, the one thing to start with, one line about the
+    // plan, the plan, and then the drawing of each tool's checks (it was above the plan).
+    (verdictText(done,lines)?'<p class="verdict" id="verdict">'+esc(verdictText(done,lines))+'</p>':"")+
     (lines.length?'<p class="firststep" id="firstStep"'+(first?"":" hidden")+'>'+firstStepHtml(first)+'</p>':"")+
-    (state.mode==="example"&&lines.length?'<p class="small muted">This is the example: you can tick actions to see how the plan works, but nothing is saved.</p>':"")+
     (FROM_MATTERS?'<p class="small" id="prioDone">'+esc(hi0.length?"Your actions are now in the order of your priorities: "+hi0.map(themeName).join(", ")+".":"You chose no high priorities, so the most urgent actions come first.")+'</p>':"")+
     // W48-19 review (phase 2, item 5): what a tick does, and what it does not.
-    (lines.length?'<p class="small"><b>'+plural(lines.length,"action")+'.</b> Ticking marks the job as done. To update the checks, change your answer in step 2.</p><p class="small" id="planProgress" role="status" aria-live="polite">'+planProgress(lines)+'</p>':"")+
+    // Item 10: the plan's three lines are one: how many, what a tick does, how many are done (and, in the example, that
+    // nothing is saved). planProgress keeps its own status region.
+    (lines.length?'<p class="small planmeta"><b>'+plural(lines.length,"action")+'.</b> Ticking marks the job as done. To update the checks, change your answer in step 2. <span id="planProgress" role="status" aria-live="polite">'+planProgress(lines)+'</span>'+(state.mode==="example"?' <span class="muted">This is the example: you can tick actions to see how the plan works, but nothing is saved.</span>':"")+'</p>':"")+
+    (tagOnce?(function(){var hs=highThemes().filter(function(id){return id!=="safe";}).map(themeName);
+      return '<p class="small whyprio" id="prioOnce">'+(tagged===lines.length?(tagged===1?"This action is":"Every action here is"):tagged+" of these "+lines.length+" actions are")+' linked to your high '+(hs.length>1?"priorities":"priority")+': '+esc(hs.join(", "))+'.</p>';})():"")+
     // W48-19 review (phase 2, item 4): the three kinds of action are always shown, with "None yet" where a kind has none.
     (done.length?'<div class="plan">'+[[0,ACT(FIX)],[1,ACT(DECIDE)],[2,YEAR]].map(function(g){var ls=lines.filter(function(l){return l.k===g[0];});
       return '<div class="todogroup pcol k'+g[0]+(ls.length?"":" empty")+'"><h3><span class="when '+["now","dec","year"][g[0]]+'">'+esc(g[1])+'</span> <span class="small muted">('+ls.length+')</span></h3>'+(ls.length?'<ul>'+ls.map(function(l){var key=lineKey(l),on=lineDone(l);
-        return '<li class="pcard'+(on?" done":"")+'"><label><input type="checkbox" data-done="'+key+'"'+(on?" checked":"")+'><span>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</span></label>'+prioTag(l)+'</li>';}).join("")+'</ul>':'<p class="small muted nonyet">None yet</p>')+'</div>';}).join("")+'</div>':"")+gapHtml(done)+
+        return '<li class="pcard'+(on?" done":"")+'"><label><input type="checkbox" data-done="'+key+'"'+(on?" checked":"")+'><span>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</span></label>'+prioTag(l)+'</li>';}).join("")+'</ul>':'<p class="small muted nonyet">None yet</p>')+'</div>';}).join("")+'</div>':"")+gapHtml(done)+pictureHtml(done)+
     // Worth a look: every reason, and the values questions' button where that is all that is missing (F16, decision 3).
     (wl.length?'<div class="worthlook"><h3>Worth a look</h3><p class="small muted">No action needed, but each has something unclear or that could be better.</p><ul class="small">'+wl.map(function(t){return '<li><b>'+esc(t.name)+':</b> '+esc(worthReasons(t).join(" "))+valuesBtn(t)+'</li>';}).join("")+'</ul></div>':"")+
     (fine0.length&&needs?'<p class="small"><b>No action needed:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
     // W48-19 review (phase 2, item 6): the summary can be read here before it is copied.
-    '<div class="row"><button type="button" class="btn" id="previewTop" aria-expanded="false" aria-controls="sumPreview">See the summary first</button><button type="button" class="btn primary" id="copyBoardTop">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="shareTop" hidden aria-describedby="shareNote">Share the summary</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><p class="small muted" id="shareNote" hidden>Share passes the summary to the app you choose.</p><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea><button type="button" class="btn ghost small" id="selAllTop" hidden>Select all</button>'+
+    // Item 14: with nothing checked yet there is nothing to copy, so the summary's buttons wait (they stay in the page, hidden).
+    '<div class="row"><button type="button" class="btn" id="previewTop" aria-expanded="false" aria-controls="sumPreview"'+(done.length?"":" hidden")+'>See the summary first</button><button type="button" class="btn primary" id="copyBoardTop"'+(done.length?"":" hidden")+'>'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="shareTop" hidden aria-describedby="shareNote">Share the summary</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><p class="small muted" id="shareNote" hidden>Share passes the summary to the app you choose.</p><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea><button type="button" class="btn ghost small" id="selAllTop" hidden>Select all</button>'+
     '<div id="sumPreview" class="sumprev stack" hidden><p class="small muted">'+(SOLE()?"This is the summary Copy a summary copies.":"This is the summary for your "+esc(TR())+". Copy summary copies exactly this.")+'</p><pre id="sumPreviewText" class="copyout" tabindex="0" role="region" aria-label="The summary"></pre></div></section>'+twSection()+comeBackHtml();
   FROM_MATTERS=false;
   // Decision 1 (Paul, 1 Dec 2026): plan first, then how each tool is doing (folded on a phone, key first), then the glance
@@ -1789,7 +1809,9 @@ function renderResults(){
   var hOpen=HEALTH_OPEN==null?!narrow():HEALTH_OPEN;
   var health=done.length?'<section class="stack health-s" aria-labelledby="healthH"><h2 id="healthH">How each tool is doing</h2><details class="fold healthfold" data-fold="health"'+(hOpen?" open":"")+'><summary>The five checks for each tool ('+done.length+')</summary><div class="stack">'+healthTable(done)+'</div></details></section>':"";
   var fits=done.length?'<details class="fold fits" data-fold="fits"'+(state.foldFits?" open":"")+'><summary>See how it fits together: your tools at a glance, and where your information is kept</summary><div class="stack">'+stackSection(done,ts.filter(function(t){return !scored(t);}))+whereSection()+'</div></details>':"";
-  h=banner+todo+health+fits+'<details class="fold detail" data-fold="detail"'+(state.foldDetail?" open":"")+'><summary>See the detail: results for each tool, who does what, and downloads</summary><div class="stack detailbody">'+h+'</div></details>';
+  // Walk-through (9 Dec 2026): the tools not answered yet are named after the plan, not above it; with nothing checked
+  // yet they come straight after the heading, as the one thing to do.
+  h=todo+banner+health+fits+'<details class="fold detail" data-fold="detail"'+(state.foldDetail?" open":"")+'><summary>See the detail: results for each tool, who does what, and downloads</summary><div class="stack detailbody">'+h+'</div></details>';
   h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><button type="button" class="btn ghost" id="toHow2">How this works</button><span class="row"><button type="button" class="btn" id="printDecide">Print or save as PDF</button></span></div>';
   // W48-19 review (bug 8): deleting everything is not beside Print: it is last on the page, set apart and marked as a warning.
   if(state.mode!=="example")h+='<div class="row dangerzone"><button type="button" class="btn danger" id="clearAll">Delete all my answers</button><span class="small muted">This removes your list and every answer from this browser. Save to a file first if you want to keep them.</span></div>';
@@ -2012,7 +2034,7 @@ var STEP_NAMES=["Your tools","The questions","What to do"];
 function stepTitle(){document.title=HOWV?"How this works: Technology Check":state.step===1?"What matters: Technology Check":state.step?"Step "+NAVOF[state.step]+" of 3, "+STEP_NAMES[NAVOF[state.step]-1]+": Technology Check":"Technology Check by Jura Labs: stay in command of your technology";}
 // On a step change, move focus to the new step's first heading, so keyboard and
 // screen-reader users start at the top of the new content (WCAG 2.4.3).
-function focusHeading(sel){var h=document.querySelector(sel||"#view > .banner, #view h2");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}}
+function focusHeading(sel){var h=document.querySelector(sel||"#view > .banner, #view h1");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true});}}
 function go(n){if(n===3&&state.step!==3)topFirst();HOWV=false;state.step=n;state.howPage=false;state.allPage=false;state.review=false;if(n!==2)UNDO=null;render();window.scrollTo({top:0});focusHeading(n===4&&document.getElementById("todoH")?"#todoH":undefined);}
 // Keep focused fields clear of the sticky step bar (WCAG 2.2, 2.4.11). A bar taller than a fifth of
 // the screen (large text on a phone) scrolls with the page instead, and then needs no padding (2 Nov 2026).
@@ -2034,7 +2056,11 @@ document.querySelectorAll("nav.steps [data-step]").forEach(function(b){b.addEven
   if(state.mode==="example"&&state.step===0){var own=ownSaved();if(own)state=own;else{state=blank();state.mode="own";}}
   go(+b.dataset.step);});});
 document.getElementById("startOwn").addEventListener("click",function(){var own=ownSaved();if(own){state=own;go(own.step>0?own.step:2);}else{state=blank();state.mode="own";go(2);}});
-document.getElementById("footHow").addEventListener("click",showHow);
+document.getElementById("footHow").addEventListener("click",function(){showHow();});
+// 9 Dec design review (W48-19, item 12): the footer's two other links open How this works at the text moved there.
+function showHowAt(id){showHow();var h=document.getElementById(id);if(h){h.scrollIntoView();focusHeading("#"+id);}}
+document.getElementById("footFacts").addEventListener("click",function(){showHowAt("hwFacts");});
+document.getElementById("footLicence").addEventListener("click",function(){showHowAt("hwLicence");});
 document.getElementById("exStart").addEventListener("click",function(){document.getElementById("exampleEdit").hidden=true;document.getElementById("startOwn").click();});
 // 3.5 r3 (F10): back to the control that was tried (found again after a redraw), or the heading if it is gone.
 document.getElementById("exKeep").addEventListener("click",function(){document.getElementById("exampleEdit").hidden=true;var e=null;try{e=exReturn&&view.querySelector(exReturn);}catch(x){}if(e&&e.offsetParent!==null)e.focus();else focusHeading();});

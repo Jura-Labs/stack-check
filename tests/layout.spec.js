@@ -4,7 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const { watchErrors, fresh, step, matters, openDetail } = require("./helpers");
 
-const order = (page) => page.$$eval("#view h2", (hs) => hs.map((h) => h.id));
+const order = (page) => page.$$eval("#view h1, #view h2", (hs) => hs.map((h) => h.id)); // 9 Dec design review (W48-19, item 11): each screen's heading is its h1
 
 // 3.0: the map (old step 4) is now the last section of the results, after the folded extras.
 test("Decide: summary first, the board panel before the folded extras, and the map at the end", async ({ page }) => {
@@ -52,7 +52,13 @@ test("Decide is much shorter: under 10 laptop screens for the example, before th
   // lines a priority touches, and every reason in Worth a look (2.1 screens for the example), so up to two and a half.
   // 9 Dec design review (W48-19), 3.8.0 stage A: body text went from 15px to 17px, so the same content is taller (2.59
   // screens); up to 2.7 until the results top is simplified (items 10 and 13).
-  expect(todo).toBeLessThan(2.7);
+  // 9 Dec design review (W48-19, items 10 and 15): the drawing of each tool's checks moved below the plan as one list
+  // with the checks' names as column heads (2.71 screens), so up to 2.8; what this limit was for, the plan near the top,
+  // is now checked directly: the first action starts within the first laptop screen (it was at 1.39 screens in 3.7.0).
+  expect(todo).toBeLessThan(2.8);
+  const firstAction = await page.evaluate(() => document.querySelector("section.todo li.pcard").getBoundingClientRect().top / window.innerHeight);
+  console.log(`layout: the first action starts at ${firstAction.toFixed(2)} screens`);
+  expect(firstAction).toBeLessThan(1);
   // 3.2: How each tool is doing now sits above What to do; measured and logged (no limit agreed yet).
   const top = await page.evaluate(() => document.querySelector("section.todo").getBoundingClientRect().bottom / window.innerHeight);
   console.log(`layout: the health table and What to do end at ${top.toFixed(2)} screens from the top of the page`);

@@ -31,13 +31,17 @@ async function stubAnalytics(page) {
 }
 
 // A fresh visit: nothing saved from an earlier test.
-async function fresh(page) {
+// 9 Dec design review (W48-19, item 9): on the start screen "Who is this for?" and "Where are you based?" are folded
+// behind "Set up for: ... Change". fresh() opens that fold, as a person changing them would, so the tests written before
+// 3.8.0 reach the same controls; { folded: true } leaves it as a first visit shows it (tests/redesign-3.8.0.spec.js).
+async function fresh(page, opts = {}) {
   if (!page.analyticsSent) await stubAnalytics(page);
   await page.addInitScript(() => {
     try { if (!sessionStorage.getItem("sc-test-init")) { localStorage.clear(); sessionStorage.setItem("sc-test-init", "1"); } } catch (e) {}
   });
   await page.goto("/index.html");
   await page.waitForFunction(() => typeof render === "function" && !!document.querySelector("#view").children.length);
+  if (!opts.folded) await page.evaluate(() => { const d = document.querySelector('details[data-fold1="setup"]'); if (d) { d.open = true; FOLD1.setup = true; } });
 }
 
 // 3.1 has three steps in the bar: #nav1 the list of tools (state.step 2), #nav2 the questions (3),
@@ -50,7 +54,8 @@ async function step(page, n) {
   const m = SCREEN[n];
   // 3.5: on a first visit the step bar starts the person's own list (flow review). Tests that walk the example from
   // the start screen go to the screen directly, so they keep the example.
-  if (await page.evaluate(() => state.step === 0 && state.mode === "example")) await page.evaluate((m) => go(m), m);
+  // 9 Dec design review (W48-19, item 9): the start screen has no step bar, so from it the screen is opened directly.
+  if (await page.evaluate(() => state.step === 0)) await page.evaluate((m) => go(m), m);
   else await page.click(NAV[m]);
   await page.waitForFunction((m) => state.step === m, m);
   if (n === 4) await openDetail(page);

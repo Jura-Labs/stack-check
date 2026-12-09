@@ -271,7 +271,7 @@ function bindOpenFile(input, status) {
       askReplace(input, status, function () {
         state = s;
         render();
-        var h = document.querySelector("#view h2");
+        var h = document.querySelector("#view h1"); // 9 Dec design review (W48-19, item 11): each screen's heading is its h1
         // 3.5: say it where it can be seen (the report's own status line is inside the folded detail).
         var msg = document.getElementById("copiedTop") || document.getElementById("fileStatus");
         if (msg) msg.textContent = "Opened " + f.name + ": " + state.tools.length + (state.tools.length === 1 ? " tool." : " tools."); // 3.5 r3 (F8)

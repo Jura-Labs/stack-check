@@ -134,7 +134,7 @@ test("11c: Welcome back gives the time for the tools not yet answered", async ({
     state.tools = ["xero", "canva", "trello", "asana"].map((id, i) => i === 0 ? Object.assign(fromLib(BYID[id]), done) : fromLib(BYID[id]));
     state.step = 0; save(); render();
   });
-  await expect(page.locator("#startH")).toHaveText("Welcome back");
+  await expect(page.locator("#view .hero")).toContainText("Welcome back."); // 9 Dec design review (W48-19, item 9): the slogan is the heading
   await expect(page.locator("#view")).toContainText(": the 3 tools still to answer take about 9 minutes."); // 3.2: plain wording
   await expect(page.locator("#view")).not.toContainText("10 tools take");
 });

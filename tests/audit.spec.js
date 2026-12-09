@@ -48,17 +48,17 @@ test("S3 and M2: focus lands on a heading or the right control after actions tha
   await page.click("#clearYes");
   // 3.5 r3 (F17): Clear and start lands on step 1, a new empty list, where who it is for is folded at the top.
   await expect.poll(() => page.evaluate(() => state.step)).toBe(2);
-  expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
+  expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H1"); // 9 Dec design review (W48-19, item 11): each screen's heading is its h1
 });
 
 test("S3: Start your own and Remove keep focus in the page", async ({ page }) => {
   await fresh(page);
   await page.click("#startNew");
-  expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
+  expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H1"); // 9 Dec design review (W48-19, item 11): each screen's heading is its h1
   // 3.1: Start your own opens the list of tools.
   expect(await page.evaluate(() => state.step)).toBe(2);
   await step(page, 1);
-  expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
+  expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H1"); // 9 Dec design review (W48-19, item 11): each screen's heading is its h1
   await page.fill("#newName", "JustGiving");
   await page.click("#addTool");
   await page.click("[data-remove]");
@@ -106,7 +106,9 @@ test("S7: every question's hint is read with it, and 'Who is this for?' is a nam
   await page.evaluate(() => { state = blank(); state.mode = "own"; go(2); });
   await page.locator('details[data-fold1="org"] > summary').click();
   await expect(page.getByRole("group", { name: "Who is this for?" })).toBeVisible();
-  await fresh(page);
+  await fresh(page, { folded: true });
+  // 9 Dec design review (W48-19, item 9): on the start screen it is folded behind "Set up for: ... Change" (Paul, 9 Dec 2026).
+  await page.locator('details[data-fold1="setup"] > summary').click();
   await expect(page.getByRole("group", { name: "Who is this for?" })).toBeVisible();
 });
 

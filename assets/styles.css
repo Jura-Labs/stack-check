@@ -862,3 +862,46 @@ ul.links li{display:flex;align-items:center;gap:.3rem;min-height:32px;max-width:
 html.sofar-on{scroll-padding-bottom:7.5rem}
 @media (max-height:35rem){.sofar{position:static}html.sofar-on{scroll-padding-bottom:0}}
 @media (forced-colors:active){.mk5{forced-color-adjust:none;fill:CanvasText}.mk5.none{fill:none;stroke:CanvasText}.sofar{border:1px solid CanvasText}}
+
+/* 3.8.0 (items 9, 11, 12): the header is the wordmark and the name; the start screen carries the slogan; the footer is
+   one sentence and a row of links. */
+.pname{font-weight:700;font-size:1.0625rem;color:var(--ink)}
+header.top .logo,header.top.inner .logo{height:40px}
+header.top{gap:var(--s2);margin-bottom:var(--s4)}
+#view h1{font-size:clamp(1.5rem,4vw,1.875rem);line-height:1.2;overflow-wrap:break-word}
+#view .hero h1{font-size:clamp(1.75rem,6vw,2.5rem);color:var(--ink)}
+.hero{padding:var(--s3) 0 var(--s4)}
+.hero .tagline{margin:0}
+details.setup{margin-top:var(--s2)}
+details.setup>summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:.25rem .5rem;align-items:baseline;min-height:32px;padding:var(--s1) 0;list-style:none}
+details.setup>summary::-webkit-details-marker{display:none}
+details.setup .chg{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;font-weight:600}
+details.setup[open] .chg{display:none}
+.setupin{padding:var(--s3) 0 0}
+.preview{border-top:1px solid var(--line);padding-top:var(--s5)}
+.preview h2{font-size:1.1875rem}
+.preview .toolname{margin:0}
+.startlinks{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);align-items:baseline}
+.linklabel{cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px;display:inline-flex;align-items:center;min-height:24px}
+input.vh:focus-visible+.linklabel{outline:3px solid var(--focus);outline-offset:2px;border-radius:2px}
+footer{font-size:.9375rem}
+footer>p{max-width:60ch;margin:0 0 var(--s3)}
+ul.flinks{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);align-items:center}
+ul.flinks li{max-width:none;min-height:24px;display:flex;align-items:center;flex-wrap:wrap;gap:.25rem}
+footer .linkbtn{font-size:inherit}
+@media print{.hero .row,details.setup,.startlinks{display:none}}
+
+/* 3.8.0 (items 10, 13, 15): the drawing of each tool's checks is one list below the plan, the checks' names standing as
+   the column heads (read from the bottom, as a table's turned heads are); the plan's meta is one line. */
+.lstrip{grid-template-columns:minmax(0,1fr);max-width:36rem;gap:0}
+.lstrip li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s3)}
+.lstrip .marks{display:grid;grid-template-columns:repeat(5,1.75rem);justify-items:center;gap:0}
+.lstrip .shead{align-items:end}
+.snum span{width:auto;writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;font-size:.875rem;line-height:1.2;color:var(--muted);max-height:9rem;white-space:nowrap}
+.picture{display:grid;gap:var(--s4)}
+@media (min-width:60rem){.picture{grid-template-columns:minmax(0,36rem) minmax(0,16rem);align-items:start}}
+.planmeta #planProgress{font-weight:600}
+#prioOnce{margin:0}
+@media (forced-colors:active){.snum span{color:CanvasText}}
+footer .linkbtn{font-weight:400}
+ul.flinks li.offline{display:block}

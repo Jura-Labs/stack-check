@@ -39,9 +39,9 @@ test("item 1: the worked example: plan, tiles and summary agree (7 to fix, 1 dec
   // The health table and its chips still count tools: 5 need something, 4 are fine.
   await expect(page.locator('[data-hf="act"]')).toHaveText("Needs something (5)");
   await expect(page.locator('[data-hf="ok"]')).toHaveText("No action needed (4)");
-  await expect(page.locator("section.todo p.lead")).toHaveText("5 of your 9 tools need attention. 4 are fine.");
+  await expect(page.locator("section.todo p.lead")).toHaveText("4 of your 9 tools are fine. 5 need attention."); // 9 Dec design review (W48-19, item 10): what is fine first
   // 3.5 r3 (text review no. 1): no "across N tools" (it counted five while the lines named six).
-  await expect(page.locator("section.todo p.small").filter({ hasText: /^10 actions\./ })).toHaveText("10 actions. Ticking marks the job as done. To update the checks, change your answer in step 2.");
+  await expect(page.locator("section.todo p.small").filter({ hasText: /^10 actions\./ })).toContainText("10 actions. Ticking marks the job as done. To update the checks, change your answer in step 2."); // 9 Dec design review (W48-19, item 10): one line with the progress
 });
 
 test("item 1: a charity with grouped lines, an organisation card and a decision after a fix: the three agree", async ({ page }) => {
@@ -239,7 +239,7 @@ async function tryExample(page) {
   expect(await page.evaluate(() => [state.mode, state.prio.money, !!state.pace, state.how.call])).toEqual(["example", "High", true, "Yes"]);
   await page.click("#howNext");
   await page.waitForFunction(() => state.step === 4);
-  await expect(page.locator("section.todo p.small.muted").filter({ hasText: "This is the example" })).toHaveText("This is the example: you can tick actions to see how the plan works, but nothing is saved.");
+  await expect(page.locator("section.todo .planmeta .muted").filter({ hasText: "This is the example" })).toHaveText("This is the example: you can tick actions to see how the plan works, but nothing is saved."); // 9 Dec design review (W48-19, item 10): in the plan's one line
   const box = page.locator("section.todo input[data-done]").first();
   await box.check();
   await expect(box).toBeChecked();
@@ -441,7 +441,10 @@ test("item 8: the currency chosen on the start screen survives a look at the exa
 test("item 8: on a first visit, the step bar starts your own empty list; What to do with no tools says to add them", async ({ page }) => {
   await fresh(page);
   expect(await page.evaluate(() => [state.mode, state.step])).toEqual(["example", 0]);
-  await page.click("#nav3");
+  // 9 Dec design review (W48-19, item 9): the start screen shows no step bar; its buttons keep their rule (a first visit
+  // starts the person's own list), checked here by pressing the hidden button from script.
+  await expect(page.locator("nav.steps")).toBeHidden();
+  await page.evaluate(() => document.getElementById("nav3").click());
   await page.waitForFunction(() => state.step === 4);
   expect(await page.evaluate(() => [state.mode, state.tools.length])).toEqual(["own", 0]);
   await expect(page.locator("#exampleBanner")).toBeHidden();
@@ -460,7 +463,10 @@ test("item 8: with a list saved, the step bar from the start screen after the ex
   await page.click("#seeExample");
   await page.waitForFunction(() => state.mode === "example" && state.step === 4);
   await page.evaluate(() => go(0));
-  await page.click("#nav1");
+  // 9 Dec design review (W48-19, item 9): the start screen shows no step bar; its buttons keep their rule (a first visit
+  // starts the person's own list), checked here by pressing the hidden button from script.
+  await expect(page.locator("nav.steps")).toBeHidden();
+  await page.evaluate(() => document.getElementById("nav1").click());
   await page.waitForFunction(() => state.step === 2);
   expect(await page.evaluate(() => [state.mode, state.tools.map((t) => t.name)])).toEqual(["own", ["Canva"]]);
 });

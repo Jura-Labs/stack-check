@@ -161,18 +161,21 @@ test("1: step 2 says that some answers are pre-filled", async ({ page }) => {
 test("2: after the start screen the header is short, and the privacy sentence stays", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await fresh(page);
-  for (const sel of ["header.top .eyebrow", "header.top .tagline", "header.top > p.muted"]) await expect(page.locator(sel), sel).toBeVisible();
+  // 9 Dec design review (W48-19, item 11): the header is the wordmark and "Technology Check" on every screen; the slogan
+  // and the tagline are the start screen's own (its h1), and each other screen's heading is its h1.
+  for (const sel of ["header.top .pname", "#view .hero h1", "#view .hero .tagline"]) await expect(page.locator(sel), sel).toBeVisible();
   await page.click("#startNew");
   for (const n of [1, 2, 3, 4]) {
     if (n === 2) await page.evaluate(() => { state.tools = [fromLib(BYID["xero"])]; });
     await step(page, n);
-    for (const sel of ["header.top .eyebrow", "header.top .tagline", "header.top > p.muted"]) await expect(page.locator(sel), `step ${n}: ${sel}`).toBeHidden();
-    await expect(page.locator("header.top h1")).toBeVisible();
+    await expect(page.locator(".tagline"), `step ${n}: the tagline`).toHaveCount(0);
+    await expect(page.locator("header.top h1")).toHaveCount(0);
+    await expect(page.locator("#view h1")).toBeVisible();
+    await expect(page.locator("header.top .pname")).toBeVisible();
     await expect(page.locator(".privacy b")).toHaveText("No account. Your answers stay in this browser and are never sent anywhere.");
     await expect(page.locator(".privacy b")).toBeVisible();
   }
-  // The eyebrow's words are unchanged; it is only hidden after the start screen.
-  await expect(page.locator("header.top .eyebrow")).toHaveText("Technology Check by Jura Labs");
+  await expect(page.locator("header.top .pname")).toHaveText("Technology Check");
   // On a phone, the first question of step 2 starts on the first screen.
   await step(page, 2);
   const y = await page.locator("#askH").evaluate((e) => e.getBoundingClientRect().top + window.scrollY);
@@ -317,6 +320,8 @@ test("axe: the new folds, open, in light and dark, at phone width", async ({ pag
     await fresh(page);
     await useTheme(page, scheme); // the page's own switch: the light run is light (fix round, 8 Dec 2026)
     await page.evaluate(() => { localStorage.clear(); state = example(); state.step = 0; render(); }); // no list of their own yet
+    // 9 Dec design review (W48-19, item 9): who it is for is folded behind "Set up for: ... Change"; opened here.
+    await page.evaluate(() => { document.querySelector(`details[data-fold1="setup"]`).open = true; });
     await page.locator("#ccySum").click();
     expect(blocking(await new AxeBuilder({ page }).withTags(TAGS).analyze()), `start ${scheme}`).toEqual([]);
     await own(page, "nonprofit", "UK", [{ lib: "xero" }, { custom: { name: "Rota sheet", job: "Volunteer rota", k: "Software" } }]);

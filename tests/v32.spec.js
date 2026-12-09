@@ -360,7 +360,7 @@ test("health table: the filters show the tools that need something, or those tha
 test("What to do: the lead counts, the No action needed line and the button to What matters", async ({ page }) => {
   await own(page, "nonprofit", MIX);
   await step(page, 3);
-  await expect(page.locator("section.todo p.lead")).toHaveText("4 of your 5 tools need attention. 1 is fine.");
+  await expect(page.locator("section.todo p.lead")).toHaveText("1 of your 5 tools is fine. 4 need attention."); // 9 Dec design review (W48-19, item 10): what is fine first
   await expect(page.locator("section.todo")).toContainText("No action needed: Canva.");
   await expect(page.locator("#toMatters")).toHaveText("Choose what matters most to us");
   await page.click("#toMatters");
@@ -377,7 +377,7 @@ test("What to do: the number said to be fine matches the tools named under No ac
   const lead = await page.locator("section.todo p.lead").textContent();
   const named = (await page.locator("section.todo p.small", { hasText: "No action needed:" }).textContent()).replace(/^No action needed: |\.$/g, "").split(", ");
   // Suspected app bug (3.2): the lead says "2 are fine" while one tool is named under "No action needed:".
-  expect.soft(lead, `named: ${named.join(", ")}`).toBe(`1 of your 3 tools needs attention. ${named.length} ${named.length === 1 ? "is" : "are"} fine.`);
+  expect.soft(lead, `named: ${named.join(", ")}`).toBe(`${named.length} of your 3 tools ${named.length === 1 ? "is" : "are"} fine. 1 needs attention.`); // 9 Dec design review (W48-19, item 10): what is fine first
 });
 
 // ---------- The map, outside the detail fold ----------

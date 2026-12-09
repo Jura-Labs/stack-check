@@ -58,7 +58,7 @@ test("1: the verdict says how many need fixing now, then the most urgent tool an
     { lib: "canva", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", recovery: "Yes", depend: "Minor", data: "None", signin: "Yes", exp: "Yes", copy: "Yes", value: "Green", fits: "Yes" } },
   ]);
   await page.evaluate(() => go(4));
-  await expect(page.locator("section.todo p.lead")).toHaveText("1 of your 2 tools needs attention. 1 is fine.");
+  await expect(page.locator("section.todo p.lead")).toHaveText("1 of your 2 tools is fine. 1 needs attention."); // 9 Dec design review (W48-19, item 10): what is fine first
   await expect(page.locator("#verdict")).toHaveText("1 tool needs fixing now. Most urgent: Microsoft 365. It holds people's details, and a password alone gets in. Nobody is responsible for it.");
   // Nothing to fix: the verdict says so, in the organisation's words.
   await ownList(page, [{ lib: "instagram-professional", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", depend: "Important", data: "Internal", signin: "Yes", where: "Don't know", based: "Elsewhere", copy: "Yes", fits: "No", value: "Green" } }], "cci");
@@ -82,10 +82,11 @@ test("2: each tool's five checks are open above the plan, with shapes and words;
   await expect(strip.locator("li:not(.shead)")).toHaveCount(9);
   // Fix round (a11y item 3): numbers 1 to 5 over the marks, matching the key, hidden from screen readers.
   await expect(strip.locator("li.shead")).toHaveAttribute("aria-hidden", "true");
-  await expect(strip.locator("li.shead .snum span")).toHaveText(["1", "2", "3", "4", "5"]);
-  await expect(page.locator("#stripKey")).toContainText("The marks on every row are in the same order: 1 Safe to use, 2 Someone in charge, 3 Free to leave, 4 Worth the cost, 5 Fits our values.");
-  // Above the plan, and the first tools are the ones to fix.
-  expect(await page.evaluate(() => !!(document.querySelector(".picture").compareDocumentPosition(document.querySelector("section.todo .plan")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  // 9 Dec design review (W48-19, items 10 and 15): the column heads are the checks' names, so no numbered key is needed.
+  await expect(strip.locator("li.shead .snum span")).toHaveText(["Safe to use", "Someone in charge", "Free to leave", "Worth the cost", "Fits our values"]);
+  await expect(page.locator("#stripKey")).toHaveText("Circle OK, triangle Check, square Problem, dashed not checked yet.");
+  // 9 Dec design review (W48-19, item 10): below the plan now (it was above), and the first tools are the ones to fix.
+  expect(await page.evaluate(() => !!(document.querySelector(".picture").compareDocumentPosition(document.querySelector("section.todo .plan")) & Node.DOCUMENT_POSITION_PRECEDING))).toBe(true);
   // Never colour alone: each mark has a shape class and its words for a screen reader.
   await expect(strip.locator("li:not(.shead)").first().locator(".mk")).toHaveCount(5);
   await expect(strip.locator("li:not(.shead)").first().locator(".vh").first()).toHaveText(/^Safe to use: (OK|Check|Problem|Not checked)$/);
@@ -351,7 +352,7 @@ test("4 and 5: the three kinds of action are always shown, None yet where empty;
   const heads = await page.$$eval("section.todo .plan > .todogroup h3", (hs) => hs.map((h) => h.textContent));
   expect(heads).toEqual(["Fix it ourselves, now (3)", "A decision for the trustees (0)", "This year (0)"]);
   await expect(page.locator("section.todo .todogroup.empty p.nonyet")).toHaveText(["None yet", "None yet"]);
-  await expect(page.locator("section.todo p.small").filter({ hasText: /^3 actions\./ })).toHaveText("3 actions. Ticking marks the job as done. To update the checks, change your answer in step 2.");
+  await expect(page.locator("section.todo p.small").filter({ hasText: /^3 actions\./ })).toContainText("3 actions. Ticking marks the job as done. To update the checks, change your answer in step 2."); // 9 Dec design review (W48-19, item 10): one line with the progress
   // A sole trader's own words for the decision kind.
   await ownList(page, [{ lib: "microsoft-365", a: M365_FIX }], "sole");
   await page.evaluate(() => go(4));

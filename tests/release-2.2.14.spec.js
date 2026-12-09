@@ -125,7 +125,7 @@ test("#21: Clear everything in one tab is not undone by a second open tab", asyn
   // It says why, in a status line, and focus is on the start screen's heading.
   await expect(other.locator("#fileStatus")).toHaveText("Your list was cleared or replaced in another tab.");
   await expect(other.locator("#fileStatus")).toHaveAttribute("role", "status");
-  expect(await other.evaluate(() => document.activeElement.tagName + " " + document.activeElement.textContent)).toMatch(/^H2 /);
+  expect(await other.evaluate(() => document.activeElement.tagName + " " + document.activeElement.textContent)).toMatch(/^H1 /); // 9 Dec design review (W48-19, item 11): each screen's heading is its h1
 
   // Moving around in the second tab writes nothing old back.
   await other.click("#startNew");

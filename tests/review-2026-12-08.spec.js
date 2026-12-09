@@ -25,7 +25,7 @@ test("1a-1: Microsoft 365 behind a fix: its Free to leave Problem says why it is
   // Fix round (audience item 6): in plain words, without "Free to leave shows Problem:".
   await expect(gaps).toContainText("Microsoft 365: You can only download some of the information. You have no copy of Microsoft 365's information that you have tried opening, and you rely on it.");
   await expect(gaps).toContainText("After the fix, this becomes a This year action: Keep your own copy of everything in it, and check you can open it.");
-  await expect(gaps.locator("summary")).toHaveText("Problems that get an action once the first fix is done (1)");
+  await expect(gaps.locator("summary")).toHaveText("What comes after the first fix (1)"); // 9 Dec design review (W48-19): warmer words
   await expect(gaps.locator("p").first()).toHaveText("Each tool shows one fix at a time, the most urgent first. These come next.");
   await expect(gaps).not.toContainText("shows Problem");
   // The same note is in the tool's reasons in the five checks table.
@@ -41,7 +41,7 @@ test("1a-1: a tool with no action and one Problem says why it is not on the plan
   await page.evaluate(() => go(4));
   expect(await page.evaluate(() => [action(state.tools[0]), exitL(state.tools[0])])).toEqual(["Keep", "Red"]);
   await expect(page.locator("#gaps")).toContainText("Canva: You may not be able to get your information out. You have no copy of Canva's information that you have tried opening.");
-  await expect(page.locator("#gaps summary")).toHaveText("Problems not on the plan, and why (1)");
+  await expect(page.locator("#gaps summary")).toHaveText("Not on the plan yet, and why (1)"); // 9 Dec design review (W48-19): warmer words
   await expect(page.locator("#gaps")).toContainText("It is not on the plan, because it holds nothing about people and it is not a tool you could not work without. If it were either, keeping your own copy would be a This year action.");
 });
 
@@ -328,9 +328,12 @@ test("1b: job 10 offers work phones, Chromebooks and Linux laptops, as devices w
 // ---------- 1c: the start screen ----------
 test("1c-1, 1c-3: the start screen does not repeat the header's line, and says when the first results come", async ({ page }) => {
   await fresh(page);
+  // 9 Dec design review (W48-19, item 9): the header's third line is gone; the slogan and the tagline are said once, on
+  // the start screen, with the buttons straight under them.
   const text = await page.locator("body").innerText();
-  expect(text.match(/List your software and devices\. Get a short list of what to fix/g)).toHaveLength(1);
-  await expect(page.locator("#view")).not.toContainText("List your software and devices");
+  expect(text).not.toContain("List your software and devices");
+  expect(text.match(/Stay in command of your technology/g)).toHaveLength(1);
+  expect(text.match(/A plain check of the software and devices your organisation relies on\./g)).toHaveLength(1);
   // Phase 5c (Paul, 8 Dec 2026, decisions/2026-12-08-technology-check-review-amendments.md): the first results come after the
   // five key tools at about 3 minutes each, so 15 minutes, not the review's suggested 10.
   await expect(page.locator("#view")).toContainText("See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can.");
@@ -340,13 +343,16 @@ test("1c-1, 1c-3: the start screen does not repeat the header's line, and says w
 test("1c-2: the numbered steps are replaced by a picture of a finished result, read out as one image", async ({ page }) => {
   await fresh(page);
   await expect(page.locator("#view ol.startsteps")).toHaveCount(0);
-  const pic = page.locator("#view figure.preview [role=img]");
-  await expect(pic).toHaveAttribute("aria-label", "An example of a finished result: a made-up tool, Shared files, with its five checks (Safe to use: OK, Someone in charge: OK, Free to leave: Problem, Worth the cost: OK, Fits our values: Check), what to do (This year), and a small map of where its information is kept.");
-  // Each light has its shape and word, not only a colour; the map is drawn in the page.
-  expect(await pic.locator(".light").count()).toBe(5);
-  expect(await pic.locator(".light svg").count()).toBe(5);
-  await expect(pic.locator("svg.pvmap")).toBeVisible();
-  await expect(page.locator("#view figure.preview figcaption")).toHaveText("What you get at the end: each tool's five checks and what to do, and a map of where your information is kept.");
+  // 9 Dec design review (W48-19, item 9): what you get is drawn as the five rows the tool's checks use (no small map),
+  // read as text: the made-up tool, each check's name and word, and what to do. Replaces the one image, like for like.
+  const pic = page.locator("#view section.preview");
+  await expect(pic.locator("h2")).toHaveText("What you get at the end");
+  await expect(pic.locator(".toolname")).toHaveText("Shared files a made-up tool");
+  expect(await pic.locator("ul.checks li").evaluateAll((ls) => ls.map((l) => l.textContent))).toEqual(["Safe to use: OK", "Someone in charge: OK", "Free to leave: Problem", "Worth the cost: OK", "Fits our values: Check"]);
+  // Each check has its shape and word, not only a colour.
+  expect(await pic.locator("ul.checks svg.mk5").count()).toBe(5);
+  await expect(pic).toContainText("What to do: This year");
+  await expect(pic.locator("p.small")).toHaveText("Each tool's five checks and what to do, and a map of where your information is kept.");
   // No picture file is loaded: the CSP allows images from this site only, and none is asked for.
   expect(await page.evaluate(() => performance.getEntriesByType("resource").filter((r) => r.initiatorType === "img").length)).toBe(0);
 });
@@ -360,12 +366,17 @@ test("1c-4: See an example first has the same weight as Start, and says what it 
 });
 
 test("1c-5: who it is set up for is chosen on screen and says it can change; the choice carries into the list", async ({ page }) => {
-  await fresh(page);
+  await fresh(page, { folded: true });
   await expect(page.locator("#org-0")).toBeChecked();
   await expect(page.locator("#loc-0")).toBeChecked();
-  await expect(page.locator("#setFor")).toHaveText("Set up for: A charity or non-profit, UK. You can change this later.");
+  // 9 Dec design review (W48-19, item 9): "Set up for: ..." is the summary of a fold, with "Change" (Paul, 9 Dec 2026).
+  await expect(page.locator("#setFor")).toHaveText("Set up for: A charity or non-profit, UK.");
+  await expect(page.locator('details[data-fold1="setup"] > summary')).toContainText("Change");
+  await page.locator('details[data-fold1="setup"] > summary').click();
   await page.click('label[for="org-1"]');
-  await expect(page.locator("#setFor")).toHaveText("Set up for: A cultural or creative organisation, UK. You can change this later.");
+  await expect(page.locator("#setFor")).toHaveText("Set up for: A cultural or creative organisation, UK.");
+  // The fold stays open through the redraw, and focus stays on the choice.
+  await expect(page.locator('details[data-fold1="setup"]')).toHaveAttribute("open", "");
   await page.click("#startNew");
   await expect.poll(() => page.evaluate(() => [state.org, state.loc])).toEqual(["cci", "UK"]);
 });
@@ -452,7 +463,7 @@ test("1a-1: the tool's card in Every action, in order points to the note when it
   await ownList(page, [{ lib: "microsoft-365", a: { owner: "", account: "Organisation", admins: "One person", depend: "Critical", data: "Personal", signin: "No", copy: "No", value: "Green", fits: "Yes" } }]);
   await page.evaluate(() => go(4));
   const card = page.locator("ol.prio > li", { has: page.locator("h3", { hasText: "Microsoft 365" }) });
-  await expect(card.locator(".gapref")).toHaveText("This step does not cover every Problem above. See Problems that get an action once the first fix is done.");
+  await expect(card.locator(".gapref")).toHaveText("This step does not cover every Problem above. See What comes after the first fix."); // 9 Dec design review (W48-19): warmer words
   await expect(card.locator('.gapref a[href="#gaps"]')).toHaveCount(1);
   await expect(page.locator("#gaps")).toHaveCount(1);
 });

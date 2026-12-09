@@ -82,7 +82,7 @@ test("a currency chosen on the start screen stays chosen even when it is the pla
 test("a returning visitor's start screen does not ask who it is for", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "xero" }]);
   await page.evaluate(() => { save(); go(0); });
-  await expect(page.locator("#startH")).toHaveText("Welcome back");
+  await expect(page.locator("#view .hero")).toContainText("Welcome back."); // 9 Dec design review (W48-19, item 9): the slogan is the heading
   await expect(page.locator('#view input[name="org"]')).toHaveCount(0);
 });
 
@@ -195,7 +195,7 @@ test("What to do: one line per card's action, under its kind, with who; the deta
   expect(acts).toEqual(["Fix it ourselves, now", "Fix it ourselves, now", "A decision for the trustees", "This year", "Keep"]);
   await expect(page.locator("#todoH")).toHaveText("What to do");
   // 3.2: "need attention", with how many are fine; plain-English steps; "No action needed:" for the tools that are fine.
-  await expect(page.locator("section.todo p.lead")).toHaveText("4 of your 5 tools need attention. 1 is fine.");
+  await expect(page.locator("section.todo p.lead")).toHaveText("1 of your 5 tools is fine. 4 need attention."); // 9 Dec design review (W48-19, item 10): what is fine first
   expect(await todo(page)).toEqual([
     ["Fix it ourselves, now", ["Zoom: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough. (Office manager)", "Trello: Name someone responsible. (Nobody yet)"]],
     ["A decision for the trustees", ["ChatGPT: The supplier uses information about people that you keep in it to train its AI. Take it to your trustees. (The trustees, with whoever runs the charity day to day)"]],

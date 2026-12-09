@@ -33,6 +33,9 @@ for (const scheme of ["light", "dark"]) {
 
 test("keyboard: the step buttons are reachable and focus is visible", async ({ page }) => {
   await fresh(page);
+  // 9 Dec design review (W48-19, item 9): the start screen has no step bar, so this starts on the list of tools.
+  await step(page, 1);
+  await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); });
   await page.keyboard.press("Tab");
   let found = false;
   for (let i = 0; i < 40 && !found; i++) {
@@ -50,7 +53,7 @@ test("step change: focus moves to the new step's heading, and the page title nam
   // belongs to step 3; the map is part of step 3 (no step change).
   for (const [n, bar, name] of [[1, 1, "Your tools"], [2, 2, "The questions"], [3, 3, "What to do"], ["matters", 3, "What to do"]]) {
     if (n === "matters") await matters(page); else await step(page, n);
-    expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H2");
+    expect(await page.evaluate(() => document.activeElement.tagName)).toBe("H1"); // 9 Dec design review (W48-19, item 11): each screen's heading is its h1
     // 3.1 a11y audit: What matters to us has its own title.
     await expect(page).toHaveTitle(n === "matters" ? "What matters: Technology Check" : `Step ${bar} of 3, ${name}: Technology Check`);
   }
