@@ -77,7 +77,7 @@ test("on Decide, focus starts on the What to do heading, and the 'not answered y
   // Accessibility audit 9 Dec 2026 (W48-19, M3): since 3.7.0 the results open with a verdict sentence, so focus goes
   // to the heading, not the warning. The warning stays a status message, so screen readers still announce it.
   await expect(page.locator("#todoH")).toBeFocused();
-  await expect(page.locator("#view > .banner")).toHaveAttribute("role", "status");
+  await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toHaveAttribute("role", "status");
 });
 
 test("Save to a file is on every step", async ({ page }) => {

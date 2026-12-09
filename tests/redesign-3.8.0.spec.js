@@ -105,7 +105,7 @@ test("item 8: the card's top says which tool; the list of tools and the other wa
     return !!(q.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING);
   });
   expect(pos).toBe(true);
-  await expect(page.locator(".cardmore")).toContainText("All 3 tools");
+  await expect(page.locator("#allToolsL")).toHaveText("All 3 tools, 0 answered");
   await expect(page.locator(".cardmore")).toContainText("Other ways to answer");
   for (const id of ["#toQF", "#toAllQ", "#toHowW"]) await expect(page.locator(".cardmore " + id)).toBeVisible();
   await expect(page.getByRole("list", { name: "Your tools" }).getByRole("button", { name: /Canva/ })).toHaveAttribute("aria-current", "true");
@@ -256,4 +256,47 @@ test("item 16 (forced colours): a chosen answer card looks different from the ot
   expect(await k(".bopt input:checked + span")).not.toBe(await k(".bopt input:not(:checked) + span"));
   await page.evaluate(() => { state.qmode = true; state.qf = "account"; render(); });
   expect(await k("#view .qftools input:checked + span")).not.toBe(await k("#view .qftools input:not(:checked) + span"));
+});
+
+for (const scheme of ["light", "dark"]) {
+  test(`axe: the start screen as a first visit shows it (set-up folded), ${scheme}, 320px`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.emulateMedia({ colorScheme: scheme });
+    await fresh(page, { folded: true });
+    await useTheme(page, scheme);
+    await expect(page.locator('details[data-fold1="setup"]')).not.toHaveAttribute("open", "");
+    // "Change" is part of the fold's name (WCAG 2.5.3: the visible words are in the name).
+    await expect(page.locator('details[data-fold1="setup"] > summary')).toHaveAccessibleName(/Set up for: A charity or non-profit, UK\. Change/);
+    const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+}
+
+test("item 7: with reduced motion the strip's changed shape does not animate; the count of tools answered can be seen", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fresh(page);
+  await ownList(page, [{ lib: "mailchimp" }, { lib: "zoom" }]);
+  await toTool(page, 0);
+  const k = await page.evaluate(() => state.tools[0].key);
+  await page.click(`label[for="data-${k}-0"]`);
+  await expect(page.locator("#soFar .changed").first()).toBeAttached();
+  const dur = await page.locator("#soFar .changed").first().evaluate((e) => getComputedStyle(e).animationDuration);
+  expect(parseFloat(dur)).toBeLessThan(0.02);
+  await expect(page.locator("#allToolsL")).toBeVisible();
+  await expect(page.locator("#allToolsL")).toHaveText("All 2 tools, 0 answered");
+});
+
+test("item 7: at 320px with a long message the strip still leaves the focused answer in view", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await fresh(page);
+  await ownList(page, [{ lib: "mailchimp" }, { lib: "zoom" }]);
+  await toTool(page, 0);
+  const k = await page.evaluate(() => state.tools[0].key);
+  await page.click(`label[for="data-${k}-0"]`);
+  await page.click(`label[for="signin-${k}-1"]`);
+  await page.evaluate(() => { document.getElementById("soFarText").textContent = "Safe to use now shows Problem. Someone in charge now shows Check. Free to leave now shows Check."; });
+  const stripH = await page.locator("#soFar").evaluate((e) => e.getBoundingClientRect().height);
+  const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom));
+  expect(stripH + 8, `strip ${stripH}px, room ${pad}px`).toBeLessThanOrEqual(pad);
 });

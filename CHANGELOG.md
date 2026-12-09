@@ -46,12 +46,12 @@ New or changed words on screen:
   "Shared files a made-up tool", "What to do: This year", "Each tool's five checks and what to do, and a map of
   where your information is kept." "Open a saved file" is a link.
 - Tool card: "Tool 3 of 7" (was "Tool 3 of 7, key tool 1 of 2. 1 of 8 questions answered. 2 of 7 tools answered.").
-  "All 7 tools", "Other ways to answer". The first Problem note starts with the check's name (was "Problem means
+  "All 7 tools, 2 answered", "Other ways to answer". The first Problem note starts with the check's name (was "Problem means
   something is wrong."). Removed: "The same questions. The grid suits a wide screen."
 - Key tools: "Tap up to five. We start with these, and your first results come after them. Choosing one answers
   “How much do you rely on it?” for it."
 - What to do: "4 of your 9 tools are fine. 5 need attention." (was "5 of your 9 tools need attention. 4 are
-  fine."). "9 of these 10 actions are linked to your high priorities: ..." (or "Every action here is linked ...").
+  fine."). "9 of these 10 actions are linked to your high priorities: ..." (or "Every action here is linked ...", or "This action is linked ...").
   "Circle OK, triangle Check, square Problem, dashed not checked yet." (the numbered key is gone).
   "What comes after the first fix" (was "Problems that get an action once the first fix is done"), "Not on the
   plan yet, and why" (was "Problems not on the plan, and why"), "What comes later, and what is not on the plan
@@ -60,6 +60,10 @@ New or changed words on screen:
   register: Jura Labs provides general guidance and not legal advice." Links "Where the facts come from" and
   "Licence and source code" (new). How this works: headings "Where the facts come from", "Licence and source code"
   and "About Jura Labs" (new) over the footer's old text.
+- Step bar: the steps' second lines ("Tick what you use", "Tools: 2 chosen", "1 of 3 answered", "Fixes, decisions,
+  this year") are still read by screen readers but no longer shown; the count of tools answered is shown under a
+  tool's questions instead.
+- The not-answered notice ("Not answered yet: ...") is now after the plan; its words are unchanged.
 - Removed with the grid: "Answer all tools in one grid", "Answer for all your tools at once" and the grid's words,
   "Back to the grid".
 

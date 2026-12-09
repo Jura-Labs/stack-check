@@ -863,7 +863,7 @@ function renderStart(){
     (own?'<button type="button" class="btn" id="startNew" data-umami-event="start-own" data-umami-event-place="start-new-list">Start a new list</button>':'<button type="button" class="btn primary" id="startNew" data-umami-event="start-own" data-umami-event-place="start">Start</button>')+
     '<button type="button" class="btn'+(own?"":" primary")+'" id="seeExample">See an example first <span class="btnnote">(2 minutes, nothing to fill in)</span></button></div>'+
     // Who it is set up for is chosen already, and says so; changing it is one tap away, folded (Paul, 9 Dec 2026).
-    (own?"":'<details class="setup" data-fold1="setup"'+(FOLD1.setup?" open":"")+'><summary><span id="setFor"><b>Set up for:</b> '+esc(orgSummary())+'.</span> <span class="chg" aria-hidden="true">Change</span></summary><div class="stack setupin">'+orgFields()+'</div></details>')+
+    (own?"":'<details class="setup" data-fold1="setup"'+(FOLD1.setup?" open":"")+'><summary><span id="setFor"><b>Set up for:</b> '+esc(orgSummary())+'.</span> <span class="chg">Change</span></summary><div class="stack setupin">'+orgFields()+'</div></details>')+
     '</section>'+previewHtml()+principlesHtml()+
     // A saved file and the spreadsheet: one line of links.
     '<p class="small muted startlinks"><input type="file" id="openFile0" class="vh" accept=".json,application/json"><label class="linklabel" for="openFile0">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span> <span>Prefer a spreadsheet? Download the same check: '+DOWNLOADS+'.</span></p>';
@@ -1194,8 +1194,10 @@ function whyList(t){
 }
 // 9 Dec design review (W48-19, item 8): under the questions, every tool on the list (a tick on each one answered) and the
 // other ways to answer, as links. They were above the first question.
+// The count of tools answered is said here, where it can be seen (the step bar's own count is for screen readers).
+function allToolsText(n){return "All "+plural(n,"tool")+", "+state.tools.filter(essentialsDone).length+" answered";}
 function cardMoreHtml(i,n){
-  return '<div class="cardmore stack"><nav aria-labelledby="allToolsL"><p class="small muted" id="allToolsL">All '+plural(n,"tool")+'</p><ul class="progress" aria-label="Your tools">'+state.tools.map(function(x,j){
+  return '<div class="cardmore stack"><nav aria-labelledby="allToolsL"><p class="small muted" id="allToolsL">'+allToolsText(n)+'</p><ul class="progress" aria-label="Your tools">'+state.tools.map(function(x,j){
     return '<li><button type="button" class="pdot'+(essentialsDone(x)?" done":"")+'" data-jump="'+j+'"'+(j===i?' aria-current="true"':"")+'>'+pdotLabel(x)+'</button></li>';}).join("")+'</ul></nav>'+
     '<div role="group" aria-labelledby="otherL"><p class="small muted" id="otherL">Other ways to answer</p><ul class="links small">'+
     (n>1?'<li><button type="button" class="linkbtn" id="toQF">One question at a time, for all tools</button></li>':"")+
@@ -1549,6 +1551,7 @@ function renderAsk(){
     var sm=document.getElementById("missionSum");if(sm)sm.textContent=ML()+" check (optional, "+["ai","rights","env","fits"].filter(function(f){return t[f];}).length+" of 4 answered)";
     var ac=document.getElementById("askCount");if(ac)ac.textContent=askCount(t,i,n);
     var dot=view.querySelector('[data-jump="'+i+'"]');if(dot){dot.classList.toggle("done",essentialsDone(t));dot.innerHTML=pdotLabel(t);}stepCounts();
+    var atl=document.getElementById("allToolsL");if(atl)atl.textContent=allToolsText(n);
     save();
   }
 }
@@ -1746,13 +1749,16 @@ function renderResults(){
     // W48-19 review (phase 2, item 4): the three kinds of action are always shown, with "None yet" where a kind has none.
     (done.length?'<div class="plan">'+[[0,ACT(FIX)],[1,ACT(DECIDE)],[2,YEAR]].map(function(g){var ls=lines.filter(function(l){return l.k===g[0];});
       return '<div class="todogroup pcol k'+g[0]+(ls.length?"":" empty")+'"><h3><span class="when '+["now","dec","year"][g[0]]+'">'+esc(g[1])+'</span> <span class="small muted">('+ls.length+')</span></h3>'+(ls.length?'<ul>'+ls.map(function(l){var key=lineKey(l),on=lineDone(l);
-        return '<li class="pcard'+(on?" done":"")+'"><label><input type="checkbox" data-done="'+key+'"'+(on?" checked":"")+'><span>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</span></label>'+prioTag(l)+'</li>';}).join("")+'</ul>':'<p class="small muted nonyet">None yet</p>')+'</div>';}).join("")+'</div>':"")+gapHtml(done)+pictureHtml(done)+
+        return '<li class="pcard'+(on?" done":"")+'"><label><input type="checkbox" data-done="'+key+'"'+(on?" checked":"")+'><span>'+esc(l.text)+(l.who?' <span class="small muted">('+esc(l.who)+')</span>':"")+'</span></label>'+prioTag(l)+'</li>';}).join("")+'</ul>':'<p class="small muted nonyet">None yet</p>')+'</div>';}).join("")+'</div>':"")+gapHtml(done)+
+    // Walk-through (9 Dec 2026): the tools not answered yet are named after the plan (they were above it); with nothing
+    // checked yet there is no plan, so they follow the lead as the one thing to do. Still a status message.
+    banner+pictureHtml(done)+
     // Worth a look: every reason, and the values questions' button where that is all that is missing (F16, decision 3).
     (wl.length?'<div class="worthlook"><h3>Worth a look</h3><p class="small muted">No action needed, but each has something unclear or that could be better.</p><ul class="small">'+wl.map(function(t){return '<li><b>'+esc(t.name)+':</b> '+esc(worthReasons(t).join(" "))+valuesBtn(t)+'</li>';}).join("")+'</ul></div>':"")+
     (fine0.length&&needs?'<p class="small"><b>No action needed:</b> '+esc(fine0.map(function(t){return t.name;}).join(", "))+'.</p>':"")+
     // W48-19 review (phase 2, item 6): the summary can be read here before it is copied.
     // Item 14: with nothing checked yet there is nothing to copy, so the summary's buttons wait (they stay in the page, hidden).
-    '<div class="row"><button type="button" class="btn" id="previewTop" aria-expanded="false" aria-controls="sumPreview"'+(done.length?"":" hidden")+'>See the summary first</button><button type="button" class="btn primary" id="copyBoardTop"'+(done.length?"":" hidden")+'>'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="shareTop" hidden aria-describedby="shareNote">Share the summary</button><button type="button" class="btn" id="toMatters">Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><p class="small muted" id="shareNote" hidden>Share passes the summary to the app you choose.</p><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea><button type="button" class="btn ghost small" id="selAllTop" hidden>Select all</button>'+
+    '<div class="row"><button type="button" class="btn" id="previewTop" aria-expanded="false" aria-controls="sumPreview"'+(done.length?"":" hidden")+'>See the summary first</button><button type="button" class="btn primary" id="copyBoardTop"'+(done.length?"":" hidden")+'>'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="shareTop" hidden aria-describedby="shareNote">Share the summary</button><button type="button" class="btn" id="toMatters"'+(done.length?"":" hidden")+'>Choose what matters most to '+(SOLE()?"me":"us")+'</button><span id="copiedTop" class="toast" role="status" aria-live="polite"></span></div><p class="small muted" id="shareNote" hidden>Share passes the summary to the app you choose.</p><textarea id="copyAreaTop" class="copyout" readonly aria-label="Summary to copy" hidden></textarea><button type="button" class="btn ghost small" id="selAllTop" hidden>Select all</button>'+
     '<div id="sumPreview" class="sumprev stack" hidden><p class="small muted">'+(SOLE()?"This is the summary Copy a summary copies.":"This is the summary for your "+esc(TR())+". Copy summary copies exactly this.")+'</p><pre id="sumPreviewText" class="copyout" tabindex="0" role="region" aria-label="The summary"></pre></div></section>'+twSection()+comeBackHtml();
   FROM_MATTERS=false;
   // Decision 1 (Paul, 1 Dec 2026): plan first, then how each tool is doing (folded on a phone, key first), then the glance
@@ -1760,9 +1766,7 @@ function renderResults(){
   var hOpen=HEALTH_OPEN==null?!narrow():HEALTH_OPEN;
   var health=done.length?'<section class="stack health-s" aria-labelledby="healthH"><h2 id="healthH">How each tool is doing</h2><details class="fold healthfold" data-fold="health"'+(hOpen?" open":"")+'><summary>The five checks for each tool ('+done.length+')</summary><div class="stack">'+healthTable(done)+'</div></details></section>':"";
   var fits=done.length?'<details class="fold fits" data-fold="fits"'+(state.foldFits?" open":"")+'><summary>See how it fits together: your tools at a glance, and where your information is kept</summary><div class="stack">'+stackSection(done,ts.filter(function(t){return !scored(t);}))+whereSection()+'</div></details>':"";
-  // Walk-through (9 Dec 2026): the tools not answered yet are named after the plan, not above it; with nothing checked
-  // yet they come straight after the heading, as the one thing to do.
-  h=todo+banner+health+fits+'<details class="fold detail" data-fold="detail"'+(state.foldDetail?" open":"")+'><summary>See the detail: results for each tool, who does what, and downloads</summary><div class="stack detailbody">'+h+'</div></details>';
+  h=todo+health+fits+'<details class="fold detail" data-fold="detail"'+(state.foldDetail?" open":"")+'><summary>See the detail: results for each tool, who does what, and downloads</summary><div class="stack detailbody">'+h+'</div></details>';
   h+='<div class="navrow"><button type="button" class="btn" id="back2">Change answers</button><button type="button" class="btn ghost" id="toHow2">How this works</button><span class="row"><button type="button" class="btn" id="printDecide">Print or save as PDF</button></span></div>';
   // W48-19 review (bug 8): deleting everything is not beside Print: it is last on the page, set apart and marked as a warning.
   if(state.mode!=="example")h+='<div class="row dangerzone"><button type="button" class="btn danger" id="clearAll">Delete all my answers</button><span class="small muted">This removes your list and every answer from this browser. Save to a file first if you want to keep them.</span></div>';

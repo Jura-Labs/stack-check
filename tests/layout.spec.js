@@ -206,4 +206,5 @@ test("the page follows the device's theme, the switch goes to the other and back
   await page.emulateMedia({ colorScheme: "dark" });
   await page.reload();
   expect(await theme()).toBe("light");
+  expect(await bg()).toBe(light); // the light page, not the stylesheet's dark block for a dark device
 });

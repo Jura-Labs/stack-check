@@ -99,7 +99,7 @@ test("item 2: a half-answered tool is left out of the plan, health table, glance
   ]);
   expect(await page.evaluate(() => state.tools.map((t) => [answered(t), essentialsDone(t)]))).toEqual([[true, true], [true, false], [true, true]]);
   await results(page);
-  const banner = page.locator("#view > .banner");
+  const banner = page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */;
   // 3.5 r3 (F2): the banner names the tools not fully answered.
   await expect(banner).toContainText("Not answered yet: Zoom.");
   await expect(banner).toContainText("It still has questions to answer, so it is not checked yet.");
@@ -122,7 +122,7 @@ test("item 2: a half-answered tool is left out of the plan, health table, glance
   await page.click(`label[for="copy-${k}-0"]`); // Yes, and we have tried it
   expect(await page.evaluate(() => essentialsDone(state.tools[1]))).toBe(true);
   await results(page);
-  await expect(page.locator("#view > .banner")).toHaveCount(0);
+  await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toHaveCount(0);
   const plan2 = await readPlan(page);
   expect(plan2[0].lines.map((l) => l.text)).toContain("Zoom: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough.");
   await kindsAgree(page, "answered");
@@ -135,7 +135,7 @@ test("item 2: a device and an app can be finished through their own questions, a
   ]);
   expect(await page.evaluate(() => state.tools.map(essentialsDone))).toEqual([false, false]);
   await results(page);
-  await expect(page.locator("#view > .banner")).toContainText("Not answered yet: Laptops on Windows 10, KeePassXC. They still have questions to answer, so they are not checked yet."); // 3.5 r3 (F2)
+  await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toContainText("Not answered yet: Laptops on Windows 10, KeePassXC. They still have questions to answer, so they are not checked yet."); // 3.5 r3 (F2)
   await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
   await page.click("#finish");
   await page.waitForFunction(() => state.step === 3);
@@ -151,7 +151,7 @@ test("item 2: a device and an app can be finished through their own questions, a
   await page.click(`label[for="depend-${a}-1"]`);
   expect(await page.evaluate(() => [state.tools[1].signin, essentialsDone(state.tools[1])])).toEqual(["Not offered", true]);
   await results(page);
-  await expect(page.locator("#view > .banner")).toHaveCount(0);
+  await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toHaveCount(0);
   const { plan } = await kindsAgree(page, "device and app");
   expect(plan[0].lines.map((l) => l.text)).toEqual(expect.arrayContaining([
     "Laptops on Windows 10: Some no longer get security updates: move them to a system that does, or replace them.",

@@ -886,3 +886,6 @@ footer .linkbtn{font-size:inherit}
 @media (forced-colors:active){.snum span{color:CanvasText}}
 footer .linkbtn{font-weight:400}
 ul.flinks li.offline{display:block}
+/* On a narrow screen the strip's sentence can take three lines: more room is kept under a focused control. */
+@media (max-width:30rem){html.sofar-on{scroll-padding-bottom:10rem}}
+@media (max-height:35rem){html.sofar-on{scroll-padding-bottom:0}}

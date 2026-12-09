@@ -263,7 +263,7 @@ test("What to do: nothing to do, and no tool answered", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "canva" }]);
   await step(page, 3);
   await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
-  await expect(page.locator("#view > .banner")).toContainText("Not answered yet: Canva. It still has questions to answer, so it is not checked yet."); // 3.5 r3 (F2) wording
+  await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toContainText("Not answered yet: Canva. It still has questions to answer, so it is not checked yet."); // 3.5 r3 (F2) wording
 });
 
 test("What to do: a sole trader's lines are in their words", async ({ page }) => {

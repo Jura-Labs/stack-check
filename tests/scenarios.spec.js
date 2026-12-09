@@ -112,7 +112,7 @@ async function readStep3(page) {
     const tx = (e) => (e ? e.textContent.replace(/\s+/g, " ").trim() : null);
     const sec = (id) => { const h = document.getElementById(id); return h ? h.closest("section") : null; };
     return {
-      banner: tx(document.querySelector("#view > .banner span")),
+      banner: tx(document.querySelector("#notYet span") /* 9 Dec design review (W48-19): after the plan now */),
       tiles: [...document.querySelectorAll(".tiles .tile")].map((t) => ({ label: tx(t.querySelector(".eyebrow")), num: Number(tx(t.querySelector(".num"))), sub: tx(t.querySelector(".small")) })),
       intro: tx(sec("prioH").querySelector("p.muted")),
       // 3.0: organisation cards (li[data-card]) are read on their own; items are the tool cards.
