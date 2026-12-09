@@ -27,7 +27,8 @@ async function withWork(page) {
 // The three places "Open a saved file" appears, each reached with work in progress.
 const ENTRY = {
   "#openFile0": { status: "#fileStatus", reach: async (page) => { await page.reload(); await expect(page.locator("#view .hero")).toContainText("Welcome back."); } }, // 9 Dec design review (W48-19, item 9)
-  "#openFile": { status: "#fileStatus", reach: async (page) => { await step(page, 3); await openDetail(page); } }, // 3.1: in the detail fold
+  // 9 Dec, Paul's test of 3.8.0 (W48-19): the detail fold is hidden until one tool is fully answered, so Xero is answered first.
+  "#openFile": { status: "#fileStatus", reach: async (page) => { await page.evaluate(() => { Object.assign(state.tools[0], { owner: "Office manager", account: "Organisation", admins: "Two or more", depend: "Important", data: "Personal", signin: "Yes", copy: "Yes", value: "Green" }); save(); }); await step(page, 3); await openDetail(page); } }, // 3.1: in the detail fold
   "#openAny": { status: "#saveAnyStatus", reach: async () => {} },
 };
 

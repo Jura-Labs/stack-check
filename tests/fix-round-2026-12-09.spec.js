@@ -70,7 +70,7 @@ test("item 3: when no tool is fine, the lead says all of them need something and
   await ownList(page, [{ lib: "chatgpt", a: ok({ ai: "Yes" }) }, { lib: "sage-accounting", a: ok({ exp: "No", copy: "No" }) }]);
   expect(await page.evaluate(() => state.tools.map(action).filter((a) => a === FIX))).toEqual([]);
   await page.evaluate(() => go(4));
-  await expect(page.locator("section.todo p.lead")).toHaveText("All 2 tools need something. Start with the first action below.");
+  await expect(page.locator("section.todo p.lead")).toHaveText("Both tools need something. Start with the first action below."); // 9 Dec, Paul's test of 3.8.0 (W48-19): two tools are "Both"
   await expect(page.locator("section.todo")).not.toContainText("first fix");
 });
 

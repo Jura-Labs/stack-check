@@ -149,12 +149,15 @@ async function kindsAgree(page, msg) {
   const sole = await page.evaluate(() => SOLE()), anyScored = await page.evaluate(() => state.tools.some(scored));
   const sums = await page.evaluate(() => { const ls = planLines(state.tools.filter(scored)); return [0, 1, 2].map((k) => ls.filter((l) => l.k === k).map(sumLine)); });
   const m = (s) => `${msg || ""} ${s}\n${b}`;
+  // 9 Dec, Paul's test of 3.8.0 (W48-19): the three kinds show once a tool is checked and there is an action of any kind; with none, one line.
+  const anyLines = sums.some((x) => x.length), planEmpty = await page.evaluate(() => { const e = document.querySelector("section.todo #planEmpty"); return e ? e.textContent : null; });
+  expect(planEmpty !== null, m("one line for a plan with no action")).toBe(anyScored && !anyLines);
   let total = 0, done = 0;
   for (const k of [0, 1, 2]) {
     const col = plan[k], sec = pb.secs[k], tile = tiles[2 + k];
     expect(sec, m(`summary section ${k + 2}`)).not.toBeNull();
     // W48-19 review (phase 2, item 4): the three columns are always shown once a tool is checked, "None yet" when empty.
-    expect(col.shown, m(`plan column ${k} is always shown`)).toBe(anyScored);
+    expect(col.shown, m(`plan column ${k} is always shown when there is an action`)).toBe(anyScored && anyLines);
     if (col.shown) expect(col.count, m(`plan column ${k} heading count`)).toBe(col.lines.length);
     if (col.shown) expect(col.none, m(`plan column ${k} says None yet when empty`)).toBe(!col.lines.length);
     expect(tile.num, m(`tile ${tile.label}`)).toBe(col.lines.length);

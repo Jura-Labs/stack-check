@@ -81,8 +81,10 @@ test("plan: the three columns, a heading count, a box per line, and the progress
   // With nothing to do there is no progress line. W48-19 review (phase 2, item 4): the three kinds still show, each "None yet".
   await own(page, "nonprofit", [{ lib: "canva", a: OK }]);
   await expect(page.locator("#planProgress")).toHaveCount(0);
-  await expect(page.locator("section.todo .plan .todogroup.empty p.nonyet")).toHaveText(["None yet", "None yet", "None yet"]);
-  await expect(page.locator("section.todo .plan input[data-done]")).toHaveCount(0);
+  // 9 Dec, Paul's test of 3.8.0 (W48-19): with no action of any kind, one line, not three kinds saying "None yet".
+  await expect(page.locator("section.todo .plan")).toHaveCount(0);
+  await expect(page.locator("section.todo #planEmpty")).toHaveText("Nothing to fix now, nothing for your trustees to decide, and nothing planned for this year.");
+  await expect(page.locator("section.todo input[data-done]")).toHaveCount(0);
 });
 
 test("plan: a tick marks the line done, counts it, and survives a redraw, a reload and save and open", async ({ page }) => {

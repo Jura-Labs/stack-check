@@ -257,12 +257,14 @@ test("What to do: a card kept only for the person's own next step has its line t
 test("What to do: nothing to do, and no tool answered", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "canva", a: OK }, { lib: "xero", a: OK }]);
   await step(page, 3);
-  await expect(page.locator("section.todo p.lead")).toHaveText("All 2 of your tools are working well. Look at this list again once a year."); // 3.5 r3 (F18)
+  await expect(page.locator("section.todo p.lead")).toHaveText("Both of your tools are working well. Look at this list again once a year."); // 3.5 r3 (F18). // 9 Dec, Paul's test of 3.8.0 (W48-19): "Both"
   expect(await todo(page)).toEqual([]);
   await expect(page.locator("section.todo")).not.toContainText("No action needed:"); // 3.2: was "Working well:"
   await own(page, "nonprofit", [{ lib: "canva" }]);
   await step(page, 3);
-  await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
+  // 9 Dec, Paul's test of 3.8.0 (W48-19): with no tool fully answered, What to do is one line, the banner, with Answer them.
+  await expect(page.locator("section.todo p.lead")).toHaveCount(0);
+  await expect(page.locator("#notYet")).toContainText("Answer the questions for at least one tool to see what to do.");
   await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toContainText("Canva is still to do."); // 9 Dec fix round (W48-19, walk-through item 9) // 3.5 r3 (F2) wording
 });
 

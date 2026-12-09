@@ -935,3 +935,21 @@ details.facts>summary .chg{text-decoration:underline;text-decoration-color:var(-
 #view>*,.groups>*,.job>*,.group>*,.chips>*,.chip>*,.row>*,.navrow>*,.banner>*,.flinks>li{min-width:0;max-width:100%}
 h1,h2,h3,.btn,.chip,.banner span,.flinks li,.jobmode,summary{overflow-wrap:break-word}
 @media (max-width:560px){nav.steps .short{font-size:clamp(.72rem,3.4vw,.78rem)}}
+
+/* 9 Dec, Paul's test of 3.8.0 (W48-19): with four tools or fewer, each tool's checks are a block of its own (name, what
+   to do, the five checks as shape, name and word, and Why), side by side where there is room; the plan with no action
+   is one line. A long word ("Check (filled in, not confirmed)") wraps rather than pushing the page sideways. */
+.tblocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:var(--s4);margin:var(--s2) 0}
+.tblock{min-width:0;padding:var(--s3) 0;border-top:2px solid var(--line);gap:var(--s2)}
+.tblock>.tname{margin:0;overflow-wrap:break-word}
+.tblock .tact{margin:0}
+.tblock .checks{max-width:none}
+.tblock .checks li{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--s2);padding:.2rem 0}
+.tblock .checks .mk5{flex:none}
+.tblock .checks .cname{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
+.tblock .checks .cword{margin-left:auto;min-width:0;overflow-wrap:break-word}
+.tblock>.btn{justify-self:start;min-height:24px}
+.tblock .hwhy{margin:0}
+.planempty{margin:0;font-weight:600}
+/* A long tool name with no space in it wraps in Worth a look too. */
+.worthlook li{overflow-wrap:break-word;min-width:0}

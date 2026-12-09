@@ -99,6 +99,29 @@ New or changed words on screen:
 - Removed with the grid: "Answer all tools in one grid", "Answer for all your tools at once" and the grid's words,
   "Back to the grid".
 
+Paul's test of 9 December 2026 (two tools, nothing to do; and a list with no tool finished). What to do "looked
+like the table from step 2". No light, suggested action, summary, register or CSV changes:
+
+- **Nothing to do is one line**: "Nothing to fix now, nothing for your trustees to decide, and nothing planned for
+  this year." ("your board" outside the UK and for cultural organisations; "you" for a sole trader). With one action
+  or more, the three kinds all show, "None yet" where a kind has none, as before (Paul, 8 December).
+- **The lead is honest.** Tools with nothing to do but a Check are "fine for now", and the lead names those checks
+  and links to Worth a look: "Both of your tools are fine for now. 4 checks are worth a look: Free to leave and Fits
+  our values for Xero and Canva. See why, under Worth a look." (or "Each tool's checks are below, with Why." when
+  Worth a look does not list every tool named). A long tool name wraps in Worth a look. "Working well" is kept for tools with no Check. Two tools are "Both": "Both of your tools are
+  working well." (was "All 2 of your tools are working well."), "Both tools need something." (was "All 2 tools need
+  something."); "All 3 of your tools ..." from three.
+- **Each tool's checks, with four tools or fewer**, are a block per tool: its name, what to do, the five checks as
+  shape, name and word (as on a tool's card), and "Why". From five tools the grid with the checks' names as column
+  heads stays. The table "How each tool is doing" below is unchanged. "Share the summary" waits for a tool to be
+  answered too.
+- **"See what to do now"** (on a tool's card and in one question at a time) shows once one tool is fully answered.
+  The Next button and the step bar are as they were.
+- **With no tool fully answered**, What to do is one line: "Xero and Canva are still to do. Answer the questions
+  for at least one tool to see what to do." with "Answer them" (was the same two sentences apart, above empty
+  results). The detail fold, its zero tiles and empty tables, the reminders, the suppliers' terms and Print are
+  hidden until a tool is answered.
+
 ## 3.7.0 (8 December 2026)
 
 Changes from the Technology Check review of 8 December 2026 (W48-19,

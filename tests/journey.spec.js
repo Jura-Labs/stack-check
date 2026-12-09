@@ -65,6 +65,14 @@ test("step 2 says how many are left, and results are one click away", async ({ p
   // 9 Dec design review (W48-19, item 8): the card says "Tool 1 of 2"; how many are left is in the step bar.
   await expect(page.locator("#askCount")).toHaveText("Tool 1 of 2");
   await expect(page.locator("#nav2 .sub")).toHaveText("0 of 2 answered");
+  // 9 Dec, Paul's test of 3.8.0 (W48-19): "See what to do now" waits until one tool is fully answered, and appears
+  // as the answer that finishes it is given (no redraw). Xero's other answers are set here; its last is clicked.
+  await expect(page.locator("#toResults")).toBeHidden();
+  const k = await page.evaluate(() => { Object.assign(state.tools[0], { owner: "Office manager", account: "Organisation", admins: "Two or more", depend: "Important", data: "Personal", signin: "Yes", value: "Green" }); render(); return state.tools[0].key; });
+  await expect(page.locator("#toResults")).toBeHidden();
+  await page.click(`label[for="copy-${k}-0"]`);
+  await expect(page.locator("#nav2 .sub")).toHaveText("1 of 2 answered");
+  await expect(page.locator("#toResults")).toBeVisible();
   await page.click("#toResults");
   await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: the results are step 4
   await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "step");

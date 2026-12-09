@@ -130,6 +130,8 @@ async function readStep3(page) {
       // 3.1: the one-screen "What to do", outside the detail fold.
       todo: {
         lead: tx(document.querySelector("section.todo p.lead")),
+        // 9 Dec, Paul's test of 3.8.0 (W48-19): with no action of any kind, one line instead of three empty kinds.
+        planEmpty: tx(document.querySelector("section.todo #planEmpty")),
         // 3.3: the h3 reads "<label> (<count>)"; the label is in .when, and count is the muted span.
         // W48-19 review (phase 2, item 4): kinds with no lines say "None yet" (class empty), counted in "none" below.
         none: [...document.querySelectorAll("section.todo .todogroup.empty")].map((g) => tx(g.querySelector(":is(h2,h3) .when")) + ": " + tx(g.querySelector("p.nonyet"))),
@@ -252,7 +254,8 @@ async function run(page, sc) {
   const notYet = T.filter((t) => !t.act).map((t) => t.name);
   // 9 Dec fix round (W48-19, walk-through item 9): "X and Y are still to do."
   const andList = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0]);
-  soft(s3.banner, "not-answered banner").toBe(unanswered ? `${andList(notYet)} ${unanswered === 1 ? "is" : "are"} still to do.` : null);
+  // 9 Dec, Paul's test of 3.8.0 (W48-19): with nothing answered at all, the banner is What to do's one line, and says what to do.
+  soft(s3.banner, "not-answered banner").toBe(unanswered ? `${andList(notYet)} ${unanswered === 1 ? "is" : "are"} still to do.${T.some((t) => t.act) ? "" : " Answer the questions for at least one tool to see what to do."}` : null);
 
   // 3. "What to do".
   const groupItem = s3.items.find((x) => /can only be managed by one person|You are the only person/.test(x.title));
@@ -355,17 +358,28 @@ async function run(page, sc) {
   // 3.2 fix: "K are fine" counts the same tools that are named under "No action needed".
   // 3.4 (a11y pass): every tool with no action needed is counted and named, as the filter chip and the table do.
   const fineN = answeredT.filter((t) => t.act === "Keep").length;
-  soft(td.lead, "3.1: What to do lead").toBe(!answeredT.length ? "Answer the questions for at least one tool to see what to do." : needT.length
+  // 9 Dec, Paul's test of 3.8.0 (W48-19): two tools are "Both"; tools with nothing to do but a Check or Problem are "fine for now", and the lead
+  // names those checks (from the hand-worked lights, L) and points to Worth a look. With nothing answered there is no lead.
+  const andL = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0]);
+  const looks = answeredT.filter((t) => t.act === "Keep").map((t) => ({ n: t.name, c: [...t.L].map((x, k) => (x === "A" || x === "R" ? LABELS(sc)[k] : null)).filter(Boolean) })).filter((x) => x.c.length);
+  const nLook = looks.reduce((a, x) => a + x.c.length, 0), lookG = [];
+  for (const x of looks) { const g = lookG.find((y) => y.k === x.c.join("|")); if (g) g.t.push(x.n); else lookG.push({ k: x.c.join("|"), c: x.c, t: [x.n] }); }
+  const allOf = (n) => (n === 2 ? "Both" : `All ${n}`) + (unanswered ? " tools checked so far" : " of your tools");
+  const planN = td.groups.reduce((a, g) => a + g.lines.length, 0), planS = planN > 1 ? `There are ${planN} things to plan for.` : planN ? "There is one thing to plan for." : "";
+  soft(td.lead, "3.1: What to do lead").toBe(!answeredT.length ? null : needT.length
     // 3.2: "N of your M tools need attention. K are fine." (K left out when no tool is fine).
     // W48-19 review (phase 5b): with tools waiting for answers, the lead speaks of "the tools checked so far".
-    ? (answeredT.length === 1 ? (unanswered ? "The tool checked so far needs attention." : "Your tool needs attention.") : (fineN ? `${fineN} of ${unanswered ? `the ${answeredT.length} tools checked so far` : `your ${answeredT.length} tools`} ${fineN === 1 ? "is" : "are"} fine. ${needT.length} need${needT.length === 1 ? "s" : ""} attention.` : `All ${answeredT.length} tools ${unanswered ? "checked so far " : ""}need something. Start with the first ${td.groups.some((g) => g.when === SHOW(sc, "Fix it ourselves, now") && g.lines.length) ? "fix" : "action"} below.`)) // 9 Dec fix round (W48-19, walk-through item 3): relief when none is fine // 9 Dec design review (W48-19, item 10): what is fine first // 3.5 r3 (text review no. 2)
-    : `${answeredT.length === 1 ? (unanswered ? "The tool checked so far is working well." : "Your tool is working well.") : unanswered ? `All ${answeredT.length} tools checked so far are working well.` : `All ${answeredT.length} of your tools are working well.`} ${((n) => n > 1 ? `There are ${n} things to plan for.` : n ? "There is one thing to plan for." : "Look at this list again once a year.")(td.groups.reduce((a, g) => a + g.lines.length, 0))}`); // 3.5: one tool; 3.5 r3: "Your tool", "once a year"
+    ? (answeredT.length === 1 ? (unanswered ? "The tool checked so far needs attention." : "Your tool needs attention.") : (fineN ? `${fineN} of ${unanswered ? `the ${answeredT.length} tools checked so far` : `your ${answeredT.length} tools`} ${fineN === 1 ? "is" : "are"} fine. ${needT.length} need${needT.length === 1 ? "s" : ""} attention.` : `${answeredT.length === 2 ? "Both" : `All ${answeredT.length}`} tools ${unanswered ? "checked so far " : ""}need something. Start with the first ${td.groups.some((g) => g.when === SHOW(sc, "Fix it ourselves, now") && g.lines.length) ? "fix" : "action"} below.`)) // 9 Dec fix round (W48-19, walk-through item 3): relief when none is fine // 9 Dec design review (W48-19, item 10): what is fine first // 3.5 r3 (text review no. 2)
+    : nLook ? `${answeredT.length === 1 ? (unanswered ? "The tool checked so far is" : "Your tool is") : `${allOf(answeredT.length)} are`} fine for now. ${nLook === 1 ? "1 check is" : `${nLook} checks are`} worth a look${lookG.length > 3 ? `, on ${looks.length} tools.` : `: ${lookG.map((g) => andL(g.c) + (answeredT.length === 1 ? "" : " for " + andL(g.t))).join("; ")}.`} ${looks.every((x) => td.worth.some((w) => w.name === x.n)) ? "See why, under Worth a look." : answeredT.length <= 4 ? "Each tool's checks are below, with Why." : "Each tool's checks are below."}${planS ? " " + planS : ""}`
+    : `${answeredT.length === 1 ? (unanswered ? "The tool checked so far is working well." : "Your tool is working well.") : `${allOf(answeredT.length)} are working well.`} ${planS || "Look at this list again once a year."}`); // 3.5: one tool; 3.5 r3: "Your tool", "once a year"
   const fixL = SHOW(sc, "Fix it ourselves, now"), groupKind = (w) => (w === fixL ? 0 : w === sc.decLabel ? 1 : w === "This year" ? 2 : 9);
   soft(td.groups.map((g) => groupKind(g.when)).every((k, i, a) => k < 9 && (!i || k > a[i - 1])), `3.1: groups in order, once each: ${td.groups.map((g) => g.when).join(" / ")}`).toBe(true);
   // 3.3: each group's heading counts its lines.
   for (const g of td.groups) soft(g.count, `3.3: count in the ${g.when} heading`).toBe(`(${g.lines.length})`);
   // W48-19 review (phase 2, item 4): all three kinds show once a tool is checked; the empty ones say "None yet".
-  soft(td.groups.length + td.none.length, "W48-19: three kinds of action shown").toBe(answeredT.length ? 3 : 0);
+  // 9 Dec, Paul's test of 3.8.0 (W48-19): with no action of any kind, one line instead (Paul, 8 Dec 2026: with one action or more, all three show).
+  soft(td.groups.length + td.none.length, "W48-19: three kinds of action shown").toBe(answeredT.length && planN ? 3 : 0);
+  soft(td.planEmpty, "one line when there is no action").toBe(answeredT.length && !planN ? `Nothing to fix now, nothing for ${sc.org === "sole" ? "you" : "your " + (sc.org === "nonprofit" && sc.loc === "UK" ? "trustees" : "board")} to decide, and nothing planned for this year.` : null);
   for (const n of td.none) soft(n, "W48-19: an empty kind says None yet").toMatch(/: None yet$/);
   const allLines = td.groups.flatMap((g) => g.lines.map((l) => ({ when: g.when, l })));
   const toolLine = (name) => allLines.filter((x) => x.l.startsWith(name + ": "));

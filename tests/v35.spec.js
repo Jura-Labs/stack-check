@@ -135,7 +135,7 @@ test("item 2: a device and an app can be finished through their own questions, a
   expect(await page.evaluate(() => state.tools.map(essentialsDone))).toEqual([false, false]);
   await results(page);
   await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toContainText("Laptops on Windows 10 and KeePassXC are still to do."); // 9 Dec fix round (W48-19, walk-through item 9) // 3.5 r3 (F2)
-  await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
+  await expect(page.locator("#notYet")).toContainText("Answer the questions for at least one tool to see what to do."); // 9 Dec, Paul's test of 3.8.0 (W48-19): one line, the banner
   await page.click("#finish");
   await page.waitForFunction(() => state.step === 3);
   const [d, a] = await page.evaluate(() => state.tools.map((t) => t.key));

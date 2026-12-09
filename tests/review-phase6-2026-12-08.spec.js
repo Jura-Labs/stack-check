@@ -252,11 +252,13 @@ test("phase 6 (trust): a check resting on an answer we filled in says so, in the
   await expect(page.locator("details.moredetail > summary")).toContainText(/\(\d answers? we filled in to check\)/);
   // The results' strip: the same, as a dotted ring with words for screen readers, and one line for the page.
   await page.evaluate(() => go(4));
-  const row = page.locator(".lstrip li", { hasText: "Microsoft 365" });
-  await expect(row.locator(".mk.unc").first()).toHaveAttribute("title", "Safe to use (filled in, not confirmed)");
-  await expect(row.locator(".mk.unc .vh").first()).toHaveText("Safe to use: OK (filled in, not confirmed)");
+  // 9 Dec, Paul's test of 3.8.0 (W48-19): with four tools or fewer each tool is a block of shape, name and word, so the
+  // dotted ring's words are on screen, not only in a title and for screen readers.
+  const row = page.locator(".tblocks .tblock", { has: page.locator(":scope > :is(h3,h4)", { hasText: /^Microsoft 365$/ }) });
+  await expect(row.locator(".chk.unconf").first()).toHaveText("Safe to use: OK (filled in, not confirmed)");
+  await expect(row.locator(".chk.unconf .mk5").first()).toHaveAttribute("aria-hidden", "true");
   await expect(page.locator("#uncLine")).toHaveText("A dotted ring: a check depends on answers we filled in. Go to them in step 2");
-  await expect(page.locator(".lstrip [data-confirm]")).toHaveCount(0);
+  await expect(page.locator(".tblocks [data-confirm]")).toHaveCount(0); // 9 Dec, Paul's test of 3.8.0 (W48-19)
   // The line's button opens the tool's page at that answer.
   await page.locator("#uncLine").getByRole("button", { name: "Go to them in step 2" }).click();
   await expect(page.locator("#askH")).toHaveText("Microsoft 365");
@@ -275,7 +277,7 @@ test("phase 6 (trust): a check resting on an answer we filled in says so, in the
   await expect(page.locator("#liveLights [data-confirm]")).toHaveCount(0);
   await expect(page.locator("details.moredetail > summary")).not.toContainText("we filled in to check");
   await page.evaluate(() => go(4));
-  await expect(page.locator(".lstrip li", { hasText: "Microsoft 365" }).locator(".mk.unc")).toHaveCount(0);
+  await expect(page.locator(".tblocks .tblock", { has: page.locator(":scope > :is(h3,h4)", { hasText: /^Microsoft 365$/ }) }).locator(".chk.unconf")).toHaveCount(0); // 9 Dec, Paul's test of 3.8.0 (W48-19)
   await expect(page.locator("#uncLine")).toHaveCount(0);
   // The lights themselves never changed.
   expect(await page.evaluate(() => state.tools.map((t) => CHECKS.map((c) => checkVal(t, c[0]))))).toEqual(before);
@@ -311,7 +313,7 @@ for (const scheme of ["light", "dark"]) for (const width of [320, 555, 1100]) {
     expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.evaluate(() => go(4));
-    await expect(page.locator(".mk.unc").first()).toBeAttached();
+    await expect(page.locator(".tblocks .chk.unconf").first()).toBeAttached(); // 9 Dec, Paul's test of 3.8.0 (W48-19): the blocks, not the grid, for 4 tools or fewer
     r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

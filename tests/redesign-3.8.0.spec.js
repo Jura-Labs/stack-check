@@ -212,7 +212,8 @@ test("item 14: with nothing answered, What to do says one thing and offers one f
   await fresh(page);
   await ownList(page, [{ lib: "mailchimp" }, { lib: "zoom" }]);
   await page.evaluate(() => go(4));
-  await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
+  await expect(page.locator("#notYet")).toContainText("Answer the questions for at least one tool to see what to do."); // 9 Dec, Paul's test of 3.8.0 (W48-19): one line, the banner
+  await expect(page.locator("section.todo p.lead")).toHaveCount(0);
   await expect(page.locator("#view .btn.primary:visible")).toHaveCount(1);
   await expect(page.locator("#finish")).toHaveClass(/primary/);
   await expect(page.locator("#copyBoardTop")).toBeHidden();

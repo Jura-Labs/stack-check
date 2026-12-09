@@ -94,12 +94,12 @@ test("phase 5b: step 2 starts with the key tools, after the questions for all to
   await page.waitForFunction(() => state.step === 4);
   // The results check the three, and say the rest are waiting: nothing implies they are fine.
   await expect(page.locator("#notYet")).toContainText("are still to do."); // 9 Dec fix round (W48-19, walk-through item 9)
-  await expect(page.locator("section.todo p.lead")).toHaveText(/^(All 3 tools checked so far are working well\.|\d of the 3 tools checked so far needs? attention\.)/);
+  await expect(page.locator("section.todo p.lead")).toHaveText(/^(All 3 tools checked so far are working well\.|All 3 tools checked so far are fine for now\. \d+ checks? (is|are) worth a look|\d of the 3 tools checked so far needs? attention\.)/);
   await expect(page.locator("section.todo")).not.toContainText("of your 11 tools");
   // Nothing on the page says all the tools are fine: "Yes" for the basics is said of the tools checked so far.
   await page.evaluate(() => { document.querySelectorAll("#view details").forEach((d) => { d.open = true; }); });
   const all = await page.locator("#view").innerText();
-  expect(all).not.toMatch(/All \d+ of your tools|of your 11 tools|Yes\. None of the|Your tools? (is|are) working well/);
+  expect(all).not.toMatch(/All \d+ of your tools|Both of your tools|of your 11 tools|Yes\. None of the|Your tools? (is|are) working well/);
   await expect(page.locator("#basicsH + p")).toHaveText(/^(So far, yes\. None of the 3 tools checked so far needs action now\. 8 tools are waiting for answers\.|\d of 3 tools needs? something doing\..*)$/);
   expect(await page.evaluate(() => state.tools.filter(scored).length)).toBe(3);
   expect(await page.evaluate(() => board())).toContain("8 tools are not answered yet and not included below.");
