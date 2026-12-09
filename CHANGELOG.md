@@ -25,7 +25,7 @@ unchanged.
 - **A tool's card is shorter at the top**: "Tool 3 of 7", then its checks and questions. The list of tools and the
   other ways to answer are under the questions.
 - **The start screen**: the slogan, two sentences and the buttons first; what you get as five rows; "Set up for:
-  A charity or non-profit, UK. Change" folds the two set-up questions; no step bar.
+  A charity or non-profit, UK. Not right? Change this." folds the two set-up questions; no step bar.
 - **What to do** leads with what is fine, then the verdict and "Start with this", one line about the plan, the plan,
   and then each tool's checks with their names as column heads.
 - **Each screen's heading is its main heading**; the header is the Jura Labs wordmark and "Technology Check".
@@ -37,7 +37,8 @@ unchanged.
 - **Fix round of 9 December 2026** (the walk-through and the accessibility audit of this release):
   - Who the check is set up for is shown on every step and printed with What to do, with a button that opens the
     set-up choices; in Europe it names the country ("Denmark"). When Europe is chosen and no country is stored, the
-    browser's first language region (for example da-DK) is offered as the country; it is read in this browser only.
+    region of the browser's first language (for example da-DK) is chosen as the country if it is in the list, and can
+    be changed there; it is read in this browser and never sent. A language's region is not where someone lives.
   - What to do draws the five checks once: the table of each tool has no second key, no fold and no filters. What the
     second key said about Fits our values is in "What the five checks mean".
   - A tool's card shows one line until a check has a value, so the first question sits higher.
@@ -57,7 +58,7 @@ New or changed words on screen:
   short list of what to fix, what to decide and what to look at this year." The slogan and "A plain check of the
   software and devices your organisation relies on." are now on the start screen only.
 - Start screen: no "Start here" heading. "Welcome back." begins the returning visitor's sentence. "Set up for: A
-  charity or non-profit, UK." with "Change" (was "... You can change this later."). "What you get at the end",
+  charity or non-profit, UK." with "Not right? Change this." (fix round; first "Change"; was "... You can change this later."). "What you get at the end",
   "Shared files a made-up tool", "What to do: This year", "Each tool's five checks and what to do, and a map of
   where your information is kept." "Open a saved file" is a link.
 - Tool card: "Tool 3 of 7" (was "Tool 3 of 7, key tool 1 of 2. 1 of 8 questions answered. 2 of 7 tools answered.").

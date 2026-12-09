@@ -182,6 +182,11 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   for (const w of await whys.all()) await w.click();
   // 9 Dec fix round (W48-19, design item 15): the health table has no filters now; every Why above is still pressed.
   expect(await page.locator("#view [data-hf]").count(), "health filters").toBe(0);
+  // 9 Dec fix round (W48-19, walk-through items 1 and 5): the set-up line's button on What to do, to the set-up at the top
+  // of step 1 (where every place, Europe and its countries included, was walked above).
+  await step(page, 3);
+  await page.click("#setChange");
+  await expect(page.locator('details[data-fold1="org"]')).toHaveAttribute("open", "");
   await page.evaluate(() => { state.qmode = false; }); // back to one tool at a time for the rest of the walk
 
   // Steps 3 and 4: every text field there too.

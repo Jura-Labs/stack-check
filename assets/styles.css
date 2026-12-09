@@ -922,6 +922,9 @@ details.facts>summary .chg{text-decoration:underline;text-decoration-color:var(-
 /* Walk-through item 1: who the check is set up for, on every step. */
 .setline{margin:0 0 var(--s2)}
 /* Accessibility audit M3: with large text on a narrow screen, a tool's name sits above its five marks, so it is never
-   broken mid-word. */
-@media (max-width:30rem){.lstrip li:not(.shead){grid-template-columns:minmax(0,1fr)}.lstrip .shead{display:none}
+   broken mid-word.
+   The width is measured in the list's own text size (a container query), so an ordinary phone keeps one row per tool,
+   and the checks' names stay as the column heads either way. */
+.pstrip{container-type:inline-size}
+@container (max-width:18em){.lstrip li{grid-template-columns:minmax(0,1fr)}.lstrip .shead .lname{display:none}
   .lstrip .lname{overflow-wrap:break-word;word-break:normal}}

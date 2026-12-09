@@ -1122,7 +1122,8 @@ function renderPick(){
 function orgFields(){
   var euOpts=PLACE_OPTS.filter(function(c){return c!=="GB"&&c!=="US"&&c!=="OTHER";});
   // Walk-through (9 Dec 2026): "EU or EEA, country not stated" first, then the countries A to Z (Ireland had been first,
-  // so it looked chosen). The order only: the stored value (state.home) and the default are as before.
+  // so it looked chosen). The order only: the stored value (state.home) is as before. Its default when Europe is chosen
+// follows the browser's language region where that is in the list (browserCountry, 9 Dec fix round).
   euOpts=euOpts.filter(function(c){return c==="EU";}).concat(euOpts.filter(function(c){return c!=="EU";}).sort(function(a,b){return String(PLACE[a]).localeCompare(String(PLACE[b]),"en-GB");}));
   var h=
     '<fieldset class="q"><legend>Who is this for?</legend>'+radios("org",ORGS.map(function(o){return o[0];}),state.org,ORGS.map(function(o){return o[1];}))+'</fieldset>'+
@@ -1148,11 +1149,12 @@ function setLineHtml(){
   return '<p class="small muted setline" id="setLine">For: '+esc(orgSummary())+'. <button type="button" class="linkbtn" id="setChange">Not right? Change this.</button></p>';}
 function bindSetLine(){var b=document.getElementById("setChange");if(!b)return;b.addEventListener("click",function(){FOLD1.org=true;go(2);
   var f=view.querySelector('details[data-fold1="org"]');if(f){f.open=true;var s=f.querySelector("summary");s.focus({preventScroll:true});s.scrollIntoView({block:"start"});}});}
-// Item 5: when Europe is chosen and no country is stored yet, the browser's own region (for example da-DK) is offered
-// as the country, if it is in the list. Only the first language is read, in this browser; nothing is sent or stored
-// until the person keeps it, and they can change it in the list.
+// Item 5: when Europe is chosen and no country is stored yet, the region of the browser's first language (for example
+// da-DK) is chosen as the country, if it is in the list; otherwise "EU or EEA, country not stated", as before. It is
+// read in this browser and saved there like any choice; it is never sent, and the person can change it in the list.
+// A language's region is not where someone lives (Swedish in Finland gives Sweden), so it is shown, by name.
 function browserCountry(){try{var l=(navigator.languages&&navigator.languages[0])||navigator.language||"",m=/^[a-z]{2,3}-([a-z]{2})$/i.exec(l);
-  if(m){var c=m[1].toUpperCase();if(PLACE[c]&&["GB","US","OTHER","EU"].indexOf(c)<0)return c;}}catch(e){}return "EU";}
+  if(m){var c=m[1].toUpperCase();if(PLACE_OPTS.indexOf(c)>=0&&["GB","US","OTHER","EU"].indexOf(c)<0)return c;}}catch(e){}return "EU";}
 function bindOrg(){
   // A currency the person chose stays when they change the location (28 Oct 2026).
   document.getElementById("ccy").addEventListener("change",function(e){state.ccy=e.target.value;state.ccyMine=true;keepStart();save();var cs=document.getElementById("ccySum");if(cs)cs.textContent="More detail (optional: the currency for costs, now "+ccyLabel()+")";var pc=document.getElementById("orgStatus")||document.getElementById("pickCount");if(pc)pc.textContent="Currency for costs: "+ccyLabel()+".";});

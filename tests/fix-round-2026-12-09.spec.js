@@ -154,6 +154,17 @@ test.describe("item 5: a browser set to Danish (da-DK)", () => {
   });
 });
 
+test.describe("item 5: a browser set to Canadian English (en-CA)", () => {
+  test.use({ locale: "en-CA" });
+  test("a region outside the European list is not offered: 'EU or EEA, country not stated'", async ({ page }) => {
+    await fresh(page);
+    await page.evaluate(() => { FOLD1.setup = true; render(); });
+    await page.locator('details[data-fold1="setup"]').evaluate((d) => (d.open = true));
+    await page.locator('label[for="loc-1"]').click();
+    await expect(page.locator("#home")).toHaveValue("EU");
+  });
+});
+
 test("item 5: a browser in English (en-US) gets 'EU or EEA, country not stated' when Europe is chosen", async ({ page }) => {
   await fresh(page);
   await page.evaluate(() => { FOLD1.setup = true; render(); });
@@ -268,6 +279,13 @@ test("a11y M3: at 200% text on a 375px screen, the checks list does not break to
     const words = n.textContent.trim().split(/\s+/).length; return lines.size > words; }).map((n) => n.textContent));
   expect(bad).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  // The checks' names stay as the column heads.
+  await expect(page.locator(".lstrip .shead .marks")).toBeVisible();
+  // At ordinary text size on a phone, each tool is still one row: its name beside its five marks.
+  await page.evaluate(() => { document.documentElement.style.fontSize = ""; });
+  await expect(page.locator(".lstrip .shead .lname")).toBeVisible();
+  const row = await page.locator(".lstrip li:not(.shead)").first().evaluate((li) => [li.querySelector(".lname").getBoundingClientRect().top, li.querySelector(".marks").getBoundingClientRect().top]);
+  expect(Math.abs(row[0] - row[1])).toBeLessThan(12);
 });
 
 test("a11y minors: the fallback copy box has a 3:1 edge; tool chips are a group named by the job; --warn on --tint is 4.5:1", async ({ page }) => {
