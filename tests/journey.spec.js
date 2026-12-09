@@ -33,7 +33,7 @@ test("no match says so and offers the name for 'Something not on the list?'", as
   await expect(page.locator("#newName")).toHaveValue("Infoflo");
   // 3.2: the message should name the heading that is on the page, now "Something else for this job?". Suspected app
   // bug (1 Dec 2026): assets/app.js still says 'Add it under "Something not on the list?" below.' Red until fixed.
-  await expect(page.locator(".s7 h3")).toHaveText("Something else for this job?");
+  await expect(page.locator(".s7 :is(h2,h3)")).toHaveText("Something else for this job?");
   await expect(page.locator("#findNone")).toContainText('Add it under "Something else for this job?" below.');
 });
 
@@ -62,7 +62,17 @@ test("step 2 says how many are left, and results are one click away", async ({ p
   await pick(page, "canva"); // 3.2: chips show one job at a time
   await step(page, 2);
   // 3.2: with nothing answered yet the count reads "Not answered yet." W48-19 review (bug 5): it counts the questions.
-  await expect(page.locator("#view")).toContainText("Tool 1 of 2. 0 of 8 questions answered. 0 of 2 tools answered.");
+  // 9 Dec design review (W48-19, item 8): the card says "Tool 1 of 2"; how many are left is in the step bar.
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 2");
+  await expect(page.locator("#nav2 .sub")).toHaveText("0 of 2 answered");
+  // 9 Dec, Paul's test of 3.8.0 (W48-19): "See what to do now" waits until one tool is fully answered, and appears
+  // as the answer that finishes it is given (no redraw). Xero's other answers are set here; its last is clicked.
+  await expect(page.locator("#toResults")).toBeHidden();
+  const k = await page.evaluate(() => { Object.assign(state.tools[0], { owner: "Office manager", account: "Organisation", admins: "Two or more", depend: "Important", data: "Personal", signin: "Yes", value: "Green" }); render(); return state.tools[0].key; });
+  await expect(page.locator("#toResults")).toBeHidden();
+  await page.click(`label[for="copy-${k}-0"]`);
+  await expect(page.locator("#nav2 .sub")).toHaveText("1 of 2 answered");
+  await expect(page.locator("#toResults")).toBeVisible();
   await page.click("#toResults");
   await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: the results are step 4
   await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "step");
@@ -75,7 +85,7 @@ test("on Decide, focus starts on the What to do heading, and the 'not answered y
   // Accessibility audit 9 Dec 2026 (W48-19, M3): since 3.7.0 the results open with a verdict sentence, so focus goes
   // to the heading, not the warning. The warning stays a status message, so screen readers still announce it.
   await expect(page.locator("#todoH")).toBeFocused();
-  await expect(page.locator("#view > .banner")).toHaveAttribute("role", "status");
+  await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toHaveAttribute("role", "status");
 });
 
 test("Save to a file is on every step", async ({ page }) => {
@@ -180,7 +190,7 @@ test("Money shows the charity tools; FreeAgent, Dinero and Billy appear when sea
   await toJob(page, "xero"); // 3.2: Money is in the accounts job
   await expect(page.locator('[data-lib="xero"]')).toBeVisible();
   for (const id of ["freeagent", "dinero", "billy"]) await expect(page.locator(`[data-lib="${id}"]`)).toBeHidden();
-  await expect(page.locator(".group", { has: page.locator("h3", { hasText: "Money" }) }).locator(".groupmore")).toContainText("FreeAgent");
+  await expect(page.locator(".group", { has: page.locator(":is(h2,h3)", { hasText: "Money" }) }).locator(".groupmore")).toContainText("FreeAgent");
   await page.fill("#findTool", "freeagent");
   await expect(page.locator('[data-lib="freeagent"]')).toBeVisible();
   await page.click('[data-lib="freeagent"]');

@@ -20,7 +20,7 @@ const ok = (a) => Object.assign({}, OK, a || {});
 // A line is now a checkbox label then " (who)"; its textContent is the same words as before.
 // W48-19 review (phase 2, item 4): a kind with no lines is shown as "None yet" (class empty); these read the kinds with lines.
 const todo = async (page) => {
-  const gs = await page.evaluate(() => [...document.querySelectorAll("section.todo .todogroup:not(.empty)")].map((g) => [g.querySelector("h3 .when").textContent, [...g.querySelectorAll("li")].map((l) => l.textContent), g.querySelector("h3").textContent]));
+  const gs = await page.evaluate(() => [...document.querySelectorAll("section.todo .todogroup:not(.empty)")].map((g) => [g.querySelector(":is(h2,h3) .when").textContent, [...g.querySelectorAll("li")].map((l) => l.textContent), g.querySelector(":is(h2,h3)").textContent]));
   for (const [when, ls, h3] of gs) expect(h3, "3.3: the heading counts its lines").toBe(`${when} (${ls.length})`);
   return gs.map(([when, ls]) => [when, ls]);
 };
@@ -39,7 +39,7 @@ test("the start screen's organisation, place and currency carry into the new lis
   // Folded at the top of the list, named in the summary, and kept in this browser.
   const fold = page.locator('details[data-fold1="org"]');
   await expect(fold).not.toHaveAttribute("open", "");
-  await expect(fold.locator("> summary")).toHaveText("For: A cultural or creative organisation, Europe (change)");
+  await expect(fold.locator("> summary")).toHaveText("For: A cultural or creative organisation, Denmark. Not right? Change this."); // 9 Dec fix round (W48-19, walk-through items 1 and 5: the country is named)
   await fold.locator("> summary").click();
   await expect(page.locator('input[name="org"][value="cci"]')).toBeChecked();
   await expect(page.locator("#home")).toHaveValue("DK");
@@ -47,7 +47,7 @@ test("the start screen's organisation, place and currency carry into the new lis
   expect([saved.org, saved.loc, saved.home, saved.ccy]).toEqual(["cci", "EU", "DK", "DKK"]);
   // A change in the fold redraws its summary.
   await page.locator('label[for="org-2"]').click();
-  await expect(page.locator('details[data-fold1="org"] > summary')).toHaveText("For: A sole trader or freelancer, Europe (change)");
+  await expect(page.locator('details[data-fold1="org"] > summary')).toHaveText("For: A sole trader or freelancer, Denmark. Not right? Change this."); // 9 Dec fix round (W48-19)
 });
 
 test("a currency chosen on the start screen is kept as chosen in the new list", async ({ page }) => {
@@ -82,7 +82,7 @@ test("a currency chosen on the start screen stays chosen even when it is the pla
 test("a returning visitor's start screen does not ask who it is for", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "xero" }]);
   await page.evaluate(() => { save(); go(0); });
-  await expect(page.locator("#startH")).toHaveText("Welcome back");
+  await expect(page.locator("#view .hero")).toContainText("Welcome back."); // 9 Dec design review (W48-19, item 9): the slogan is the heading
   await expect(page.locator('#view input[name="org"]')).toHaveCount(0);
 });
 
@@ -195,7 +195,7 @@ test("What to do: one line per card's action, under its kind, with who; the deta
   expect(acts).toEqual(["Fix it ourselves, now", "Fix it ourselves, now", "A decision for the trustees", "This year", "Keep"]);
   await expect(page.locator("#todoH")).toHaveText("What to do");
   // 3.2: "need attention", with how many are fine; plain-English steps; "No action needed:" for the tools that are fine.
-  await expect(page.locator("section.todo p.lead")).toHaveText("4 of your 5 tools need attention. 1 is fine.");
+  await expect(page.locator("section.todo p.lead")).toHaveText("1 of your 5 tools is fine. 4 need attention."); // 9 Dec design review (W48-19, item 10): what is fine first
   expect(await todo(page)).toEqual([
     ["Fix it ourselves, now", ["Zoom: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough. (Office manager)", "Trello: Name someone responsible. (Nobody yet)"]],
     ["A decision for the trustees", ["ChatGPT: The supplier uses information about people that you keep in it to train its AI. Take it to your trustees. (The trustees, with whoever runs the charity day to day)"]],
@@ -204,7 +204,7 @@ test("What to do: one line per card's action, under its kind, with who; the deta
   await expect(page.locator("section.todo")).toContainText("No action needed: Canva.");
   // Each line is the same step as its card in the detail.
   await openDetail(page);
-  const cards = await page.$$eval("ol.prio > li:not([data-card])", (ls) => ls.map((l) => [l.querySelector("h3").textContent, (l.querySelector("p.small b") || {}).textContent]));
+  const cards = await page.$$eval("ol.prio > li:not([data-card])", (ls) => ls.map((l) => [l.querySelector(":is(h2,h3)").textContent, (l.querySelector("p.small b") || {}).textContent]));
   for (const [name, b] of cards.filter((c) => c[0] !== "ChatGPT")) {
     const line = (await todo(page)).flatMap((g) => g[1]).find((l) => l.startsWith(name + ": "));
     expect(line, name).toContain(b);
@@ -219,7 +219,7 @@ test("What to do: a tool whose only step is in a grouped card has no card of its
   expect(await todo(page)).toEqual([["Fix it ourselves, now", ["Give a second person full access to Xero, Canva, Trello. (Whoever is responsible for each tool)"]]]);
   await openDetail(page);
   await expect(page.locator("ol.prio > li")).toHaveCount(1);
-  await expect(page.locator("ol.prio > li h3")).toHaveText("3 tools can only be managed by one person");
+  await expect(page.locator("ol.prio > li :is(h2,h3)")).toHaveText("3 tools can only be managed by one person");
   for (const li of await page.locator("ol.prio > li").all()) await expect(li.locator("p.small b").first()).not.toHaveText("");
 });
 
@@ -235,7 +235,7 @@ test("What to do: a tool whose steps are all in grouped cards has no empty card 
     "Give a second person full access to Zoom, Canva. (Whoever is responsible for each tool)",
   ]]]);
   await openDetail(page);
-  const card = (name) => page.locator("ol.prio > li:not([data-card])", { has: page.locator("h3", { hasText: new RegExp("^" + name + "$") }) });
+  const card = (name) => page.locator("ol.prio > li:not([data-card])", { has: page.locator(":is(h2,h3)", { hasText: new RegExp("^" + name + "$") }) });
   await expect(card("Zoom")).toHaveCount(0);
   for (const li of await page.locator("ol.prio > li").all()) await expect(li.locator("p.small b").first()).not.toHaveText("");
 });
@@ -247,7 +247,7 @@ test("What to do: a card kept only for the person's own next step has its line t
   await own(page, "nonprofit", [{ lib: "zoom", a: ok({ signin: "No", admins: "One person", next: "Ask the office manager to set it up" }) }, { lib: "slack", a: ok({ signin: "No" }) }, { lib: "canva", a: ok({ admins: "One person" }) }]);
   await step(page, 3);
   await openDetail(page);
-  const zoom = page.locator("ol.prio > li:not([data-card])", { has: page.locator("h3", { hasText: /^Zoom$/ }) });
+  const zoom = page.locator("ol.prio > li:not([data-card])", { has: page.locator(":is(h2,h3)", { hasText: /^Zoom$/ }) });
   await expect(zoom).toHaveCount(1);
   await expect(zoom).toContainText("Your next step: Ask the office manager to set it up");
   const lines = (await todo(page)).flatMap((g) => g[1]);
@@ -257,13 +257,15 @@ test("What to do: a card kept only for the person's own next step has its line t
 test("What to do: nothing to do, and no tool answered", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "canva", a: OK }, { lib: "xero", a: OK }]);
   await step(page, 3);
-  await expect(page.locator("section.todo p.lead")).toHaveText("All 2 of your tools are working well. Look at this list again once a year."); // 3.5 r3 (F18)
+  await expect(page.locator("section.todo p.lead")).toHaveText("Both of your tools are working well. Look at this list again once a year."); // 3.5 r3 (F18). // 9 Dec, Paul's test of 3.8.0 (W48-19): "Both"
   expect(await todo(page)).toEqual([]);
   await expect(page.locator("section.todo")).not.toContainText("No action needed:"); // 3.2: was "Working well:"
   await own(page, "nonprofit", [{ lib: "canva" }]);
   await step(page, 3);
-  await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
-  await expect(page.locator("#view > .banner")).toContainText("Not answered yet: Canva. It still has questions to answer, so it is not checked yet."); // 3.5 r3 (F2) wording
+  // 9 Dec, Paul's test of 3.8.0 (W48-19): with no tool fully answered, What to do is one line, the banner, with Answer them.
+  await expect(page.locator("section.todo p.lead")).toHaveCount(0);
+  await expect(page.locator("#notYet")).toContainText("Answer the questions for at least one tool to see what to do.");
+  await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toContainText("Canva is still to do."); // 9 Dec fix round (W48-19, walk-through item 9) // 3.5 r3 (F2) wording
 });
 
 test("What to do: a sole trader's lines are in their words", async ({ page }) => {
@@ -338,7 +340,9 @@ test("the detail fold: closed at first, holds everything else, and stays open ac
   }
   // Outside it: the health table, what to do, the map (3.2; in the fold "See how it fits together" since 3.5 r3, opened by
   // step()), the way back and print.
-  for (const sel of ["section.health-s", "section.todo", "#whereH", "#view svg.map", "#back2", "#printDecide", "#clearAll"]) await expect(page.locator(sel).first(), sel).toBeVisible();
+  // 9 Dec brand round (W48-19): with four tools or fewer the health table is hidden (each tool's block draws its checks), still outside the fold.
+  for (const sel of ["section.todo", "#whereH", "#view svg.map", "#back2", "#printDecide", "#clearAll"]) await expect(page.locator(sel).first(), sel).toBeVisible();
+  await expect(page.locator("section.health-s")).toBeHidden();
   for (const sel of ["#whereH", "svg.map", "section.health-s", "section.todo"]) expect(await page.locator("details.detail " + sel).count(), sel).toBe(0);
   await d.locator("> summary").click();
   await expect(page.locator(".tiles")).toBeVisible();

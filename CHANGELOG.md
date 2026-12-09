@@ -4,6 +4,182 @@ Technology Check (formerly Stack Check) has its own version. Each release
 names the register version it implements: Technology Check 3.0.x implements
 register v2.4.
 
+## 3.8.0 (9 December 2026)
+
+The design review of 9 December 2026 (W48-19), as Paul chose it that day: the whole proposal, the theme following
+the device, the all-tools grid retired, the example kept beside Start, and "Who is this for?" folded. No light or
+suggested action changes: `scoring.js` is unchanged, the register stays v2.5, and the copied summary, the register
+and the CSV are as they were. Nothing new leaves the browser: the analytics are unchanged, and the Content Security
+Policy changes in one place only, `font-src 'self'` for the heading font served from this site (brand round, below).
+
+- **One sheet of warm paper.** Warmer colours, a warm dark theme (#262220), larger text (17px) in five sizes, no
+  capitals, no outlines round every box, answers drawn as real radio buttons, and the three steps as words.
+- **The theme follows your device**, and is light where the device does not say. A choice made with the switch
+  (now in the footer) is still remembered and wins.
+- **One filled button a screen.** Start and See an example first keep the same weight.
+- **The five checks are drawn one way**: a short list of shape, name and word.
+- **What your answer did stays in view**: a strip at the foot of a tool's card shows the five shapes and the checks
+  that changed and have a value ("Safe to use is now OK."). It goes with the next answer that changes nothing it
+  shows, and with the next tool. Screen readers hear the same sentence as before, once. The strip keeps room for its
+  own height and moves the answer in focus clear of it, and does not move with reduced motion.
+- **A tool's card is shorter at the top**: "Tool 3 of 7", then its checks and questions. The list of tools and the
+  other ways to answer are under the questions.
+- **The start screen**: the slogan, two sentences and the buttons first; what you get as five rows; "Set up for:
+  A charity or non-profit, UK. Not right? Change this." folds the two set-up questions; no step bar.
+- **What to do** leads with what is fine, then the verdict and "Start with this", one line about the plan, the plan,
+  and then each tool's checks with their names as column heads.
+- **Each screen's heading is its main heading**; the header is the Jura Labs wordmark and "Technology Check".
+- **The footer** is one sentence and a row of links. The licence, suggested credit, where the facts come from, the
+  source code and the mission moved, word for word, to the end of How this works.
+- **The all-tools grid is retired.** Answer one tool at a time, or one question at a time for all tools. A list or
+  file saved with the grid open opens one tool at a time, with every answer kept.
+- When half the actions or more are linked to a high priority, that is said once above the plan.
+- **Fix round of 9 December 2026** (the walk-through and the accessibility audit of this release):
+  - Who the check is set up for is shown on every step and printed with What to do, with a button that opens the
+    set-up choices; in Europe it names the country ("Denmark"). When Europe is chosen and no country is stored, the
+    region of the browser's first language (for example da-DK) is chosen as the country if it is in the list, and can
+    be changed there; it is read in this browser and never sent. A language's region is not where someone lives.
+  - What to do draws the five checks once: the table of each tool has no second key, no fold and no filters. What the
+    second key said about Fits our values is in "What the five checks mean".
+  - A tool's card shows one line until a check has a value, so the first question sits higher.
+  - "What the check is built on" moved, word for word, from the start screen to How this works.
+  - Headings no longer skip a level (an h3 straight under a screen's h1 is now an h2, and keeps its look); tool chips
+    are a group named by the job and its heading; the fallback copy box has a border; the open set-up says "Done";
+    How we work has its own page title (a fixed one: a tool's name is never in the title); the amber text colour
+    (#865700) is 4.5:1 on the tinted background; on a narrow screen with large text, tool names sit above their
+    five marks instead of breaking mid-word.
+- With nothing answered yet, What to do offers one filled button, "Answer them", and nothing to copy.
+- The EU country list starts with "EU or EEA, country not stated", then the countries A to Z (the stored answer
+  is unchanged).
+
+New or changed words on screen:
+
+- Header: "Technology Check" (was "Technology Check by Jura Labs"). Removed: "List your software and devices. Get a
+  short list of what to fix, what to decide and what to look at this year." The slogan and "A plain check of the
+  software and devices your organisation relies on." are now on the start screen only.
+- Start screen: no "Start here" heading. "Welcome back." begins the returning visitor's sentence. "Set up for: A
+  charity or non-profit, UK." with "Not right? Change this." (fix round; first "Change"; was "... You can change this later."). "What you get at the end",
+  "Shared files a made-up tool", "What to do: This year", "Each tool's five checks and what to do, and a map of
+  where your information is kept." "Open a saved file" is a link.
+- Tool card: "Tool 3 of 7" (was "Tool 3 of 7, key tool 1 of 2. 1 of 8 questions answered. 2 of 7 tools answered.").
+  "All 7 tools, 2 answered", "Other ways to answer". The first Problem note starts with the check's name (was "Problem means
+  something is wrong."). Removed: "The same questions. The grid suits a wide screen."
+- Key tools: "Choose up to five you could not manage without for a week. We ask about those first, and you can see
+  results after them." (fix round; was "Tap up to five. ... Choosing one answers “How much do you rely on it?” for
+  it.")
+- What to do: "4 of your 9 tools are fine. 5 need attention." (was "5 of your 9 tools need attention. 4 are
+  fine."). "Most of these actions (9 of 10) are about what matters most to you: ..." (or "Every action here is about ...", or
+  "This action is about ..."; "to this charity" in the example; fix round, was "9 of these 10 actions are linked to
+  your high priorities: ..."). "Shapes as well as colours: circle OK, triangle Check, square Problem, dashed not
+  checked yet." (said once; the numbered key and the table's second key are gone). When no tool is fine: "All 3 tools
+  need something. Start with the first fix below." (or "... the first action below." when nothing is to fix now;
+  "All 3 tools checked so far need something." with tools still to answer; was "3 of your 3 tools need attention.").
+  "What comes after the first fix" (was "Problems that get an action once the first fix is done"), "Not on the
+  plan yet, and why" (was "Problems not on the plan, and why"), "What waits, and why" (fix round; was "Problems that get an action later, or are not on the plan").
+- Footer: "Technology Check 3.7.0 by Jura Labs, a Community Interest Company registered in the UK. This is general
+  guidance, not legal advice." (fix round; was "... Stay in command register: Jura Labs provides general guidance and
+  not legal advice."; the version is set at release). Links "Where the facts come from" and
+  "Licence and source code" (new). How this works: headings "Where the facts come from", "Licence and source code"
+  and "About Jura Labs" (new) over the footer's old text.
+- Step bar: the steps' second lines ("Tick what you use", "Tools: 2 chosen", "1 of 3 answered", "Fixes, decisions,
+  this year") are still read by screen readers but no longer shown; the count of tools answered is shown under a
+  tool's questions instead.
+- The not-answered notice is now after the plan, and reads "Xero, Zoom and WhatsApp are still to do." with "Answer
+  them" (fix round; was "Not answered yet: Xero, Zoom, WhatsApp. They still have questions to answer, so they are not
+  checked yet."). On a phone with more than three: "12 tools are still to do." (was "12 tools not answered yet. They
+  are not checked yet.").
+- Fix round, also new: "Set up for: A charity or non-profit, UK. Not right? Change this." on the start screen (was
+  "... Change"), with "Done" when open; "For: A charity or non-profit, UK. Not right? Change this." on step 1 (was
+  "For: ... (change)") and, as a line with a button, on the questions and What to do; "The five checks appear here
+  as you answer." on a tool's card before any check has a value; the strip's "Safe to use is now OK." (screen readers
+  still hear "Safe to use now shows OK."); in What the five checks mean: "Fits our values shows Check until all four
+  of its questions are answered, and Not checked while none is."; How we work's page title "How we work: Technology
+  Check". Removed: the filter buttons "All 9", "Needs something (5)", "No action needed (4)", the fold "The five
+  checks for each tool (9)" and the table's key.
+- Removed with the grid: "Answer all tools in one grid", "Answer for all your tools at once" and the grid's words,
+  "Back to the grid".
+
+Paul's test of 9 December 2026 (two tools, nothing to do; and a list with no tool finished). What to do "looked
+like the table from step 2". No light, suggested action, summary, register or CSV changes:
+
+- **Nothing to do is one line**: "Nothing to fix now, nothing for your trustees to decide, and nothing planned for
+  this year." ("your board" outside the UK and for cultural organisations; "you" for a sole trader). With one action
+  or more, the three kinds all show, "None yet" where a kind has none, as before (Paul, 8 December).
+- **The lead is honest.** Tools with nothing to do but a Check are "fine for now", and the lead names those checks
+  and links to Worth a look: "Both of your tools are fine for now. 4 checks are worth a look: Free to leave and Fits
+  our values for Xero and Canva. See why, under Worth a look." (or "Each tool's checks are below, with Why." when
+  Worth a look does not list every tool named). A long tool name wraps in Worth a look. "Working well" is kept for tools with no Check. Two tools are "Both": "Both of your tools are
+  working well." (was "All 2 of your tools are working well."), "Both tools need something." (was "All 2 tools need
+  something."); "All 3 of your tools ..." from three.
+- **Each tool's checks, with four tools or fewer**, are a block per tool: its name, what to do, the five checks as
+  shape, name and word (as on a tool's card), and "Why". From five tools the grid with the checks' names as column
+  heads stays. The table "How each tool is doing" below is unchanged. "Share the summary" waits for a tool to be
+  answered too.
+- **"See what to do now"** (on a tool's card and in one question at a time) shows once one tool is fully answered.
+  The Next button and the step bar are as they were.
+- **With no tool fully answered**, What to do is one line: "Xero and Canva are still to do. Answer the questions
+  for at least one tool to see what to do." with "Answer them" (was the same two sentences apart, above empty
+  results). The detail fold, its zero tiles and empty tables, the reminders, the suppliers' terms and Print are
+  hidden until a tool is answered.
+
+Brand round of 9 December 2026 (W48-19): the tool against the Jura Labs brand book, as Paul decided it. No light,
+suggested action, register or CSV changes; `scoring.js` is unchanged. The privacy sentence is unchanged.
+
+- **Montserrat for headings**, served from this site: one file, `assets/fonts/montserrat-latin-wght.woff2`
+  (37,956 bytes; the Latin subset of the variable font, which has æ, ø, å, é, ü, £ and €), with its SIL Open Font
+  License beside it (`assets/fonts/OFL.txt`) and in NOTICE and the README. `font-display: swap`. Body text stays on
+  the system fonts. The Content Security Policy's one change: `font-src 'none'` is now `font-src 'self'` in
+  `index.html`, and `404.html` gains `font-src 'self'`. No other site is named; the no-egress test still passes.
+  - `index.html`: `default-src 'none'; script-src 'self' https://analytics.juralabs.org; style-src 'self'; img-src 'self'; connect-src https://analytics.juralabs.org; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'`
+  - `404.html`: `default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'`
+- **Terracotta** on the start screen's heading ("Stay in command of your technology") and on links, which keep their
+  underline; other screens' headings stay charcoal.
+- **Brand colours** for the sheet (#FBF8EF), secondary text (#5E574B) and hairlines (#DACDB0) in the light theme.
+  The amber text colour stays #865700 and controls keep their 3:1 edge.
+- **Type towards the brand scale**: screen headings up to 36px, the start heading up to 48px (hyphenated if it must
+  break on a narrow screen with large text), section headings 26px, sub-headings 20px, the line under the start
+  heading 20px. Small text stays 15px.
+- **Corners**: buttons and tabs are pills (rounded at 1.5rem, so a wrapped label stays readable), cards 12px,
+  fields, answers and tags 4px.
+- **Hairlines, not shadows**: the strip at the foot of a tool's card and the fixed prompts lose their shadows; the
+  strip has a 3:1 edge.
+- **48px between the sections of What to do** (not on a tool's card).
+- The tool card's section heads ("Costs and renewals", ...) are in sentence case, not capitals.
+- The favicon is #A04838 (it was the retired #A9533B; `favicon.png` and the wordmark were already right).
+- **With four tools or fewer**, "How each tool is doing" is hidden: each tool's block already draws its checks, so
+  they are drawn once. From five tools the table shows as before.
+- In those blocks, "(filled in, not confirmed)" is on its own line under the word.
+
+New or changed words on screen:
+
+- Start screen: "It helps you see where your data is kept, what suppliers say about AI and how hard it would be to
+  leave. First results take about 20 minutes: list your tools, then answer for the five you rely on most. Add the
+  rest when you can." (was "See your first results in about 20 minutes: list your tools, ..."). The first sentence
+  is claims row 93, word for word.
+- A tool's More questions: "Used for ..." (was "Unlocks ...", five group lines), and for People "Used for the
+  summary, and for an action if some people cannot use it" (was "Unlocks an action if some people cannot use it,
+  and the summary").
+- Copied summary heading: "Technology Check: summary" (was "Technology check: summary").
+- Tools doing a similar job: "(Offering donors a choice of how to pay is fine.)" says "audiences" for a cultural
+  organisation and "clients" for a sole trader.
+- Every action, in order: "No action needed" (was "Working well") over the tools with nothing to do, some of which
+  may show Check.
+- Come back to it: "Save your answers to a file, and open it here to see any changes to these suppliers' terms."
+  (was "We check these suppliers' terms every month. Open your saved file to see changes."; "every month" is said
+  once, under Your suppliers' terms).
+- What the five checks mean: "The check looks at how things are set up and who is responsible. It does not test
+  how secure a tool actually is." (copied from How this works).
+- How this works: About Jura Labs is the approved public story: "Jura Labs is a public-interest technology lab. We
+  challenge technological dependency and build alternatives. We make open tools and provide independent advice to
+  help people and organisations understand the technology they rely on, retain control of their data and make their
+  own decisions." (was "Building ethical technology that serves people and the planet."). Section 3 says "our free
+  register spreadsheet, named in the credit below" (was "the free Stay in command register spreadsheet"), so the
+  register's name appears once, in the credit.
+- Page description (search results): "A free, plain check of the software and devices your organisation relies on.
+  It helps you see where your data is kept, what suppliers say about AI and how hard it would be to leave. No
+  account. Your answers stay in this browser and are never sent anywhere." (was "... get a recommendation on what to
+  do ..."). The title and the og tags are unchanged.
+
 ## 3.7.0 (8 December 2026)
 
 Changes from the Technology Check review of 8 December 2026 (W48-19,

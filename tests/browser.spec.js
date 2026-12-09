@@ -10,7 +10,10 @@ test("the footer's checked dates match the library, and each tool shows its own"
   expect(d.gw).toBe("29 September 2026");
   expect(d.ms).toBe("15 November 2026");
   expect(d.bs).not.toBe("29 September 2026");
-  const footer = await page.locator("footer").innerText();
+  // 9 Dec design review (W48-19, item 12): the sentence moved whole from the footer to How this works, linked from the footer.
+  await page.click("#footFacts");
+  await expect(page.locator("#hwFacts")).toBeFocused();
+  const footer = await page.locator("#view").innerText();
   expect(footer).toContain("between " + d.first.replace(" 2026", "") + " and " + d.last);
 });
 
@@ -25,7 +28,7 @@ for (const org of ORGS) {
       await page.evaluate(([o, l]) => { state.org = o; state.loc = l; render(); }, [org, loc]);
       for (const n of [1, 2, 3, 4]) {
         await step(page, n);
-        await expect(page.locator("#view h2").first()).toBeVisible();
+        await expect(page.locator("#view h1").first()).toBeVisible(); // 9 Dec design review (W48-19, item 11): h1
       }
       expect(errors).toEqual([]);
     });
@@ -87,7 +90,7 @@ test("every tool in the library can be chosen, answered and shown on the results
   expect(n).toBeGreaterThanOrEqual(99);
   for (const s of [2, 3, 4]) {
     await step(page, s);
-    await expect(page.locator("#view h2").first()).toBeVisible();
+    await expect(page.locator("#view h1").first()).toBeVisible(); // 9 Dec design review (W48-19, item 11): h1
   }
   await step(page, 3);
   await expect(page.locator("#regH")).toBeVisible();
@@ -206,7 +209,7 @@ test("chips in each group follow the user's location: local first, then Global",
   await step(page, 1);
   const first = async (loc, home) => {
     await page.evaluate(([l, h]) => { state.loc = l; state.home = h; render(); }, [loc, home]);
-    return page.locator(".group", { has: page.locator("h3", { hasText: "Supporters and fundraising" }) }).locator("button.chip[data-lib]").first().getAttribute("data-lib");
+    return page.locator(".group", { has: page.locator(":is(h2,h3)", { hasText: "Supporters and fundraising" }) }).locator("button.chip[data-lib]").first().getAttribute("data-lib");
   };
   expect(await first("UK", "GB")).toBe("beacon-crm");
   expect(await first("EU", "DK")).toBe("foreninglet");
@@ -225,7 +228,7 @@ test("business tools are not in the main list, but a search finds them", async (
   // The payroll group keeps its heading and says how to add one (fix round 1).
   // 3.2: on its job's screen (accounts, payroll and staff records), and in shorter words.
   await toJob(page, "brightpay");
-  const payroll = page.locator(".group", { has: page.locator("h3", { hasText: "Staff, payroll and HR" }) });
+  const payroll = page.locator(".group", { has: page.locator(":is(h2,h3)", { hasText: "Staff, payroll and HR" }) });
   await expect(payroll).toBeVisible();
   await expect(payroll.locator(".groupmore")).toHaveText(/^Such as BrightPay, .*: type a name in Find a tool\.$/);
   await page.fill("#findTool", "zzz");

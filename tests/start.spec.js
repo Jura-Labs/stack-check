@@ -9,11 +9,12 @@ const { watchErrors, fresh, step, openDetail, pick, useTheme } = require("./help
 
 test("first visit opens on a start screen, not on the example's results", async ({ page }) => {
   await fresh(page);
-  await expect(page.locator("#startH")).toHaveText("Start here");
+  await expect(page.locator("#startH")).toHaveText("Stay in command of your technology"); // 9 Dec design review (W48-19, item 9)
+  await expect(page.locator("nav.steps")).toBeHidden();
   await expect(page).toHaveTitle("Technology Check by Jura Labs: stay in command of your technology");
   await expect(page.locator("#exampleBanner")).toBeHidden();
   expect(await page.locator("nav.steps [aria-current]").count()).toBe(0);
-  await expect(page.locator("#view")).toContainText("See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can."); // W48-19 review (phase 5c, 8 Dec 2026 amendment of 11a; Paul, fix round: 20 minutes, the list included)
+  await expect(page.locator("#view")).toContainText("It helps you see where your data is kept, what suppliers say about AI and how hard it would be to leave. First results take about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can."); // 9 Dec brand round (W48-19): the benefit first (claims row 93), then the time // W48-19 review (phase 5c, 8 Dec 2026 amendment of 11a; Paul, fix round: 20 minutes, the list included)
 });
 
 test("start screen: See the example, and Start your own", async ({ page }) => {
@@ -37,7 +38,7 @@ test("coming back: Welcome back with progress, and Carry on returns to where the
   await pick(page, "canva"); // 3.2: chips show one job at a time
   await step(page, 2);
   await page.reload();
-  await expect(page.locator("#startH")).toHaveText("Welcome back");
+  await expect(page.locator("#view .hero")).toContainText("Welcome back."); // 9 Dec design review (W48-19, item 9): the slogan is the heading
   await expect(page.locator("#view")).toContainText("0 of 2 tools answered");
   await page.click("#carryOn");
   // 3.0: the questions are state.step 3.

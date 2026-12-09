@@ -136,13 +136,16 @@ test("phase 4b: answers from our research are marked one by one, and the sign-in
   expect(errors).toEqual([]);
 });
 
-test("phase 4: the grid marks filled-in answers, and an answer there makes it the person's own", async ({ page }) => {
+// 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026); the same check is made on
+// question-first, the other screen with every tool's answer to one question.
+test("phase 4: question-first marks filled-in answers, and an answer there makes it the person's own", async ({ page }) => {
   await fresh(page);
   await ownList(page, [{ lib: "mailchimp" }, { lib: "zoom" }]);
-  await page.evaluate(() => { state.all = { sso: "Most", mfa: "Yes", admins: "Two or more" }; applyAllDefaults(); state.grid = true; go(3); state.grid = true; render(); });
-  await expect(page.locator("table.grid .prefill")).toHaveCount(4);
-  await page.locator('label[for="g-signin-' + (await page.evaluate(() => state.tools[0].key)) + '-1"]').click();
-  await expect(page.locator("table.grid .prefill")).toHaveCount(3);
+  await page.evaluate(() => { state.all = { sso: "Most", mfa: "Yes", admins: "Two or more" }; applyAllDefaults(); go(3); state.qmode = true; state.qf = "signin"; render(); });
+  await expect(page.locator(".qftools .prefill")).toHaveCount(2);
+  await page.locator('#view .qftools input[name="signin-' + (await page.evaluate(() => state.tools[0].key)) + '"][value="No"]').evaluate((e) => e.click());
+  await page.evaluate(() => render());
+  await expect(page.locator(".qftools .prefill")).toHaveCount(1);
   expect(await page.evaluate(() => [state.tools[0].signin, isPre(state.tools[0], "signin"), isPre(state.tools[1], "signin")])).toEqual(["No", false, true]);
 });
 

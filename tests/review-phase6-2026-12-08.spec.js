@@ -56,10 +56,10 @@ test("phase 6 (role chips): after the first answer, the roles used are one tap a
   // Written as first typed, once each.
   await page.click("#nextT");
   await expect(page.locator(".rolechips .rchip")).toHaveText(["Treasurer"]);
-  // The grid offers them as the box's suggestions.
-  await page.evaluate(() => { state.grid = true; render(); });
-  await expect(page.locator("#roleList option")).toHaveCount(1);
-  expect(await page.locator("#roleList option").first().getAttribute("value")).toBe("Treasurer");
+  // 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026); question-first offers the roles used
+  // as buttons under each box, as a tool's page does (replaces the grid's suggestions, like for like).
+  await page.evaluate(() => { state.qmode = true; state.qf = "owner"; render(); });
+  await expect(page.locator(".qftools .rolechips").first().locator(".rchip")).toHaveText(["Treasurer"]);
   // A sole trader is offered "Me" from the start.
   await ownList(page, [{ lib: "xero" }], "sole");
   await toTool(page, 0);
@@ -174,11 +174,10 @@ test("phase 6 (question-first): key tools first, each question only for the tool
   // Recovery is asked only where two-step sign-in is Yes (Microsoft 365, and the tool typed in, filled in from the questions for all tools), not for a program.
   await page.evaluate(() => { state.qf = "recovery"; render(); });
   expect(await names()).toEqual(["Microsoft 365", "Our booking system"]);
-  // Back to one tool at a time, and the grid offers this mode too.
+  // Back to one tool at a time, and its "Other ways to answer" offers this mode too (9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026)).
   await page.click("#qfPages");
   await expect(page.locator("#askH")).toBeFocused();
-  await page.evaluate(() => { state.grid = true; render(); });
-  await page.click("#gridQF");
+  await page.click("#toQF");
   await expect(page.locator("#qfH")).toBeFocused();
   expect(errors).toEqual([]);
 });
@@ -243,7 +242,7 @@ test("phase 6 (trust): a check resting on an answer we filled in says so, in the
   // The live checks: Safe to use shows OK, and says it depends on an answer not confirmed (Paul, 8 Dec 2026, fix round:
   // "Go to the answers we filled in", naming the questions, one of them under More questions).
   await toTool(page, 0);
-  const safe = page.locator("#liveLights .pill").first();
+  const safe = page.locator("#liveLights .chk").first();
   await expect(safe).toHaveText("Safe to use: OK (filled in, not confirmed)");
   await expect(page.locator("#uncLive")).toContainText("Go to the answers we filled in");
   await expect(page.locator("#uncLive")).toContainText("Does everyone sign in with a second step, such as a code from their phone?");
@@ -253,11 +252,13 @@ test("phase 6 (trust): a check resting on an answer we filled in says so, in the
   await expect(page.locator("details.moredetail > summary")).toContainText(/\(\d answers? we filled in to check\)/);
   // The results' strip: the same, as a dotted ring with words for screen readers, and one line for the page.
   await page.evaluate(() => go(4));
-  const row = page.locator(".lstrip li", { hasText: "Microsoft 365" });
-  await expect(row.locator(".mk.unc").first()).toHaveAttribute("title", "Safe to use (filled in, not confirmed)");
-  await expect(row.locator(".mk.unc .vh").first()).toHaveText("Safe to use: OK (filled in, not confirmed)");
+  // 9 Dec, Paul's test of 3.8.0 (W48-19): with four tools or fewer each tool is a block of shape, name and word, so the
+  // dotted ring's words are on screen, not only in a title and for screen readers.
+  const row = page.locator(".tblocks .tblock", { has: page.locator(":scope > :is(h3,h4)", { hasText: /^Microsoft 365$/ }) });
+  await expect(row.locator(".chk.unconf").first()).toHaveText("Safe to use: OK (filled in, not confirmed)");
+  await expect(row.locator(".chk.unconf .mk5").first()).toHaveAttribute("aria-hidden", "true");
   await expect(page.locator("#uncLine")).toHaveText("A dotted ring: a check depends on answers we filled in. Go to them in step 2");
-  await expect(page.locator(".lstrip [data-confirm]")).toHaveCount(0);
+  await expect(page.locator(".tblocks [data-confirm]")).toHaveCount(0); // 9 Dec, Paul's test of 3.8.0 (W48-19)
   // The line's button opens the tool's page at that answer.
   await page.locator("#uncLine").getByRole("button", { name: "Go to them in step 2" }).click();
   await expect(page.locator("#askH")).toHaveText("Microsoft 365");
@@ -268,15 +269,15 @@ test("phase 6 (trust): a check resting on an answer we filled in says so, in the
   await expect(safe).toHaveText("Safe to use: OK");
   // Free to leave and Someone in charge still rest on our research (where it is kept, and the export); confirming them
   // in More questions clears those too, by a different answer this time.
-  await expect(page.locator("#liveLights .pill.unconf")).not.toHaveCount(0);
+  await expect(page.locator("#liveLights .chk.unconf")).not.toHaveCount(0);
   await page.locator("#liveLights [data-confirm]").click();
   expect(await page.evaluate(() => document.activeElement.name)).toMatch(/^where-/);
   await page.evaluate(() => { const t = state.tools[0]; ["where", "based", "exp", "open"].forEach((f) => { if (isPre(t, f)) { const r = document.querySelector(`input[name="${f}-${t.key}"]:checked`); r.click(); } }); });
-  await expect(page.locator("#liveLights .pill.unconf")).toHaveCount(0);
+  await expect(page.locator("#liveLights .chk.unconf")).toHaveCount(0);
   await expect(page.locator("#liveLights [data-confirm]")).toHaveCount(0);
   await expect(page.locator("details.moredetail > summary")).not.toContainText("we filled in to check");
   await page.evaluate(() => go(4));
-  await expect(page.locator(".lstrip li", { hasText: "Microsoft 365" }).locator(".mk.unc")).toHaveCount(0);
+  await expect(page.locator(".tblocks .tblock", { has: page.locator(":scope > :is(h3,h4)", { hasText: /^Microsoft 365$/ }) }).locator(".chk.unconf")).toHaveCount(0); // 9 Dec, Paul's test of 3.8.0 (W48-19)
   await expect(page.locator("#uncLine")).toHaveCount(0);
   // The lights themselves never changed.
   expect(await page.evaluate(() => state.tools.map((t) => CHECKS.map((c) => checkVal(t, c[0]))))).toEqual(before);
@@ -307,12 +308,12 @@ for (const scheme of ["light", "dark"]) for (const width of [320, 555, 1100]) {
     expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await toTool(page, 0);
-    await expect(page.locator("#liveLights .pill.unconf").first()).toBeVisible();
+    await expect(page.locator("#liveLights .chk.unconf").first()).toBeVisible();
     r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.evaluate(() => go(4));
-    await expect(page.locator(".mk.unc").first()).toBeAttached();
+    await expect(page.locator(".tblocks .chk.unconf").first()).toBeAttached(); // 9 Dec, Paul's test of 3.8.0 (W48-19): the blocks, not the grid, for 4 tools or fewer
     r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -334,11 +335,11 @@ test("phase 6 (question-first): a role typed for one tool is a button for the ne
   await expect(page.locator("#qfo-" + keys[1])).toHaveValue("Treasurer");
   expect(await page.evaluate(() => state.tools.map((t) => t.owner))).toEqual(["Treasurer", "Treasurer", ""]);
   await expect(page.locator("#qfCount")).toHaveText(/\. This question is answered for 2 of 3 tools\./);
-  // The grid's suggestions follow a box once it is left, too.
-  await page.evaluate(() => { state.qmode = false; state.grid = true; render(); });
-  await page.fill(`[data-owner="${keys[2]}"]`, "Office manager");
+  // 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026); the role buttons follow a box once it is
+  // left, here in question-first (replaces the grid's suggestions, like for like).
+  await page.fill(`#qfo-${keys[2]}`, "Office manager");
   await page.keyboard.press("Tab");
-  expect(await page.locator("#roleList option").evaluateAll((o) => o.map((x) => x.value))).toEqual(["Treasurer", "Office manager"]);
+  await expect(page.locator(`#qfo-${keys[0]}`).locator("xpath=..").locator(".rchip")).toHaveText(["Treasurer", "Office manager"]);
 });
 
 test("phase 6 (question-first): the top of the screen says only what is the same for every tool on it", async ({ page }) => {

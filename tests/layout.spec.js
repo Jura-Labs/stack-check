@@ -4,7 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const { watchErrors, fresh, step, matters, openDetail } = require("./helpers");
 
-const order = (page) => page.$$eval("#view h2", (hs) => hs.map((h) => h.id));
+const order = (page) => page.$$eval('#view h1, #view h2:not([data-was="3"])', (hs) => hs.map((h) => h.id)); // 9 Dec fix round (W48-19, a11y M1): a section written as h3 is now an h2; the order is of the screen's own sections, as before // 9 Dec design review (W48-19, item 11): each screen's heading is its h1
 
 // 3.0: the map (old step 4) is now the last section of the results, after the folded extras.
 test("Decide: summary first, the board panel before the folded extras, and the map at the end", async ({ page }) => {
@@ -50,7 +50,17 @@ test("Decide is much shorter: under 10 laptop screens for the example, before th
   // 3.3: the plan is cards in three columns with a progress line, so What to do may take up to two screens.
   // 3.5 r3 (decision 1, F4, F9, F16): it now also holds "Start with this", a "Linked to your priority" line under the
   // lines a priority touches, and every reason in Worth a look (2.1 screens for the example), so up to two and a half.
-  expect(todo).toBeLessThan(2.5);
+  // 9 Dec design review (W48-19), 3.8.0 stage A: body text went from 15px to 17px, so the same content is taller (2.59
+  // screens); up to 2.7 until the results top is simplified (items 10 and 13).
+  // 9 Dec design review (W48-19, items 10 and 15): the drawing of each tool's checks moved below the plan as one list
+  // with the checks' names as column heads (2.71 screens), so up to 2.8; what this limit was for, the plan near the top,
+  // is now checked directly: the first action starts within the first laptop screen (it was at 1.39 screens in 3.7.0).
+  // 3.8.0 release: on CI (Linux fonts, wider than macOS) the same page measures 2.90 screens, so up to 3.0; the first
+  // action's position below is the check that matters.
+  expect(todo).toBeLessThan(3.0);
+  const firstAction = await page.evaluate(() => document.querySelector("section.todo li.pcard").getBoundingClientRect().top / window.innerHeight);
+  console.log(`layout: the first action starts at ${firstAction.toFixed(2)} screens`);
+  expect(firstAction).toBeLessThan(1);
   // 3.2: How each tool is doing now sits above What to do; measured and logged (no limit agreed yet).
   const top = await page.evaluate(() => document.querySelector("section.todo").getBoundingClientRect().bottom / window.innerHeight);
   console.log(`layout: the health table and What to do end at ${top.toFixed(2)} screens from the top of the page`);
@@ -63,7 +73,10 @@ test("Decide is much shorter: under 10 laptop screens for the example, before th
   // detail. The opened fold itself is measured instead, against the same limit.
   const screens = await page.evaluate(() => document.querySelector("details.detail").getBoundingClientRect().height / window.innerHeight);
   console.log(`layout: the opened detail fold is ${screens.toFixed(2)} screens`);
-  expect(screens).toBeLessThan(12);
+  // 9 Dec brand round (W48-19): the brand's type scale (h2 26px, h3 20px at 1.3) makes the fold 10.78 screens here and
+  // 12.07 with Linux-width body fonts (11.99 before the round, against 12), so up to 12.5. The first action's position
+  // above is still the check that matters.
+  expect(screens).toBeLessThan(12.5);
 });
 
 test("Decide: the folded extras start closed, stay open across redraws, and advice is announced", async ({ page }) => {
@@ -163,22 +176,40 @@ test("print: Decide leaves out the folded extras; Your data prints the map and t
 });
 
 
-// Paul, 30 Sep: dark by default, with a switch to light that is remembered in this browser.
-test("the page starts dark, the switch goes to light and back, and the choice is remembered", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await fresh(page);
-  const btn = page.locator("#themeBtn");
+// 9 Dec design review (W48-19), 3.8.0 (Paul, 9 Dec 2026): the theme follows the device's setting, light where none is
+// set (it was dark for everyone from 30 Sep); the switch still goes to light and back, and a choice made with it is
+// remembered and wins over the device. Replaces "the page starts dark", like for like.
+test("the page follows the device's theme, the switch goes to the other and back, and the choice is remembered", async ({ page }) => {
   const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await fresh(page);
   expect(await theme()).toBe("dark");
-  await expect(btn).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#themeBtn")).toHaveAttribute("aria-pressed", "true");
   const dark = await bg();
-  await btn.click();
-  await expect(btn).toHaveAttribute("aria-pressed", "false");
-  expect(await theme()).toBe("light");
-  expect(await bg()).not.toBe(dark);
+  await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
   expect(await theme()).toBe("light");
-  await page.locator("#themeBtn").click();
+  // With no setting from the device the page is light.
+  await page.emulateMedia({ colorScheme: "no-preference" });
+  await page.reload();
+  expect(await theme()).toBe("light");
+  const btn = page.locator("#themeBtn");
+  await expect(btn).toHaveAttribute("aria-pressed", "false");
+  const light = await bg();
+  expect(light).not.toBe(dark);
+  await btn.click();
+  await expect(btn).toHaveAttribute("aria-pressed", "true");
+  expect(await theme()).toBe("dark");
   expect(await bg()).toBe(dark);
+  // The choice is remembered, and wins over a light device.
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  expect(await theme()).toBe("dark");
+  await page.locator("#themeBtn").click();
+  expect(await bg()).toBe(light);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  expect(await theme()).toBe("light");
+  expect(await bg()).toBe(light); // the light page, not the stylesheet's dark block for a dark device
 });

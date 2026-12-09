@@ -15,7 +15,9 @@ other than its own files and `analytics.juralabs.org`.
 
 ## What does reach a server
 
-- **The page itself**, from GitHub Pages, as for any website.
+- **The page itself**, from GitHub Pages, as for any website. That includes one font file
+  (Montserrat, for headings, in `assets/fonts/`): it comes from the same site as the page, and the
+  Content Security Policy (`font-src 'self'`) allows fonts from nowhere else.
 - **A visit count**: Umami, hosted by Jura Labs in the EU, records that the
   page was visited, with the page address (never its query or hash), the
   page title, the referring site, screen size and browser language. It sets

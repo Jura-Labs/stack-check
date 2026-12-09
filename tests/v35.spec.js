@@ -37,11 +37,11 @@ test("item 1: the worked example: plan, tiles and summary agree (7 to fix, 1 dec
   // An AI decision line has the options under it.
   expect(pb.secs[1].options).toHaveLength(3);
   // The health table and its chips still count tools: 5 need something, 4 are fine.
-  await expect(page.locator('[data-hf="act"]')).toHaveText("Needs something (5)");
-  await expect(page.locator('[data-hf="ok"]')).toHaveText("No action needed (4)");
-  await expect(page.locator("section.todo p.lead")).toHaveText("5 of your 9 tools need attention. 4 are fine.");
+  await expect(page.locator('tr[data-hrow="act"]')).toHaveCount(5); // 9 Dec fix round (W48-19, design item 15: the table's rows; the filter chips are gone)
+  await expect(page.locator('tr[data-hrow="ok"]')).toHaveCount(4);
+  await expect(page.locator("section.todo p.lead")).toHaveText("4 of your 9 tools are fine. 5 need attention."); // 9 Dec design review (W48-19, item 10): what is fine first
   // 3.5 r3 (text review no. 1): no "across N tools" (it counted five while the lines named six).
-  await expect(page.locator("section.todo p.small").filter({ hasText: /^10 actions\./ })).toHaveText("10 actions. Ticking marks the job as done. To update the checks, change your answer in step 2.");
+  await expect(page.locator("section.todo p.small").filter({ hasText: /^10 actions\./ })).toContainText("10 actions. Ticking marks the job as done. To update the checks, change your answer in step 2."); // 9 Dec design review (W48-19, item 10): one line with the progress
 });
 
 test("item 1: a charity with grouped lines, an organisation card and a decision after a fix: the three agree", async ({ page }) => {
@@ -71,7 +71,7 @@ test("item 1: a charity with grouped lines, an organisation card and a decision 
   expect(pb.secs[1].options).toHaveLength(3);
   expect(board).not.toMatch(/Also on our list|To decide after the fix|Also to decide|for everyone in these/);
   // The tools are counted by the chips: Zoom, Slack, Xero, Canva, ChatGPT and Sage need something.
-  await expect(page.locator('[data-hf="act"]')).toHaveText("Needs something (6)");
+  await expect(page.locator('tr[data-hrow="act"]')).toHaveCount(6); // 9 Dec fix round (W48-19, design item 15)
 });
 
 test("item 1: a sole trader's plan, tiles and summary agree; the recovery codes are this year", async ({ page }) => {
@@ -99,10 +99,9 @@ test("item 2: a half-answered tool is left out of the plan, health table, glance
   ]);
   expect(await page.evaluate(() => state.tools.map((t) => [answered(t), essentialsDone(t)]))).toEqual([[true, true], [true, false], [true, true]]);
   await results(page);
-  const banner = page.locator("#view > .banner");
+  const banner = page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */;
   // 3.5 r3 (F2): the banner names the tools not fully answered.
-  await expect(banner).toContainText("Not answered yet: Zoom.");
-  await expect(banner).toContainText("It still has questions to answer, so it is not checked yet.");
+  await expect(banner).toContainText("Zoom is still to do."); // 9 Dec fix round (W48-19, walk-through item 9)
   const plan = await readPlan(page);
   expect(plan.flatMap((c) => c.lines.map((l) => l.text)).filter((t) => /Zoom/.test(t))).toEqual([]);
   expect(await page.$$eval("table.health tr[data-hrow] th", (ths) => ths.map((th) => th.firstChild.textContent))).toEqual(["Trello", "Canva"]);
@@ -122,7 +121,7 @@ test("item 2: a half-answered tool is left out of the plan, health table, glance
   await page.click(`label[for="copy-${k}-0"]`); // Yes, and we have tried it
   expect(await page.evaluate(() => essentialsDone(state.tools[1]))).toBe(true);
   await results(page);
-  await expect(page.locator("#view > .banner")).toHaveCount(0);
+  await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toHaveCount(0);
   const plan2 = await readPlan(page);
   expect(plan2[0].lines.map((l) => l.text)).toContain("Zoom: Turn on two-step sign-in (MFA) for everyone, so a password alone is not enough.");
   await kindsAgree(page, "answered");
@@ -135,8 +134,8 @@ test("item 2: a device and an app can be finished through their own questions, a
   ]);
   expect(await page.evaluate(() => state.tools.map(essentialsDone))).toEqual([false, false]);
   await results(page);
-  await expect(page.locator("#view > .banner")).toContainText("Not answered yet: Laptops on Windows 10, KeePassXC. They still have questions to answer, so they are not checked yet."); // 3.5 r3 (F2)
-  await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
+  await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toContainText("Laptops on Windows 10 and KeePassXC are still to do."); // 9 Dec fix round (W48-19, walk-through item 9) // 3.5 r3 (F2)
+  await expect(page.locator("#notYet")).toContainText("Answer the questions for at least one tool to see what to do."); // 9 Dec, Paul's test of 3.8.0 (W48-19): one line, the banner
   await page.click("#finish");
   await page.waitForFunction(() => state.step === 3);
   const [d, a] = await page.evaluate(() => state.tools.map((t) => t.key));
@@ -151,7 +150,7 @@ test("item 2: a device and an app can be finished through their own questions, a
   await page.click(`label[for="depend-${a}-1"]`);
   expect(await page.evaluate(() => [state.tools[1].signin, essentialsDone(state.tools[1])])).toEqual(["Not offered", true]);
   await results(page);
-  await expect(page.locator("#view > .banner")).toHaveCount(0);
+  await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toHaveCount(0);
   const { plan } = await kindsAgree(page, "device and app");
   expect(plan[0].lines.map((l) => l.text)).toEqual(expect.arrayContaining([
     "Laptops on Windows 10: Some no longer get security updates: move them to a system that does, or replace them.",
@@ -201,12 +200,12 @@ test("item 3: Worth a look lists the tools with no action needed and an amber, e
   await page.waitForFunction(() => state.step === 4);
   // From the example's lights (register rows): Zoom Pro AGAAA and Canva GGAGN are No action needed with an amber.
   const worth = page.locator("section.todo .worthlook");
-  await expect(worth.locator("h3")).toHaveText("Worth a look");
+  await expect(worth.locator(":is(h2,h3)")).toHaveText("Worth a look");
   expect(await worth.locator("li b").allTextContents()).toEqual(["Zoom Pro:", "Canva:"]);
   for (const li of await worth.locator("li").all()) expect((await li.textContent()).split(": ").slice(1).join(": ").length).toBeGreaterThan(0);
   // The old list in the detail is gone; "No action needed:" names every tool that is fine.
   await openDetail(page);
-  await expect(page.locator("details.detail h3", { hasText: /^Worth a look$/ })).toHaveCount(0);
+  await expect(page.locator("details.detail :is(h2,h3)", { hasText: /^Worth a look$/ })).toHaveCount(0);
   await expect(page.locator("section.todo p.small").filter({ hasText: /^No action needed:/ })).toHaveText("No action needed: Zoom Pro, Canva, Donor CRM (UK-hosted), Plausible Analytics.");
   // A tool with no action needed and a red but no amber is not listed; one with only an amber value is.
   await own(page, "nonprofit", [{ lib: "canva", a: ok({ value: "Red" }) }, { lib: "xero", a: ok({ value: "Amber" }) }, { lib: "trello", a: OK }]);
@@ -239,7 +238,7 @@ async function tryExample(page) {
   expect(await page.evaluate(() => [state.mode, state.prio.money, !!state.pace, state.how.call])).toEqual(["example", "High", true, "Yes"]);
   await page.click("#howNext");
   await page.waitForFunction(() => state.step === 4);
-  await expect(page.locator("section.todo p.small.muted").filter({ hasText: "This is the example" })).toHaveText("This is the example: you can tick actions to see how the plan works, but nothing is saved.");
+  await expect(page.locator("section.todo .planmeta .muted").filter({ hasText: "This is the example" })).toHaveText("This is the example: you can tick actions to see how the plan works, but nothing is saved."); // 9 Dec design review (W48-19, item 10): in the plan's one line
   const box = page.locator("section.todo input[data-done]").first();
   await box.check();
   await expect(box).toBeChecked();
@@ -304,7 +303,8 @@ test("item 5: a ticked decision stays ticked when the place changes its words (U
 // ---------- 6. Phone: the health table as cards, and the key above the glance boxes ----------
 test("item 6: at 390px the health table is one card per tool, each check named, with no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await own(page, "nonprofit", [{ lib: "zoom", a: ok({ signin: "No" }) }, { lib: "canva", a: OK }, { lib: "sage-accounting", a: ok({ exp: "No", copy: "No" }) }]);
+  // 9 Dec brand round (W48-19): the table shows from five tools (four or fewer are drawn as blocks), so five tools here.
+  await own(page, "nonprofit", [{ lib: "zoom", a: ok({ signin: "No" }) }, { lib: "canva", a: OK }, { lib: "sage-accounting", a: ok({ exp: "No", copy: "No" }) }, { lib: "mailchimp", a: OK }, { lib: "trello", a: OK }]);
   await results(page);
   const t = await page.evaluate(() => {
     const tb = document.querySelector("table.health"), head = tb.querySelector("thead").getBoundingClientRect();
@@ -315,7 +315,7 @@ test("item 6: at 390px the health table is one card per tool, each check named, 
     };
   });
   expect(t.head).toEqual([1, 1]);
-  expect(t.rows).toHaveLength(3);
+  expect(t.rows).toHaveLength(5);
   for (const [disp, tds] of t.rows) {
     expect(disp).toBe("block");
     expect(tds.map((x) => x[0])).toEqual(["Safe to use", "Someone in charge", "Free to leave", "Worth the cost", "Fits our values", "What to do"]);
@@ -441,7 +441,10 @@ test("item 8: the currency chosen on the start screen survives a look at the exa
 test("item 8: on a first visit, the step bar starts your own empty list; What to do with no tools says to add them", async ({ page }) => {
   await fresh(page);
   expect(await page.evaluate(() => [state.mode, state.step])).toEqual(["example", 0]);
-  await page.click("#nav3");
+  // 9 Dec design review (W48-19, item 9): the start screen shows no step bar; its buttons keep their rule (a first visit
+  // starts the person's own list), checked here by pressing the hidden button from script.
+  await expect(page.locator("nav.steps")).toBeHidden();
+  await page.evaluate(() => document.getElementById("nav3").click());
   await page.waitForFunction(() => state.step === 4);
   expect(await page.evaluate(() => [state.mode, state.tools.length])).toEqual(["own", 0]);
   await expect(page.locator("#exampleBanner")).toBeHidden();
@@ -460,7 +463,10 @@ test("item 8: with a list saved, the step bar from the start screen after the ex
   await page.click("#seeExample");
   await page.waitForFunction(() => state.mode === "example" && state.step === 4);
   await page.evaluate(() => go(0));
-  await page.click("#nav1");
+  // 9 Dec design review (W48-19, item 9): the start screen shows no step bar; its buttons keep their rule (a first visit
+  // starts the person's own list), checked here by pressing the hidden button from script.
+  await expect(page.locator("nav.steps")).toBeHidden();
+  await page.evaluate(() => document.getElementById("nav1").click());
   await page.waitForFunction(() => state.step === 2);
   expect(await page.evaluate(() => [state.mode, state.tools.map((t) => t.name)])).toEqual(["own", ["Canva"]]);
 });

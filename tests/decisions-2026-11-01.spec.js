@@ -85,7 +85,7 @@ test("11a (amended 8 Dec 2026): no '2-hour' anywhere; the start screen says when
   await fresh(page);
   await expect(page.locator("body")).not.toContainText("2-hour");
   // Five key tools at about 3 minutes each, and the list first: about 20 minutes (Paul, 8 Dec 2026, fix round).
-  await expect(page.locator("#view")).toContainText("See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can.");
+  await expect(page.locator("#view")).toContainText("It helps you see where your data is kept, what suppliers say about AI and how hard it would be to leave. First results take about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can."); // 9 Dec brand round (W48-19): the benefit first (claims row 93), then the time
   await expect(page.locator("#view")).not.toContainText("10 tools take");
   await page.click("#startNew");
   await step(page, 1); // 3.0: the list of tools follows What matters to us
@@ -134,7 +134,7 @@ test("11c: Welcome back gives the time for the tools not yet answered", async ({
     state.tools = ["xero", "canva", "trello", "asana"].map((id, i) => i === 0 ? Object.assign(fromLib(BYID[id]), done) : fromLib(BYID[id]));
     state.step = 0; save(); render();
   });
-  await expect(page.locator("#startH")).toHaveText("Welcome back");
+  await expect(page.locator("#view .hero")).toContainText("Welcome back."); // 9 Dec design review (W48-19, item 9): the slogan is the heading
   await expect(page.locator("#view")).toContainText(": the 3 tools still to answer take about 9 minutes."); // 3.2: plain wording
   await expect(page.locator("#view")).not.toContainText("10 tools take");
 });
@@ -196,11 +196,11 @@ test("8: a card never recommends the tool it is for", async ({ page }) => {
   });
   await step(page, 3);
   // LibreOffice: the Documents card is built around LibreOffice, so it is not shown.
-  await expect(page.locator(".card h3", { hasText: "Documents" })).toHaveCount(0);
-  const meet = page.locator(".card", { has: page.locator("h3", { hasText: "Meetings" }) });
+  await expect(page.locator(".card :is(h2,h3)", { hasText: "Documents" })).toHaveCount(0);
+  const meet = page.locator(".card", { has: page.locator(":is(h2,h3)", { hasText: "Meetings" }) });
   await expect(meet).toHaveCount(1);
   await expect(meet).not.toContainText("Jitsi: open source");
-  const pw = page.locator(".card", { has: page.locator("h3", { hasText: "Passwords" }) });
+  const pw = page.locator(".card", { has: page.locator(":is(h2,h3)", { hasText: "Passwords" }) });
   await expect(pw).not.toContainText("Bitwarden Teams");
   await expect(pw).toContainText("KeePassXC");
 });

@@ -35,7 +35,7 @@ async function walkOrg(page, where) {
 }
 
 test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
-  // 3.2: the walk now ticks a tool in each of the ten jobs and fills the grid too, so it takes longer.
+  // 3.2: the walk now ticks a tool in each of the ten jobs and fills the grid too, so it takes longer (3.8.0: question-first in place of the grid).
   test.setTimeout(180000);
   const requests = [];
   page.on("request", (r) => requests.push({ url: r.url(), headers: JSON.stringify(r.headers()), body: r.postData() || "" }));
@@ -149,19 +149,27 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
     for (let k = 0; k < n; k++) await page.locator(`#view input[name="${g}"]`).nth(k).evaluate((e) => e.click());
   }
 
-  // 3.2: the grid, from the questions: the marker in every "Who is responsible" field, and a choice in every row's
-  // answers (the second option, so each answer changes).
+  // 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026), so the second way to
+  // answer walked here is question-first, like for like: the marker in every "Who is responsible" box, and a choice
+  // for every tool in every question (the second option, so each answer changes).
   await step(page, 2);
-  await page.click("#toGrid");
-  await expect(page.locator("table.grid")).toBeVisible();
-  const owners = page.locator("#view [data-owner]");
-  expect(await owners.count(), "grid owner fields").toBe(n);
-  for (const o of await owners.all()) await o.fill(MARKER + " grid");
-  const segs = await page.locator("#view .seg").count();
-  expect(segs, "grid answer groups").toBeGreaterThan(0);
-  for (let k = 0; k < segs; k++) await page.locator("#view .seg").nth(k).locator('input[type="radio"]').nth(1).evaluate((e) => e.click());
-  expect(await page.evaluate(() => JSON.stringify(localStorage)), "the grid's answers are kept").toContain(MARKER + " grid");
-  await page.click("#gridDone");
+  await page.click("#toQF");
+  await expect(page.locator("#qfH")).toBeVisible();
+  let qsWalked = 0, qfOwners = 0, qfGroups = 0;
+  for (let guard = 0; guard < 40 && (await page.locator("#qfH").count()); guard++) {
+    const owners = page.locator("#view [data-qfo]");
+    for (const o of await owners.all()) { await o.fill(MARKER + " qf"); qfOwners++; }
+    for (const g of await page.$$eval('#view .qftools input[type="radio"]', (els) => [...new Set(els.map((e) => e.name))])) {
+      const opts = page.locator(`#view .qftools input[name="${g}"]`);
+      if ((await opts.count()) > 1) { await opts.nth(1).evaluate((e) => e.click()); qfGroups++; }
+    }
+    qsWalked++;
+    await page.click("#qfNext");
+  }
+  expect(qfOwners, "question-first owner boxes").toBe(n);
+  expect(qfGroups, "question-first answer groups").toBeGreaterThan(0);
+  expect(qsWalked, "questions walked").toBeGreaterThan(5);
+  expect(await page.evaluate(() => JSON.stringify(localStorage)), "question-first answers are kept").toContain(MARKER + " qf");
   // 3.5 r3 (decision 2): How we work is offered until it is answered or skipped; here it is left with See what to do.
   await page.click("#howNext");
   await page.waitForFunction(() => state.step === 4);
@@ -172,10 +180,14 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   const whys = page.locator("#view [data-hwhy]");
   expect(await whys.count(), "Why buttons").toBeGreaterThan(0);
   for (const w of await whys.all()) await w.click();
-  const filters = page.locator("#view [data-hf]");
-  expect(await filters.count(), "health filters").toBe(3);
-  for (const f of await filters.all()) await f.click();
-  await page.evaluate(() => { state.grid = false; }); // back to one tool at a time for the rest of the walk
+  // 9 Dec fix round (W48-19, design item 15): the health table has no filters now; every Why above is still pressed.
+  expect(await page.locator("#view [data-hf]").count(), "health filters").toBe(0);
+  // 9 Dec fix round (W48-19, walk-through items 1 and 5): the set-up line's button on What to do, to the set-up at the top
+  // of step 1 (where every place, Europe and its countries included, was walked above).
+  await step(page, 3);
+  await page.click("#setChange");
+  await expect(page.locator('details[data-fold1="org"]')).toHaveAttribute("open", "");
+  await page.evaluate(() => { state.qmode = false; }); // back to one tool at a time for the rest of the walk
 
   // Steps 3 and 4: every text field there too.
   for (const s of [3, 4]) {
@@ -203,6 +215,23 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   await expect(page.locator("#panel-layers")).toBeVisible();
   await page.click("#tab-holders");
   await expect(page.locator("#panel-holders")).toBeVisible();
+
+  // 9 Dec design review (W48-19, 3.8.0): the new controls send nothing either: the footer's moved texts, the theme
+  // switch, the feedback strip (which shows only check names and words) and, from the start screen, "Set up for" and
+  // "Carry on where you left off".
+  await page.click("#footFacts");
+  await page.click("#hwBack");
+  await page.click("#footLicence");
+  await page.click("#hwBack");
+  await page.click("#themeBtn");
+  await page.click("#themeBtn");
+  const strip = await page.evaluate(() => { const s = document.getElementById("soFarText"); return s ? s.textContent : ""; });
+  expect(strip).not.toContain(MARKER);
+  await page.evaluate(() => go(0));
+  const setup = page.locator("details.setup > summary");
+  if (await setup.count()) await setup.click();
+  await page.click("#carryOn");
+  await step(page, 3);
 
   // The marker was really entered: it is in this browser's storage...
   const stored = await page.evaluate(() => JSON.stringify(localStorage));

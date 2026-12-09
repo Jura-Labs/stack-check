@@ -93,7 +93,7 @@ test("key tools (Paul's decision): choosing one is the person's answer, Critical
   await fresh(page);
   await ownList(page, [{ lib: "microsoft-365" }, { lib: "zoom", a: { depend: "Important" } }, { lib: "xero", a: { depend: "Critical" } }, { lib: "canva" }]);
   await page.evaluate(() => { go(2); state.review = true; render(); });
-  await expect(page.locator("#topHint")).toContainText("Choosing one answers “How much do you rely on it?” for it.");
+  await expect(page.locator("#topHint")).toHaveText("Choose up to five you could not manage without for a week. We ask about those first, and you can see results after them."); // 9 Dec fix round (W48-19), walk-through item 7: the build note is gone
   const chip = (name) => page.locator("[data-top]", { hasText: name });
   for (const n of ["Microsoft 365", "Zoom", "Xero", "Canva"]) await chip(n).click();
   const dep = () => page.evaluate(() => state.tools.map((t) => [t.name, t.depend, isPre(t, "depend"), (t.pre || "").includes("depend")]));
@@ -136,9 +136,13 @@ test("item 7: counts leave out answers we filled in; question-first counts this 
   await page.evaluate(() => { state.all = { account: "Organisation", admins: "Two or more" }; applyAllDefaults(); });
   await toTool(page, 0);
   // Two answers are filled in (account, access): neither counts until the person answers.
-  await expect(page.locator("#askCount")).toHaveText(/^Tool 1 of 2\. 0 of \d+ questions answered\./);
+  // 9 Dec design review (W48-19, item 8): the card's top says "Tool N of M" only; what is answered shows in the list of tools under the questions and in the step bar.
+  // Filled-in answers still do not count: the tool is not marked answered until the person answers.
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 2");
+  await expect(page.locator('[data-jump="0"]')).not.toHaveClass(/done/);
   await page.getByRole("group", { name: "Whose name is the account in?" }).locator("label", { hasText: "The organisation's" }).click();
-  await expect(page.locator("#askCount")).toHaveText(/^Tool 1 of 2\. 1 of \d+ questions answered\./);
+  await expect(page.locator('[data-jump="0"]')).not.toHaveClass(/done/);
+  await expect(page.locator("#nav2 .sub")).toHaveText("0 of 2 answered");
   await page.evaluate(() => { state.qmode = true; state.qf = "admins"; render(); });
   await expect(page.locator("#qfCount")).toHaveText("Question 3 of 9. This question is answered for 0 of 2 tools. 2 more were filled in by us: check them.");
   await expect(page.locator("#qfCount")).not.toContainText("tools answered");
@@ -161,7 +165,7 @@ test("item 5: the first results open at What to do; on a phone a long list still
   await page.waitForFunction(() => state.step === 4);
   await expect(page.locator("#todoH")).toBeFocused();
   const ny = page.locator("#notYet");
-  await expect(ny).toContainText("12 tools not answered yet. They are not checked yet.");
+  await expect(ny).toContainText("12 tools are still to do."); // 9 Dec fix round (W48-19), walk-through item 9
   await expect(ny.locator("details > summary")).toHaveText("Which ones");
   await expect(ny.locator("details p")).toBeHidden();
   await ny.locator("details > summary").click();
@@ -169,7 +173,7 @@ test("item 5: the first results open at What to do; on a phone a long list still
   // Wider: the names are said in full, as before.
   await page.setViewportSize({ width: 1100, height: 800 });
   await page.evaluate(() => render());
-  await expect(page.locator("#notYet")).toContainText("Not answered yet: Mailchimp, Xero");
+  await expect(page.locator("#notYet")).toContainText("Mailchimp, Xero, "); // 9 Dec fix round (W48-19), walk-through item 9: "X, Y and Z are still to do."
   expect(errors).toEqual([]);
 });
 
@@ -196,7 +200,7 @@ test("item 6: two steps that come after a fix are numbered, not run together", a
   expect(r.a).toBe("Fix it ourselves, now");
   expect(r.notes.join(" ")).toMatch(/After the fix, there are 2 This year actions: 1\. .+\. 2\. .+\.$/);
   expect(r.notes.join(" ")).not.toContain("shows Problem");
-  await expect(page.locator("#gaps summary")).toHaveText("Problems that get an action once the first fix is done (1)");
+  await expect(page.locator("#gaps summary")).toHaveText("What comes after the first fix (1)"); // 9 Dec design review (W48-19): the heading in warmer words
 });
 
 test("item 9: the summary reads on its own: counts of the tools answered, critical tools and devices apart, whose job, which fix", async ({ page }) => {
@@ -254,7 +258,7 @@ test("item 16: with nothing to fix now, the verdict counts the plan's actions; W
 
 test("item 10: the list's group headings and a sole trader's account words follow who it is for; stored values unchanged", async ({ page }) => {
   await fresh(page);
-  const heads = async (org) => { await ownList(page, [], org); await page.evaluate(() => { go(2); state.allJobs = true; render(); }); return page.locator(".group h3").allTextContents(); };
+  const heads = async (org) => { await ownList(page, [], org); await page.evaluate(() => { go(2); state.allJobs = true; render(); }); return page.locator(".group :is(h2,h3)").allTextContents(); };
   const n = await heads("nonprofit");
   expect(n).toContain("Supporters and fundraising");
   expect(n).toContain("Staff, payroll and HR");
@@ -325,12 +329,12 @@ test("item 8: two tools with nobody responsible share one card and one line; ear
   expect(before.map((x) => x[5])).toEqual(["Name someone responsible.", "Name someone responsible.", "Name someone responsible. Give a second person full access."]);
   // A tick saved on Zoom's "Name someone responsible." part, and on Dropbox's whole step, before the line was grouped.
   await page.evaluate(() => { const z = state.tools[2], d = state.tools[0]; state.done = { [djb("t0|" + z.key + "|o")]: true, [djb("t0|" + d.key + "|o")]: true }; go(4); });
-  const card = page.locator("ol.prio > li", { has: page.locator("h3", { hasText: "Nobody is responsible for 3 tools" }) });
+  const card = page.locator("ol.prio > li", { has: page.locator(":is(h2,h3)", { hasText: "Nobody is responsible for 3 tools" }) });
   await expect(card).toHaveCount(1);
   await expect(card).toContainText("Dropbox, Canva, Zoom.");
   await expect(card).toContainText("Name someone responsible for each.");
   await expect(card).toContainText("Whoever runs the charity day to day");
-  await expect(page.locator("ol.prio > li h3", { hasText: /^(Dropbox|Canva)$/ })).toHaveCount(0);
+  await expect(page.locator("ol.prio > li :is(h2,h3)", { hasText: /^(Dropbox|Canva)$/ })).toHaveCount(0);
   const r = await page.evaluate(() => ({ lines: planLines(state.tools.filter(scored)).map((l) => [l.id, l.text, lineDone(l)]), after: state.tools.map((t) => [action(t), safety(t), control(t), exitL(t), mission(t), nextStep(t)]),
     keys: Object.keys(state.done).filter((k) => state.done[k]), z: djb("owners|" + state.tools[2].key), d: djb("owners|" + state.tools[0].key), c: djb("owners|" + state.tools[1].key) }));
   expect(r.after).toEqual(before);

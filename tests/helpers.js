@@ -31,13 +31,17 @@ async function stubAnalytics(page) {
 }
 
 // A fresh visit: nothing saved from an earlier test.
-async function fresh(page) {
+// 9 Dec design review (W48-19, item 9): on the start screen "Who is this for?" and "Where are you based?" are folded
+// behind "Set up for: ... Change". fresh() opens that fold, as a person changing them would, so the tests written before
+// 3.8.0 reach the same controls; { folded: true } leaves it as a first visit shows it (tests/redesign-3.8.0.spec.js).
+async function fresh(page, opts = {}) {
   if (!page.analyticsSent) await stubAnalytics(page);
   await page.addInitScript(() => {
     try { if (!sessionStorage.getItem("sc-test-init")) { localStorage.clear(); sessionStorage.setItem("sc-test-init", "1"); } } catch (e) {}
   });
   await page.goto("/index.html");
   await page.waitForFunction(() => typeof render === "function" && !!document.querySelector("#view").children.length);
+  if (!opts.folded) await page.evaluate(() => { const d = document.querySelector('details[data-fold1="setup"]'); if (d) { d.open = true; FOLD1.setup = true; } });
 }
 
 // 3.1 has three steps in the bar: #nav1 the list of tools (state.step 2), #nav2 the questions (3),
@@ -50,7 +54,8 @@ async function step(page, n) {
   const m = SCREEN[n];
   // 3.5: on a first visit the step bar starts the person's own list (flow review). Tests that walk the example from
   // the start screen go to the screen directly, so they keep the example.
-  if (await page.evaluate(() => state.step === 0 && state.mode === "example")) await page.evaluate((m) => go(m), m);
+  // 9 Dec design review (W48-19, item 9): the start screen has no step bar, so from it the screen is opened directly.
+  if (await page.evaluate(() => state.step === 0)) await page.evaluate((m) => go(m), m);
   else await page.click(NAV[m]);
   await page.waitForFunction((m) => state.step === m, m);
   if (n === 4) await openDetail(page);
@@ -124,7 +129,7 @@ async function readPlan(page) {
     const g = document.querySelector(`section.todo .plan > .pcol.k${k}`);
     if (!g) return { k, shown: false, count: 0, lines: [] };
     return {
-      k, shown: true, count: +(g.querySelector("h3 .muted").textContent.match(/\((\d+)\)/) || [0, -1])[1], none: (g.querySelector("p.nonyet") || {}).textContent === "None yet",
+      k, shown: true, count: +(g.querySelector(":is(h2,h3) .muted").textContent.match(/\((\d+)\)/) || [0, -1])[1], none: (g.querySelector("p.nonyet") || {}).textContent === "None yet",
       lines: [...g.querySelectorAll("li.pcard")].map((li) => {
         const s = li.querySelector("label > span"), w = s.querySelector("span.muted"), c = li.querySelector("input[data-done]");
         return { text: s.childNodes[0].textContent.trim(), who: w ? w.textContent.replace(/^\(|\)$/g, "") : "", checked: c.checked, key: c.dataset.done };
@@ -144,12 +149,15 @@ async function kindsAgree(page, msg) {
   const sole = await page.evaluate(() => SOLE()), anyScored = await page.evaluate(() => state.tools.some(scored));
   const sums = await page.evaluate(() => { const ls = planLines(state.tools.filter(scored)); return [0, 1, 2].map((k) => ls.filter((l) => l.k === k).map(sumLine)); });
   const m = (s) => `${msg || ""} ${s}\n${b}`;
+  // 9 Dec, Paul's test of 3.8.0 (W48-19): the three kinds show once a tool is checked and there is an action of any kind; with none, one line.
+  const anyLines = sums.some((x) => x.length), planEmpty = await page.evaluate(() => { const e = document.querySelector("section.todo #planEmpty"); return e ? e.textContent : null; });
+  expect(planEmpty !== null, m("one line for a plan with no action")).toBe(anyScored && !anyLines);
   let total = 0, done = 0;
   for (const k of [0, 1, 2]) {
     const col = plan[k], sec = pb.secs[k], tile = tiles[2 + k];
     expect(sec, m(`summary section ${k + 2}`)).not.toBeNull();
     // W48-19 review (phase 2, item 4): the three columns are always shown once a tool is checked, "None yet" when empty.
-    expect(col.shown, m(`plan column ${k} is always shown`)).toBe(anyScored);
+    expect(col.shown, m(`plan column ${k} is always shown when there is an action`)).toBe(anyScored && anyLines);
     if (col.shown) expect(col.count, m(`plan column ${k} heading count`)).toBe(col.lines.length);
     if (col.shown) expect(col.none, m(`plan column ${k} says None yet when empty`)).toBe(!col.lines.length);
     expect(tile.num, m(`tile ${tile.label}`)).toBe(col.lines.length);
@@ -171,11 +179,14 @@ async function kindsAgree(page, msg) {
   return { plan, tiles, board: b, pb, total, done };
 }
 
-// The page's theme follows its own switch (theme.js: dark unless light was chosen), not the system colour scheme, so a
+// The page's theme follows the device unless the switch was used (theme.js, 3.8.0; it was dark unless light was chosen), so a
 // test for one scheme must choose it with the switch as a person would, and check it took (fix round, 8 Dec 2026: the
 // "light" axe runs had been dark).
 async function useTheme(page, scheme) {
   const now = () => page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+  // 3.8.0: with no choice made, the page follows a change of the device's setting a moment later; wait for that first, so
+  // the switch is not pressed at the same time (9 Dec design review, W48-19).
+  await page.waitForFunction((s) => document.documentElement.getAttribute("data-theme") === s, scheme, { timeout: 300 }).catch(() => {});
   if ((await now()) !== scheme) await page.click("#themeBtn");
   if ((await now()) !== scheme) throw new Error("the page did not switch to the " + scheme + " theme");
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));

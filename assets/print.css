@@ -27,3 +27,5 @@ details.maptable>summary{display:none}
 /* W48-19 review (phase 2): the small map is a button to the full map, which is printed; the strip of checks is printed. */
 .pmap,.comeback,.sumprev{display:none!important}
 .picture{display:block}
+/* 9 Dec fix round (W48-19): who it is set up for is printed, without its button. */
+.setline button{display:none!important}

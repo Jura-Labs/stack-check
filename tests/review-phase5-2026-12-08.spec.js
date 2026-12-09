@@ -29,7 +29,7 @@ test("phase 5a: the end of step 1 shows the list by job, and up to five key tool
   // The skip link goes to this screen's heading.
   await expect(page.locator("a.skip")).toHaveAttribute("href", "#revH");
   // Grouped by job, in the order of the jobs; a tool typed in comes last.
-  const heads = await page.locator(".revjob h4").allTextContents();
+  const heads = await page.locator(".revjob :is(h3,h4)").allTextContents();
   expect(heads[0]).toBe("Email, files and passwords");
   expect(heads[heads.length - 1]).toBe("Added by you");
   await expect(page.locator(".revjob").first()).toContainText("Microsoft 365");
@@ -80,7 +80,7 @@ test("phase 5b: step 2 starts with the key tools, after the questions for all to
   expect(await page.evaluate(() => state.tools.map((t) => t.name).slice(0, 4))).toEqual(["Zoom", "Mailchimp", "Xero", "Microsoft 365"]);
   await expect(page.locator("#allNext")).toHaveText("Next: Zoom");
   await page.click("#allNext");
-  await expect(page.locator("#askCount")).toContainText("Tool 1 of 11, key tool 1 of 3.");
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 11"); // 9 Dec design review (W48-19, item 8): the card's top says "Tool N of M" only; what is answered shows in the list of tools under the questions and in the step bar. Key tools come first, as before.
   await expect(page.locator(".quick")).toHaveCount(0);
   // At the last key tool, before the key tools are answered, there is no quick check yet.
   await page.evaluate(() => { state.cur = 2; render(); });
@@ -93,13 +93,13 @@ test("phase 5b: step 2 starts with the key tools, after the questions for all to
   await page.click("#quickGo");
   await page.waitForFunction(() => state.step === 4);
   // The results check the three, and say the rest are waiting: nothing implies they are fine.
-  await expect(page.locator("#notYet")).toContainText("Not answered yet:");
-  await expect(page.locator("section.todo p.lead")).toHaveText(/^(All 3 tools checked so far are working well\.|\d of the 3 tools checked so far needs? attention\.)/);
+  await expect(page.locator("#notYet")).toContainText("are still to do."); // 9 Dec fix round (W48-19, walk-through item 9)
+  await expect(page.locator("section.todo p.lead")).toHaveText(/^(All 3 tools checked so far are working well\.|All 3 tools checked so far are fine for now\. \d+ checks? (is|are) worth a look|\d of the 3 tools checked so far needs? attention\.)/);
   await expect(page.locator("section.todo")).not.toContainText("of your 11 tools");
   // Nothing on the page says all the tools are fine: "Yes" for the basics is said of the tools checked so far.
   await page.evaluate(() => { document.querySelectorAll("#view details").forEach((d) => { d.open = true; }); });
   const all = await page.locator("#view").innerText();
-  expect(all).not.toMatch(/All \d+ of your tools|of your 11 tools|Yes\. None of the|Your tools? (is|are) working well/);
+  expect(all).not.toMatch(/All \d+ of your tools|Both of your tools|of your 11 tools|Yes\. None of the|Your tools? (is|are) working well/);
   await expect(page.locator("#basicsH + p")).toHaveText(/^(So far, yes\. None of the 3 tools checked so far needs action now\. 8 tools are waiting for answers\.|\d of 3 tools needs? something doing\..*)$/);
   expect(await page.evaluate(() => state.tools.filter(scored).length)).toBe(3);
   expect(await page.evaluate(() => board())).toContain("8 tools are not answered yet and not included below.");
@@ -119,7 +119,7 @@ test("phase 5b: from the step bar, step 2 also starts with the key tools, on the
   expect(await page.evaluate(() => state.tools.map((t) => t.name).slice(0, 3))).toEqual(["Zoom", "Xero", "Microsoft 365"]);
   // The tool being looked at stays the one looked at; its place in the list has moved.
   await expect(page.locator("#askH")).toHaveText("Microsoft 365");
-  await expect(page.locator("#askCount")).toContainText("Tool 3 of 11.");
+  await expect(page.locator("#askCount")).toHaveText("Tool 3 of 11"); // 9 Dec design review (W48-19, item 8): the card's top says "Tool N of M" only; what is answered shows in the list of tools under the questions and in the step bar.
 });
 
 test("phase 5b: with no key tools the flow is as before, and the example skips the list's review", async ({ page }) => {
@@ -130,7 +130,7 @@ test("phase 5b: with no key tools the flow is as before, and the example skips t
   await page.click("#revNext");
   expect(await page.evaluate(() => state.tools.map((t) => t.name))).toEqual(["Xero", "Canva", "Volunteer rota"]);
   await page.click("#allNext");
-  await expect(page.locator("#askCount")).toContainText("Tool 1 of 3. ");
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 3"); // 9 Dec design review (W48-19, item 8): the card's top says "Tool N of M" only; what is answered shows in the list of tools under the questions and in the step bar.
   await expect(page.locator(".quick")).toHaveCount(0);
   // The example: Next goes straight to the questions, as before.
   await page.evaluate(() => { state = example(); go(2); });
@@ -141,7 +141,7 @@ test("phase 5b: with no key tools the flow is as before, and the example skips t
 
 test("phase 5c: the start screen says when the first results come, and choosing tools has no running total", async ({ page }) => {
   await fresh(page);
-  await expect(page.locator("#view")).toContainText("See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can.");
+  await expect(page.locator("#view")).toContainText("It helps you see where your data is kept, what suppliers say about AI and how hard it would be to leave. First results take about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can."); // 9 Dec brand round (W48-19): the benefit first (claims row 93), then the time
   expect(await page.evaluate(() => timeFor(TOP_MAX))).toBe("about 15 minutes");
 });
 
@@ -175,7 +175,7 @@ test("phase 5: a sole trader's and a cultural organisation's review use their ow
   await fresh(page);
   await listOf(page, ["xero", "mailchimp"], "sole");
   await page.click("#toAsk");
-  await expect(page.locator(".revjob h4").first()).toHaveText("Keeping in touch and newsletters");
+  await expect(page.locator(".revjob :is(h3,h4)").first()).toHaveText("Keeping in touch and newsletters");
   await expect(page.locator("#view")).toContainText("Accounts and invoices");
   await expect(page.locator("#view")).not.toContainText(/trustee|supporter|charity|staff/i);
   await listOf(page, ["xero"], "cci");

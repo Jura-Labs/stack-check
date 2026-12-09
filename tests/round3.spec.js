@@ -65,12 +65,13 @@ test("T2: the example: the lead's needs and fine add to 9, and the filter chips 
   await page.click("#seeExample");
   await page.waitForFunction(() => state.step === 4);
   const lead = await page.locator("section.todo p.lead").textContent();
-  const m = lead.match(/^(\d+) of your 9 tools need attention\. (\d+) are fine\.$/);
+  const m0 = lead.match(/^(\d+) of your 9 tools are fine\. (\d+) need attention\.$/); // 9 Dec design review (W48-19, item 10): what is fine first
+  const m = m0 && [m0[0], m0[2], m0[1]];
   expect(m, lead).not.toBeNull();
   expect(+m[1] + +m[2]).toBe(9);
   await openAll(page);
-  await expect(page.locator('[data-hf="act"]')).toHaveText(`Needs something (${m[1]})`);
-  await expect(page.locator('[data-hf="ok"]')).toHaveText(`No action needed (${m[2]})`);
+  expect(await page.locator('tr[data-hrow="act"]').count()).toBe(+m[1]); // 9 Dec fix round (W48-19), design item 15: the table's rows (the filter chip is gone)
+  expect(await page.locator('tr[data-hrow="ok"]').count()).toBe(+m[2]); // 9 Dec fix round (W48-19), design item 15: the table's rows (the filter chip is gone)
 });
 
 test("T3: no 'across N tools' that could disagree with the tools the lines name", async ({ page }) => {
@@ -101,13 +102,17 @@ test("T5: the step bar and the questions' header count the same, and the header 
   await ownState(page, "nonprofit", [{ lib: "mailchimp", a: BEST }, { lib: "xero" }, { lib: "canva" }]);
   await page.evaluate(() => go(3));
   await expect(page.locator("#nav2 .sub")).toHaveText("1 of 3 answered");
-  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 3. Answered: 8 of 9 questions. 1 of 3 tools answered.");
+  // 9 Dec design review (W48-19, item 8): the card's top says "Tool N of M" only; what is answered shows in the list of tools under the questions and in the step bar.
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 3");
+  await expect(page.locator('[data-jump="0"]')).toHaveClass(/done/);
   // F13: the last essential answer on a tool turns its header to Answered, without a redraw.
   await page.evaluate(() => { state.cur = 1; Object.assign(state.tools[1], { owner: "Lead", account: "Organisation", admins: "Two or more", data: "Personal", signin: "Yes", recovery: "Yes", copy: "Yes" }); render(); });
-  await expect(page.locator("#askCount")).toHaveText("Tool 2 of 3. 6 of 9 questions answered. 1 of 3 tools answered.");
+  await expect(page.locator("#askCount")).toHaveText("Tool 2 of 3");
+  await expect(page.locator('[data-jump="1"]')).not.toHaveClass(/done/);
   const k = await page.evaluate(() => state.tools[1].key);
   await page.click(`label[for="depend-${k}-1"]`);
-  await expect(page.locator("#askCount")).toHaveText("Tool 2 of 3. Answered: 7 of 9 questions. 2 of 3 tools answered.");
+  await expect(page.locator('[data-jump="1"]')).toHaveClass(/done/);
+  await expect(page.locator('[data-jump="1"]')).toContainText("Answered:");
   await expect(page.locator("#nav2 .sub")).toHaveText("2 of 3 answered");
 });
 
@@ -133,12 +138,12 @@ test("T7: the same: the copied register and the CSV give no action and no checks
 });
 test("T8: the same: no map counts, and one 'Not answered yet' list names the three tools", async ({ page }) => {
   await threeUnanswered(page);
-  const strip = await page.$$eval(".strip .zone h3 .muted", (s) => s.reduce((a, e) => a + +e.textContent.replace(/\D/g, ""), 0));
+  const strip = await page.$$eval(".strip .zone :is(h2,h3) .muted", (s) => s.reduce((a, e) => a + +e.textContent.replace(/\D/g, ""), 0));
   expect(strip).toBe(0);
   await expect(page.locator("#view svg.map")).toHaveCount(0);
-  await expect(page.locator("#notYet")).toContainText("Not answered yet: Mailchimp, Xero, Canva.");
+  await expect(page.locator("#notYet")).toContainText("Mailchimp, Xero and Canva are still to do."); // 9 Dec fix round (W48-19), walk-through item 9
   await expect(page.locator("#notYet #finish")).toHaveText("Answer them");
-  expect((await viewText(page)).match(/Not answered yet:/g)).toHaveLength(1);
+  expect((await viewText(page)).match(/are still to do\./g)).toHaveLength(1); // 9 Dec fix round (W48-19)
   // The tiles count only checked tools.
   expect(await page.$$eval(".tiles .tile .num", (n) => n.map((x) => +x.textContent))).toEqual([0, 0, 0, 0, 0]);
 });
@@ -322,7 +327,10 @@ test("T21: in the example, who it is for cannot be changed", async ({ page }) =>
 
 test("T22: a first visit: step 1 in the step bar starts your own list, and the example's banner is hidden", async ({ page }) => {
   await fresh(page);
-  await page.click("#nav1");
+  // 9 Dec design review (W48-19, item 9): the start screen shows no step bar; its buttons keep their rule (a first visit
+  // starts the person's own list), checked here by pressing the hidden button from script.
+  await expect(page.locator("nav.steps")).toBeHidden();
+  await page.evaluate(() => document.getElementById("nav1").click());
   await page.waitForFunction(() => state.step === 2);
   expect(await page.evaluate(() => state.mode)).toBe("own");
   await expect(page.locator("#exampleBanner")).toBeHidden();
@@ -373,7 +381,7 @@ test("T26: Denmark: job 5 names no UK product, and no heading stands without too
   await toJobN(page, 4);
   const job = page.locator('section.job[data-job="4"]');
   expect(await job.innerText()).not.toContain("BrightPay");
-  const empty = await job.evaluate((s) => [...s.querySelectorAll(".group")].filter((g) => g.getClientRects().length && ![...g.querySelectorAll("[data-lib]")].some((c) => !c.hidden)).map((g) => g.querySelector("h3").textContent));
+  const empty = await job.evaluate((s) => [...s.querySelectorAll(".group")].filter((g) => g.getClientRects().length && ![...g.querySelectorAll("[data-lib]")].some((c) => !c.hidden)).map((g) => g.querySelector(":is(h2,h3)").textContent));
   expect(empty).toEqual([]);
 });
 
@@ -404,9 +412,13 @@ async function walk(page, opts) {
     if (opts && opts.hide) await page.evaluate((sel) => document.querySelectorAll(sel).forEach((e) => { e.style.display = "none"; }), opts.hide);
     await grab("tool " + (i + 1));
   }
-  await page.evaluate(() => { state.grid = true; go(3); });
-  await grab("grid");
-  await page.evaluate(() => { state.grid = false; go(3); toHowPage(); });
+  // 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026); question-first, the other way to
+  // answer, is walked instead, every question (like for like: the same questions for every tool on one screen).
+  for (const f of await page.evaluate(() => { go(3); state.qmode = true; return qfList().map((q) => q.f); })) {
+    await page.evaluate((f) => { state.qmode = true; state.qf = f; render(); }, f);
+    await grab("question " + f);
+  }
+  await page.evaluate(() => { state.qmode = false; state.grid = false; go(3); toHowPage(); });
   await grab("how we work");
   await page.evaluate(() => go(4));
   await openAll(page);
@@ -439,7 +451,7 @@ test("T29: a sole trader's questions, answers, summary and page title are in the
   const sole = MIXED.map((x) => ({ lib: x.lib, custom: x.custom, a: Object.assign({}, x.a, x.a.owner === "Lead" ? { owner: "Me" } : {}) }));
   await ownState(page, "sole", sole, { how: { call: "No", rule: "No", written: "No" } });
   const WORDS = /\b(we|our|us|staff|trustees?|everyone|organisation's|their own)\b/i;
-  const qa = () => page.evaluate(() => [...document.querySelectorAll("#view fieldset legend, #view fieldset label, #view .field > label, #view section.job > h3, #view .pname, #view table.grid th")].map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+  const qa = () => page.evaluate(() => [...document.querySelectorAll("#view fieldset legend, #view fieldset label, #view .field > label, #view section.job > :is(h2,h3), #view .pname, #view .qf h1, #view .qf h2")].map((e) => e.textContent.replace(/\s+/g, " ").trim()));
   const seen = [];
   await page.evaluate(() => go(2));
   for (let n = 0; n < 10; n++) { await toJobN(page, n); seen.push(...(await qa()).map((x) => ["job " + (n + 1), x])); }
@@ -448,9 +460,12 @@ test("T29: a sole trader's questions, answers, summary and page title are in the
     await page.evaluate((i) => { state.grid = false; state.cur = i; MORE_OPEN[state.tools[i].key] = true; KIND_OPEN[state.tools[i].key] = true; go(3); }, i);
     seen.push(...(await qa()).map((x) => ["tool " + (i + 1), x]));
   }
-  await page.evaluate(() => { state.grid = true; go(3); });
-  seen.push(...(await qa()).map((x) => ["grid", x]));
-  await page.evaluate(() => { state.grid = false; go(3); toHowPage(); });
+  // 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026); question-first is walked instead.
+  for (const f of await page.evaluate(() => { go(3); state.qmode = true; return qfList().map((q) => q.f); })) {
+    await page.evaluate((f) => { state.qmode = true; state.qf = f; render(); }, f);
+    seen.push(...(await qa()).map((x) => ["question " + f, x]));
+  }
+  await page.evaluate(() => { state.qmode = false; state.grid = false; go(3); toHowPage(); });
   seen.push(...(await qa()).map((x) => ["how I work", x]));
   await page.evaluate(() => go(1));
   seen.push(...(await qa()).map((x) => ["what matters", x]));
@@ -488,8 +503,11 @@ for (const org of ["nonprofit", "sole"]) {
     await ownState(page, org, MIXED.concat([{ lib: "dropbox", a: best({ decision: "Replace" }) }, { lib: "google-workspace", a: best({ decision: "Reduce dependency" }) }]));
     // How this works is not visited; the supplier's own facts (their panel and the comparison) keep their words.
     const texts = await walk(page, { hide: "details.facts:not(.moredetail):has(dl.factlist), .moredetail > div > p.note, details[data-fold=\"cmp\"]" });
-    // The walk reached every screen (ten jobs, nine tools, the grid, How we work, What to do, What matters).
-    expect(texts.length).toBe(10 + 9 + 4 + 1);
+    // The walk reached every screen (ten jobs, nine tools, question-first in place of the grid since 3.8.0, How we work, What to do, What matters).
+    // 9 Dec design review (W48-19, item 16): every question-first screen is walked where the grid was one screen.
+    const qn = texts.filter(([w]) => w.startsWith("question ")).length;
+    expect(qn).toBeGreaterThan(5);
+    expect(texts.length).toBe(10 + 9 + qn + 3 + 1);
     expect(texts.find(([w]) => w === "what to do")[1]).toContain("Where your information is kept: the map");
     expect(texts.find(([w]) => w === "tool 1")[1]).toContain("More questions (optional)");
     for (const [where, text] of texts.filter(([w]) => w !== "summary")) {
@@ -539,12 +557,12 @@ test("T35: the example at 390px: What to do starts on the first screen; opened, 
   await page.waitForFunction(() => state.step === 4);
   await page.evaluate(() => window.scrollTo(0, 0));
   expect(await page.evaluate(() => document.getElementById("todoH").getBoundingClientRect().top + scrollY)).toBeLessThan(900);
-  const fold = page.locator('details[data-fold="health"]');
-  await expect(fold).not.toHaveAttribute("open", "");
-  await expect(fold.locator("> summary")).toHaveText("The five checks for each tool (9)");
-  await fold.locator("> summary").click();
-  expect(await page.evaluate(() => { const f = document.querySelector('details[data-fold="health"] > div'); return f.firstElementChild.classList.contains("legend"); })).toBe(true);
-  expect(await page.evaluate(() => document.querySelector(".hkey").getBoundingClientRect().top < document.querySelector("tr[data-hrow]").getBoundingClientRect().top)).toBe(true);
+  // 9 Dec fix round (W48-19, design item 15): the checks are drawn once, with their key above the plan's list of checks;
+  // the table has no fold and no second key. The key comes before the table's first row.
+  await expect(page.locator('details[data-fold="health"]')).toHaveCount(0);
+  await expect(page.locator(".hkey")).toHaveCount(0);
+  await expect(page.locator("tr[data-hrow]")).toHaveCount(9);
+  expect(await page.evaluate(() => document.getElementById("stripKey").getBoundingClientRect().top < document.querySelector("tr[data-hrow]").getBoundingClientRect().top)).toBe(true);
 });
 
 test("T36: copy refused by the browser: the summary is shown, focused and selected, with Select all", async ({ page }) => {
@@ -556,7 +574,7 @@ test("T36: copy refused by the browser: the summary is shown, focused and select
   const area = page.locator("#copyAreaTop");
   await expect(area).toBeVisible();
   await expect(area).toBeFocused();
-  expect(await area.evaluate((a) => [a.selectionStart, a.selectionEnd === a.value.length, a.value.startsWith("Technology check")])).toEqual([0, true, true]);
+  expect(await area.evaluate((a) => [a.selectionStart, a.selectionEnd === a.value.length, a.value.startsWith("Technology Check")])).toEqual([0, true, true]);
   await expect(page.locator("#selAllTop")).toBeVisible();
   await expect(page.locator("#copiedTop")).toHaveText("Select all and copy the text below.");
   // On a desktop browser the share button stays hidden: Copy copies.
@@ -564,10 +582,12 @@ test("T36: copy refused by the browser: the summary is shown, focused and select
 });
 
 // ---------- Navigation and focus ----------
-test("T37: after the grid, Change answers opens a tool's own page", async ({ page }) => {
+test("T37: a list saved with the grid on (before 3.8.0) opens a tool's own page, and so does Change answers", async ({ page }) => {
   await ownState(page, "nonprofit", [{ lib: "zoom", a: BEST }, { lib: "canva", a: BEST }]);
+  // 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026): an old flag opens one tool at a time.
   await page.evaluate(() => { state.grid = true; go(3); });
-  await expect(page.locator("#gridH")).toBeVisible();
+  await expect(page.locator("#askH")).toBeVisible();
+  expect(await page.evaluate(() => state.grid)).toBe(false);
   await page.evaluate(() => go(4));
   await page.click("#back2");
   await expect(page.locator("#askH")).toBeVisible();
@@ -589,7 +609,7 @@ test("T39: every step puts focus on its first heading", async ({ page }) => {
   await ownState(page, "nonprofit", [{ lib: "zoom", a: best({ signin: "No" }) }, { lib: "canva", a: BEST }]);
   for (const [n, id] of [[1, "mattersH"], [2, "pickH"], [3, "askH"], [4, "todoH"]]) {
     await page.evaluate((n) => go(n), n);
-    expect(await page.evaluate(() => [document.activeElement.id, document.activeElement === document.querySelector("#view h2")]), `go(${n})`).toEqual([id, true]);
+    expect(await page.evaluate(() => [document.activeElement.id, document.activeElement === document.querySelector("#view h1")] /* 9 Dec design review (W48-19, item 11) */), `go(${n})`).toEqual([id, true]);
   }
 });
 
@@ -658,8 +678,9 @@ test("decision 2: How we work is offered after the last tool until answered or s
   await page.evaluate(() => { state.cur = 0; go(3); });
   await page.click("#toHowW");
   await expect(page.locator('#view input[name="how-rule"][value="No"]')).toBeChecked();
+  // 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026); How we work is reached from a tool's "Other ways to answer".
   await page.evaluate(() => { state.grid = true; go(3); });
-  await page.click("#gridHow");
+  await page.click("#toHowW");
   await expect(page.locator("#howH")).toBeVisible();
   await page.click("#howSkip");
   await page.waitForFunction(() => state.step === 4);
@@ -743,8 +764,12 @@ test("F9: plan lines say they are linked to a priority, and coming back from Wha
   await ownState(page, "nonprofit", [{ lib: "mailchimp", a: best({ admins: "One person" }) }, { lib: "zoom", a: best({ signin: "No" }) }], { prio: { independence: "High" } });
   await page.evaluate(() => go(4));
   const mc = page.locator("section.todo li.pcard", { hasText: "Mailchimp:" });
-  await expect(mc.locator(".whyprio")).toHaveText("Linked to your priority: Staying in control of our technology");
-  await expect(page.locator("section.todo li.pcard", { hasText: "Zoom:" }).locator(".whyprio")).toHaveCount(0);
+  // 9 Dec design review (W48-19, item 13): when half the actions or more are linked to a high priority, it is said once
+  // above the plan instead of on each line.
+  const n = await page.locator("section.todo li.pcard").count();
+  await expect(page.locator("#prioOnce")).toHaveText(new RegExp(`(This action is|Every action here is|Most of these actions \\(\\d+ of ${n}\\) are) about what matters most to you: Staying in control of our technology\\.`)); // 9 Dec fix round (W48-19, walk-through string table)
+  await expect(page.locator("section.todo li.pcard .whyprio")).toHaveCount(0);
+  await expect(mc).toBeVisible();
   await expect(page.locator("#prioDone")).toHaveCount(0);
   await page.click("#toMatters");
   await page.click("#toResultsM");

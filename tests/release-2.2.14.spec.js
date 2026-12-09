@@ -96,6 +96,34 @@ test("#34: the step 3 priority list does not scroll sideways at 320px with text 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
+// 9 Dec, Paul's test of 3.8.0 (W48-19): with four tools or fewer, each tool's checks are a block; at 320px with text at
+// 200% the longest word ("Check (filled in, not confirmed)") wraps under the check's name, and nothing scrolls sideways.
+test("3.8.0: the per-tool check blocks do not scroll sideways at 320px with text at 200%", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await fresh(page);
+  await page.evaluate(() => {
+    state = blank(); state.mode = "own"; state.org = "nonprofit"; state.loc = "UK"; state.home = "GB"; state.ccy = "GBP";
+    state.tools = ["xero", "canva"].map((l) => Object.assign(fromLib(BYID[l]), { owner: "Office manager", account: "Organisation", admins: "Two or more", depend: "Critical", data: "None", signin: "Yes", recovery: "Yes", copy: "Yes", value: "Green", fits: "Yes" }));
+    state.cur = 0; go(4);
+  });
+  await expect(page.locator(".tblocks .tblock")).toHaveCount(2);
+  for (const size of ["", "200%"]) {
+    await textSize(page, size);
+    expect(await outside(page, "section.todo"), `text ${size || "100%"}`).toEqual([]);
+    expect(await outside(page, ".tblocks"), `text ${size || "100%"}`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `text ${size || "100%"}`).toBeLessThanOrEqual(0);
+    // Each check's name is never broken mid-word.
+    const broken = await page.$$eval(".tblock .cname", (ns) => ns.filter((n) => { const r = document.createRange(); r.selectNodeContents(n); const lines = new Set([...r.getClientRects()].map((x) => Math.round(x.top))); return n.textContent.split(" ").length < lines.size; }).map((n) => n.textContent));
+    expect(broken, `text ${size || "100%"}`).toEqual([]);
+  }
+  // A long name with no space in it, as a person may type, wraps in What to do (the block's heading, Worth a look).
+  await page.evaluate(() => { state.tools[1].name = "Kommunikationsafdelingensbilledbehandling"; render(); });
+  for (const size of ["", "200%"]) {
+    await textSize(page, size);
+    expect(await outside(page, "section.todo"), `long name, text ${size || "100%"}`).toEqual([]);
+  }
+});
+
 test("#21: Clear everything in one tab is not undone by a second open tab", async ({ page, context }) => {
   const errors = watchErrors(page);
   await fresh(page);
@@ -125,7 +153,7 @@ test("#21: Clear everything in one tab is not undone by a second open tab", asyn
   // It says why, in a status line, and focus is on the start screen's heading.
   await expect(other.locator("#fileStatus")).toHaveText("Your list was cleared or replaced in another tab.");
   await expect(other.locator("#fileStatus")).toHaveAttribute("role", "status");
-  expect(await other.evaluate(() => document.activeElement.tagName + " " + document.activeElement.textContent)).toMatch(/^H2 /);
+  expect(await other.evaluate(() => document.activeElement.tagName + " " + document.activeElement.textContent)).toMatch(/^H1 /); // 9 Dec design review (W48-19, item 11): each screen's heading is its h1
 
   // Moving around in the second tab writes nothing old back.
   await other.click("#startNew");

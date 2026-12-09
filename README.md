@@ -109,6 +109,8 @@ in this repository stay the same as the live site.
   ([LICENSE-CONTENT](LICENSE-CONTENT)). Suggested credit: "Based on Stack
   Check and the Stay in command register by Jura Labs (juralabs.org),
   CC BY 4.0."
+- **Font:** Montserrat, for headings, © 2011 The Montserrat Project Authors, SIL Open Font License 1.1
+  ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)). It is served from this site, never from another.
 - **The Jura Labs name and logo** are not covered by either licence. See
   [NOTICE](NOTICE).
 

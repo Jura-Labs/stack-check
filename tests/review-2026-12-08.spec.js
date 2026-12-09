@@ -25,11 +25,11 @@ test("1a-1: Microsoft 365 behind a fix: its Free to leave Problem says why it is
   // Fix round (audience item 6): in plain words, without "Free to leave shows Problem:".
   await expect(gaps).toContainText("Microsoft 365: You can only download some of the information. You have no copy of Microsoft 365's information that you have tried opening, and you rely on it.");
   await expect(gaps).toContainText("After the fix, this becomes a This year action: Keep your own copy of everything in it, and check you can open it.");
-  await expect(gaps.locator("summary")).toHaveText("Problems that get an action once the first fix is done (1)");
+  await expect(gaps.locator("summary")).toHaveText("What comes after the first fix (1)"); // 9 Dec design review (W48-19): warmer words
   await expect(gaps.locator("p").first()).toHaveText("Each tool shows one fix at a time, the most urgent first. These come next.");
   await expect(gaps).not.toContainText("shows Problem");
   // The same note is in the tool's reasons in the five checks table.
-  await page.evaluate(() => { const h = document.querySelector('details[data-fold="health"]'); h.open = true; });
+  await page.evaluate(() => { const h = document.querySelector('details[data-fold="health"]'); if (h) h.open = true; }); // 9 Dec fix round (W48-19): the table is no longer folded
   await page.click("[data-hwhy]");
   await expect(page.locator("tr.hwhy")).toContainText("After the fix, this becomes a This year action");
   expect(errors).toEqual([]);
@@ -41,7 +41,7 @@ test("1a-1: a tool with no action and one Problem says why it is not on the plan
   await page.evaluate(() => go(4));
   expect(await page.evaluate(() => [action(state.tools[0]), exitL(state.tools[0])])).toEqual(["Keep", "Red"]);
   await expect(page.locator("#gaps")).toContainText("Canva: You may not be able to get your information out. You have no copy of Canva's information that you have tried opening.");
-  await expect(page.locator("#gaps summary")).toHaveText("Problems not on the plan, and why (1)");
+  await expect(page.locator("#gaps summary")).toHaveText("Not on the plan yet, and why (1)"); // 9 Dec design review (W48-19): warmer words
   await expect(page.locator("#gaps")).toContainText("It is not on the plan, because it holds nothing about people and it is not a tool you could not work without. If it were either, keeping your own copy would be a This year action.");
 });
 
@@ -150,15 +150,16 @@ test("1a-5: the questions' header counts this tool's questions as they are answe
   await ownList(page, [{ lib: "microsoft-365", a: {} }, { lib: "win11", a: {} }, { lib: "libreoffice", a: {} }, { lib: "zoom", a: {} }]);
   await page.evaluate(() => go(3));
   const k = await page.evaluate(() => state.tools[0].key);
-  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4. 0 of 8 questions answered. 0 of 4 tools answered.");
+  // 9 Dec design review (W48-19, item 8): the card's top says "Tool N of M" only; what is answered shows in the list of tools under the questions and in the step bar.
+  // The question count went from the header; the count of questions a tool asks is still checked below (askFields).
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4");
+  expect(await page.evaluate(() => askFields(state.tools[0]).length)).toBe(8);
   await page.click(`label[for="depend-${k}-0"]`);
-  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4. 1 of 8 questions answered. 0 of 4 tools answered.");
   await page.click(`label[for="data-${k}-2"]`);
   await page.click(`label[for="copy-${k}-1"]`);
-  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4. 3 of 8 questions answered. 0 of 4 tools answered.");
   // Two-step sign-in on adds the account recovery question to this page, and to the count.
   await page.click(`label[for="signin-${k}-0"]`);
-  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4. 4 of 9 questions answered. 0 of 4 tools answered.");
+  await expect.poll(() => page.evaluate(() => askFields(state.tools[0]).length)).toBe(9);
   // Devices ask two questions in place of sign-in; a program on your computers has no account question.
   expect(await page.evaluate(() => state.tools.slice(1).map((t) => askFields(t).length))).toEqual([9, 7, 8]);
   // The step bar keeps counting tools.
@@ -173,13 +174,15 @@ test("1a-6: with only the main values question answered, Fits our values shows C
     { lib: "canva", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", recovery: "Yes", depend: "Minor", data: "None", signin: "Yes", copy: "Yes", value: "Green" } },
   ]);
   await page.evaluate(() => go(4));
-  await page.evaluate(() => { const h = document.querySelector('details[data-fold="health"]'); h.open = true; });
+  await page.evaluate(() => { const h = document.querySelector('details[data-fold="health"]'); if (h) h.open = true; }); // 9 Dec fix round (W48-19): the table is no longer folded
   const cell = (name) => page.locator("table.health tr", { has: page.locator("th", { hasText: name }) }).locator('td[data-label="Fits our values"]');
   await expect(cell("Microsoft 365")).toHaveText("Check");
   await expect(cell("Canva")).toHaveText("Not checked");
-  const key = page.locator(".hkey");
-  await expect(key).toContainText("Fits our values also shows Check until all four of its questions are answered");
-  await expect(key).toContainText("Not checked not answered yet. For Fits our values: none of its four questions is answered");
+  // 9 Dec fix round (W48-19, design item 15): the table's second key is gone; what it said about Fits our values is in
+  // What the five checks mean, next to the table.
+  await expect(page.locator(".hkey")).toHaveCount(0);
+  const key = page.locator("section.health-s details.facts");
+  await expect(key).toContainText("Fits our values shows Check until all four of its questions are answered, and Not checked while none is.");
   await expect(key).not.toContainText("the values questions are not answered");
 });
 
@@ -248,7 +251,7 @@ async function startList(page, loc = "UK", home) {
   await page.click("#startNew");
   await page.waitForFunction(() => state.step === 2);
 }
-const jobGroups = (page, n) => page.evaluate((n) => { state.job = n; render(); return [...document.querySelectorAll(`section.job[data-job="${n}"] .group > h3`)].map((h) => h.textContent); }, n);
+const jobGroups = (page, n) => page.evaluate((n) => { state.job = n; render(); return [...document.querySelectorAll(`section.job[data-job="${n}"] .group > :is(h2,h3)`)].map((h) => h.textContent); }, n);
 const shownChips = (page, n) => page.evaluate((n) => { state.job = n; render(); return [...document.querySelectorAll(`section.job[data-job="${n}"] [data-lib]`)].filter((c) => !c.hidden && c.getClientRects().length).map((c) => c.dataset.lib); }, n);
 
 test("1b: job 1 asks about passwords too; job 9 is the other everyday tools; job 7 names advertising", async ({ page }) => {
@@ -290,7 +293,7 @@ test("1b: Google Analytics 4 is a chip on job 6 in the UK, and search-only elsew
 test("1b: in the UK, tools mainly used in Europe come last, under Also listed; in Denmark they are not set apart", async ({ page }) => {
   await startList(page, "UK");
   await page.evaluate(() => { state.job = 0; render(); });
-  const g = page.locator('section.job[data-job="0"] .group', { has: page.locator("h3", { hasText: "Email, documents and files" }) });
+  const g = page.locator('section.job[data-job="0"] .group', { has: page.locator(":is(h2,h3)", { hasText: "Email, documents and files" }) });
   await expect(g.locator(".alsohead")).toHaveText("Also listed: tools mainly used in Europe");
   const main = await g.locator(".chips:not(.also) [data-lib]").evaluateAll((cs) => cs.map((c) => c.dataset.lib));
   const also = await g.locator(".chips.also [data-lib]").evaluateAll((cs) => cs.map((c) => c.dataset.lib));
@@ -327,25 +330,31 @@ test("1b: job 10 offers work phones, Chromebooks and Linux laptops, as devices w
 // ---------- 1c: the start screen ----------
 test("1c-1, 1c-3: the start screen does not repeat the header's line, and says when the first results come", async ({ page }) => {
   await fresh(page);
+  // 9 Dec design review (W48-19, item 9): the header's third line is gone; the slogan and the tagline are said once, on
+  // the start screen, with the buttons straight under them.
   const text = await page.locator("body").innerText();
-  expect(text.match(/List your software and devices\. Get a short list of what to fix/g)).toHaveLength(1);
-  await expect(page.locator("#view")).not.toContainText("List your software and devices");
+  expect(text).not.toContain("List your software and devices");
+  expect(text.match(/Stay in command of your technology/g)).toHaveLength(1);
+  expect(text.match(/A plain check of the software and devices your organisation relies on\./g)).toHaveLength(1);
   // Phase 5c (Paul, 8 Dec 2026, decisions/2026-12-08-technology-check-review-amendments.md): the first results come after the
   // five key tools at about 3 minutes each, so 15 minutes, not the review's suggested 10.
-  await expect(page.locator("#view")).toContainText("See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can.");
+  await expect(page.locator("#view")).toContainText("It helps you see where your data is kept, what suppliers say about AI and how hard it would be to leave. First results take about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can."); // 9 Dec brand round (W48-19): the benefit first (claims row 93), then the time
   await expect(page.locator("#view")).not.toContainText("10 tools take");
 });
 
 test("1c-2: the numbered steps are replaced by a picture of a finished result, read out as one image", async ({ page }) => {
   await fresh(page);
   await expect(page.locator("#view ol.startsteps")).toHaveCount(0);
-  const pic = page.locator("#view figure.preview [role=img]");
-  await expect(pic).toHaveAttribute("aria-label", "An example of a finished result: a made-up tool, Shared files, with its five checks (Safe to use: OK, Someone in charge: OK, Free to leave: Problem, Worth the cost: OK, Fits our values: Check), what to do (This year), and a small map of where its information is kept.");
-  // Each light has its shape and word, not only a colour; the map is drawn in the page.
-  expect(await pic.locator(".light").count()).toBe(5);
-  expect(await pic.locator(".light svg").count()).toBe(5);
-  await expect(pic.locator("svg.pvmap")).toBeVisible();
-  await expect(page.locator("#view figure.preview figcaption")).toHaveText("What you get at the end: each tool's five checks and what to do, and a map of where your information is kept.");
+  // 9 Dec design review (W48-19, item 9): what you get is drawn as the five rows the tool's checks use (no small map),
+  // read as text: the made-up tool, each check's name and word, and what to do. Replaces the one image, like for like.
+  const pic = page.locator("#view section.preview");
+  await expect(pic.locator("h2")).toHaveText("What you get at the end");
+  await expect(pic.locator(".toolname")).toHaveText("Shared files a made-up tool");
+  expect(await pic.locator("ul.checks li").evaluateAll((ls) => ls.map((l) => l.textContent))).toEqual(["Safe to use: OK", "Someone in charge: OK", "Free to leave: Problem", "Worth the cost: OK", "Fits our values: Check"]);
+  // Each check has its shape and word, not only a colour.
+  expect(await pic.locator("ul.checks svg.mk5").count()).toBe(5);
+  await expect(pic).toContainText("What to do: This year");
+  await expect(pic.locator("p.small")).toHaveText("Each tool's five checks and what to do, and a map of where your information is kept.");
   // No picture file is loaded: the CSP allows images from this site only, and none is asked for.
   expect(await page.evaluate(() => performance.getEntriesByType("resource").filter((r) => r.initiatorType === "img").length)).toBe(0);
 });
@@ -359,12 +368,17 @@ test("1c-4: See an example first has the same weight as Start, and says what it 
 });
 
 test("1c-5: who it is set up for is chosen on screen and says it can change; the choice carries into the list", async ({ page }) => {
-  await fresh(page);
+  await fresh(page, { folded: true });
   await expect(page.locator("#org-0")).toBeChecked();
   await expect(page.locator("#loc-0")).toBeChecked();
-  await expect(page.locator("#setFor")).toHaveText("Set up for: A charity or non-profit, UK. You can change this later.");
+  // 9 Dec design review (W48-19, item 9): "Set up for: ..." is the summary of a fold, with "Change" (Paul, 9 Dec 2026).
+  await expect(page.locator("#setFor")).toHaveText("Set up for: A charity or non-profit, UK.");
+  await expect(page.locator('details[data-fold1="setup"] > summary')).toContainText("Change");
+  await page.locator('details[data-fold1="setup"] > summary').click();
   await page.click('label[for="org-1"]');
-  await expect(page.locator("#setFor")).toHaveText("Set up for: A cultural or creative organisation, UK. You can change this later.");
+  await expect(page.locator("#setFor")).toHaveText("Set up for: A cultural or creative organisation, UK.");
+  // The fold stays open through the redraw, and focus stays on the choice.
+  await expect(page.locator('details[data-fold1="setup"]')).toHaveAttribute("open", "");
   await page.click("#startNew");
   await expect.poll(() => page.evaluate(() => [state.org, state.loc])).toEqual(["cci", "UK"]);
 });
@@ -372,12 +386,17 @@ test("1c-5: who it is set up for is chosen on screen and says it can change; the
 test("1c-6: the three principles, word for word, each with its checks, for an organisation and a sole trader", async ({ page }) => {
   await fresh(page);
   const items = () => page.locator("#view .principles li").allInnerTexts();
+  // 9 Dec fix round (W48-19, walk-through item 8): moved, whole, from the start screen to How this works.
+  await expect(page.locator("#view .principles")).toHaveCount(0);
+  await page.click("#footHow");
   expect(await items()).toEqual([
     "Your data is yours. In the check: Free to leave, and where your information is kept.",
     "People make the decisions. In the check: Someone in charge.",
     "Use what works, not what's biggest. In the check: Worth the cost and Fits our values.",
   ]);
+  await page.click("#hwBack");
   await page.click('label[for="org-2"]');
+  await page.click("#footHow");
   expect(await items()).toEqual([
     "Your data is yours. In the check: Free to leave, and where your information is kept.",
     "People make the decisions. In the check: Not just me.",
@@ -434,15 +453,17 @@ test("1d: More questions are in labelled groups, each with what it unlocks and h
   await ownList(page, [{ lib: "canva", a: { depend: "Critical" } }]);
   await page.evaluate(() => go(3));
   await page.locator("details.moredetail > summary").click();
-  const heads = await page.locator("details.moredetail .sect > h3").allInnerTexts();
+  const heads = await page.locator("details.moredetail .sect > :is(h2,h3)").allInnerTexts();
   expect(heads.map((h) => h.replace(/\s+/g, " ").toLowerCase())).toEqual([
     "about this tool (2 questions)", "costs and renewals (5 questions)", "where information is kept (some answers filled in from the supplier's pages: check them) (7 questions)",
     "people and the supplier (5 questions)", "values (4 questions)",
   ].map((h) => h.toLowerCase()));
+  // 9 Dec brand round (W48-19): "Unlocks" (a banned word) is "Used for"; the class name stays.
   const unlocks = await page.locator("details.moredetail .unlocks").allInnerTexts();
-  expect(unlocks[1]).toBe("Unlocks your renewal list (Coming up) and the yearly cost in the results.");
-  expect(unlocks[2]).toBe("Unlocks the map, and counts towards Someone in charge and Free to leave.");
-  expect(unlocks[4]).toBe("Unlocks the Fits our values check: it can show OK only once the three concern questions here and the question above are answered.");
+  for (const u of unlocks) expect(u).not.toMatch(/unlock/i);
+  expect(unlocks[1]).toBe("Used for your renewal list (Coming up) and the yearly cost in the results.");
+  expect(unlocks[2]).toBe("Used for the map, and counts towards Someone in charge and Free to leave.");
+  expect(unlocks[4]).toBe("Used for the Fits our values check: it can show OK only once the three concern questions here and the question above are answered.");
 });
 
 // ---------- After the advisor's review ----------
@@ -450,8 +471,8 @@ test("1a-1: the tool's card in Every action, in order points to the note when it
   await fresh(page);
   await ownList(page, [{ lib: "microsoft-365", a: { owner: "", account: "Organisation", admins: "One person", depend: "Critical", data: "Personal", signin: "No", copy: "No", value: "Green", fits: "Yes" } }]);
   await page.evaluate(() => go(4));
-  const card = page.locator("ol.prio > li", { has: page.locator("h3", { hasText: "Microsoft 365" }) });
-  await expect(card.locator(".gapref")).toHaveText("This step does not cover every Problem above. See Problems that get an action once the first fix is done.");
+  const card = page.locator("ol.prio > li", { has: page.locator(":is(h2,h3)", { hasText: "Microsoft 365" }) });
+  await expect(card.locator(".gapref")).toHaveText("This step does not cover every Problem above. See What comes after the first fix."); // 9 Dec design review (W48-19): warmer words
   await expect(card.locator('.gapref a[href="#gaps"]')).toHaveCount(1);
   await expect(page.locator("#gaps")).toHaveCount(1);
 });
@@ -460,7 +481,7 @@ test("1a-2: a sole trader's How I work card has one time too", async ({ page }) 
   await fresh(page);
   await ownList(page, [{ lib: "canva", a: {} }], "sole");
   await page.evaluate(() => { state.how = { rule: "No" }; go(4); });
-  const card = page.locator("ol.prio > li", { has: page.locator("h3", { hasText: "Agree how I work" }) });
+  const card = page.locator("ol.prio > li", { has: page.locator(":is(h2,h3)", { hasText: "Agree how I work" }) });
   await expect(card).toContainText("Start this week");
   await expect(card).toContainText("This week: write three short rules for yourself");
   await expect(card).not.toContainText("This month");
@@ -476,15 +497,18 @@ test("1a-8: the delete warning is not printed", async ({ page }) => {
   await expect(page.locator(".dangerzone")).toBeVisible();
 });
 
-test("1d: the all-tools grid's values column names who would know, by organisation", async ({ page }) => {
+// 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026); its values column is
+// checked, like for like, on question-first's values question.
+test("1d: question-first's values question names who would know, by organisation", async ({ page }) => {
   await fresh(page);
   for (const [org, who] of [["nonprofit", "supporters"], ["cci", "audiences"], ["sole", "clients"]]) {
     await ownList(page, [{ lib: "canva", a: {} }, { lib: "xero", a: {} }], org);
     await page.evaluate(() => go(3));
-    await page.click("#toGrid");
-    expect(await page.locator("table.grid th[scope=col]").allTextContents()).toContain(`Comfortable if your ${who} knew`);
-    await expect(page.locator("table.grid [role=radiogroup]").first()).toBeAttached();
-    expect(await page.locator("table.grid [role=radiogroup]").evaluateAll((g) => g.map((x) => x.getAttribute("aria-label")))).toContain(`Canva: Comfortable if your ${who} knew`);
-    await page.evaluate(() => { state.grid = false; });
+    await page.click("#toQF");
+    await page.evaluate(() => { state.qf = "fits"; render(); });
+    await expect(page.locator("#qfH")).toHaveText(`Would you be comfortable if your ${who} knew you used it?`);
+    await expect(page.locator('#view .qftools input[name^="fits-"]').first()).toBeAttached();
+    expect(await page.locator(".qftools").innerText()).toContain("Canva");
+    await page.evaluate(() => { state.qmode = false; });
   }
 });
