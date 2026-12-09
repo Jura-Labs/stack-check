@@ -212,6 +212,23 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   await page.click("#tab-holders");
   await expect(page.locator("#panel-holders")).toBeVisible();
 
+  // 9 Dec design review (W48-19, 3.8.0): the new controls send nothing either: the footer's moved texts, the theme
+  // switch, the feedback strip (which shows only check names and words) and, from the start screen, "Set up for" and
+  // "Carry on where you left off".
+  await page.click("#footFacts");
+  await page.click("#hwBack");
+  await page.click("#footLicence");
+  await page.click("#hwBack");
+  await page.click("#themeBtn");
+  await page.click("#themeBtn");
+  const strip = await page.evaluate(() => { const s = document.getElementById("soFarText"); return s ? s.textContent : ""; });
+  expect(strip).not.toContain(MARKER);
+  await page.evaluate(() => go(0));
+  const setup = page.locator("details.setup > summary");
+  if (await setup.count()) await setup.click();
+  await page.click("#carryOn");
+  await step(page, 3);
+
   // The marker was really entered: it is in this browser's storage...
   const stored = await page.evaluate(() => JSON.stringify(localStorage));
   expect(stored).toContain(MARKER);
