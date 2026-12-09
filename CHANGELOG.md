@@ -59,6 +59,12 @@ register stays v2.5. Tried first on the staging copy at test.check.juralabs.org.
 - **Privacy**: no new requests and no new analytics events. The network test
   now walks the new features; spreadsheet cells starting with hidden
   characters are also guarded; SECURITY.md describes the calendar file.
+- **Accessibility** (audit of 9 December): answer cards have a visible
+  edge (3:1 or more, light and dark); the chosen cell in the all-tools grid
+  shows in Windows high contrast; the map thumbnail is named by its sentence;
+  results put focus on the "What to do" heading; the "Show whose law applies"
+  tick box is 24px; the example and clear-everything notices are labelled
+  sections. Real screen-reader checks are still owed.
 
 ## 3.6.0 (3 December 2026)
 

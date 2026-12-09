@@ -96,7 +96,7 @@ input[type=text],input[type=number],select{border:1px solid var(--line);backgrou
 .opts{display:flex;flex-wrap:wrap;gap:.4rem}
 .opt{position:relative}
 .opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.opt span{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:.42rem .75rem;background:var(--surface);min-height:38px}
+.opt span{display:inline-block;border:1px solid var(--control,var(--line));border-radius:8px;padding:.42rem .75rem;background:var(--surface);min-height:38px}
 .opt input:checked + span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .opt input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
 .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem 1.4rem}
@@ -422,7 +422,7 @@ summary{min-height:24px}
 .bigopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem}
 .bopt{position:relative;display:block}
 .bopt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.bopt span{display:grid;gap:.15rem;height:100%;border:2px solid var(--line);border-radius:12px;padding:.65rem .8rem;background:var(--surface);min-height:48px}
+.bopt span{display:grid;gap:.15rem;height:100%;border:2px solid var(--control,var(--line));border-radius:12px;padding:.65rem .8rem;background:var(--surface);min-height:48px}
 .bopt small{font-size:.84rem;color:var(--muted)}
 .bopt input:checked + span{border-color:var(--accent);background:var(--tint)}
 .bopt input:checked + span b::before{content:"✓ " / "";color:var(--accent)}
@@ -517,7 +517,13 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
   .mk.none i{background:Canvas}
   .tabs3 [role=tab][aria-selected=true]{border:3px solid Highlight}
   .tabs3 [role=tab][aria-selected=true]::before{content:"✓ " / ""}
+  /* S2 (audit 9 Dec): the chosen cell in the all-tools grid */
+  .segopt input:checked+span{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  .segopt input:checked+span::before{content:"\2713  " / ""}
 }
+/* M1 (audit 9 Dec): small tick-box labels reach the 24px target size */
+label.s2{min-height:24px;align-items:center}
+label.s2 input[type=checkbox]{width:24px;height:24px;margin:0}
 /* 3.5 (persona walk): on a phone the health table is one card per tool, each check named. */
 @media (max-width:640px){
   table.health{min-width:0}
