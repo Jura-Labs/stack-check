@@ -129,7 +129,7 @@ async function readPlan(page) {
     const g = document.querySelector(`section.todo .plan > .pcol.k${k}`);
     if (!g) return { k, shown: false, count: 0, lines: [] };
     return {
-      k, shown: true, count: +(g.querySelector("h3 .muted").textContent.match(/\((\d+)\)/) || [0, -1])[1], none: (g.querySelector("p.nonyet") || {}).textContent === "None yet",
+      k, shown: true, count: +(g.querySelector(":is(h2,h3) .muted").textContent.match(/\((\d+)\)/) || [0, -1])[1], none: (g.querySelector("p.nonyet") || {}).textContent === "None yet",
       lines: [...g.querySelectorAll("li.pcard")].map((li) => {
         const s = li.querySelector("label > span"), w = s.querySelector("span.muted"), c = li.querySelector("input[data-done]");
         return { text: s.childNodes[0].textContent.trim(), who: w ? w.textContent.replace(/^\(|\)$/g, "") : "", checked: c.checked, key: c.dataset.done };

@@ -37,8 +37,8 @@ test("item 1: the worked example: plan, tiles and summary agree (7 to fix, 1 dec
   // An AI decision line has the options under it.
   expect(pb.secs[1].options).toHaveLength(3);
   // The health table and its chips still count tools: 5 need something, 4 are fine.
-  await expect(page.locator('[data-hf="act"]')).toHaveText("Needs something (5)");
-  await expect(page.locator('[data-hf="ok"]')).toHaveText("No action needed (4)");
+  await expect(page.locator('tr[data-hrow="act"]')).toHaveCount(5); // 9 Dec fix round (W48-19, design item 15: the table's rows; the filter chips are gone)
+  await expect(page.locator('tr[data-hrow="ok"]')).toHaveCount(4);
   await expect(page.locator("section.todo p.lead")).toHaveText("4 of your 9 tools are fine. 5 need attention."); // 9 Dec design review (W48-19, item 10): what is fine first
   // 3.5 r3 (text review no. 1): no "across N tools" (it counted five while the lines named six).
   await expect(page.locator("section.todo p.small").filter({ hasText: /^10 actions\./ })).toContainText("10 actions. Ticking marks the job as done. To update the checks, change your answer in step 2."); // 9 Dec design review (W48-19, item 10): one line with the progress
@@ -71,7 +71,7 @@ test("item 1: a charity with grouped lines, an organisation card and a decision 
   expect(pb.secs[1].options).toHaveLength(3);
   expect(board).not.toMatch(/Also on our list|To decide after the fix|Also to decide|for everyone in these/);
   // The tools are counted by the chips: Zoom, Slack, Xero, Canva, ChatGPT and Sage need something.
-  await expect(page.locator('[data-hf="act"]')).toHaveText("Needs something (6)");
+  await expect(page.locator('tr[data-hrow="act"]')).toHaveCount(6); // 9 Dec fix round (W48-19, design item 15)
 });
 
 test("item 1: a sole trader's plan, tiles and summary agree; the recovery codes are this year", async ({ page }) => {
@@ -101,8 +101,7 @@ test("item 2: a half-answered tool is left out of the plan, health table, glance
   await results(page);
   const banner = page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */;
   // 3.5 r3 (F2): the banner names the tools not fully answered.
-  await expect(banner).toContainText("Not answered yet: Zoom.");
-  await expect(banner).toContainText("It still has questions to answer, so it is not checked yet.");
+  await expect(banner).toContainText("Zoom is still to do."); // 9 Dec fix round (W48-19, walk-through item 9)
   const plan = await readPlan(page);
   expect(plan.flatMap((c) => c.lines.map((l) => l.text)).filter((t) => /Zoom/.test(t))).toEqual([]);
   expect(await page.$$eval("table.health tr[data-hrow] th", (ths) => ths.map((th) => th.firstChild.textContent))).toEqual(["Trello", "Canva"]);
@@ -135,7 +134,7 @@ test("item 2: a device and an app can be finished through their own questions, a
   ]);
   expect(await page.evaluate(() => state.tools.map(essentialsDone))).toEqual([false, false]);
   await results(page);
-  await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toContainText("Not answered yet: Laptops on Windows 10, KeePassXC. They still have questions to answer, so they are not checked yet."); // 3.5 r3 (F2)
+  await expect(page.locator("#notYet") /* 9 Dec design review (W48-19): after the plan now, in What to do */).toContainText("Laptops on Windows 10 and KeePassXC are still to do."); // 9 Dec fix round (W48-19, walk-through item 9) // 3.5 r3 (F2)
   await expect(page.locator("section.todo p.lead")).toHaveText("Answer the questions for at least one tool to see what to do.");
   await page.click("#finish");
   await page.waitForFunction(() => state.step === 3);
@@ -201,12 +200,12 @@ test("item 3: Worth a look lists the tools with no action needed and an amber, e
   await page.waitForFunction(() => state.step === 4);
   // From the example's lights (register rows): Zoom Pro AGAAA and Canva GGAGN are No action needed with an amber.
   const worth = page.locator("section.todo .worthlook");
-  await expect(worth.locator("h3")).toHaveText("Worth a look");
+  await expect(worth.locator(":is(h2,h3)")).toHaveText("Worth a look");
   expect(await worth.locator("li b").allTextContents()).toEqual(["Zoom Pro:", "Canva:"]);
   for (const li of await worth.locator("li").all()) expect((await li.textContent()).split(": ").slice(1).join(": ").length).toBeGreaterThan(0);
   // The old list in the detail is gone; "No action needed:" names every tool that is fine.
   await openDetail(page);
-  await expect(page.locator("details.detail h3", { hasText: /^Worth a look$/ })).toHaveCount(0);
+  await expect(page.locator("details.detail :is(h2,h3)", { hasText: /^Worth a look$/ })).toHaveCount(0);
   await expect(page.locator("section.todo p.small").filter({ hasText: /^No action needed:/ })).toHaveText("No action needed: Zoom Pro, Canva, Donor CRM (UK-hosted), Plausible Analytics.");
   // A tool with no action needed and a red but no amber is not listed; one with only an amber value is.
   await own(page, "nonprofit", [{ lib: "canva", a: ok({ value: "Red" }) }, { lib: "xero", a: ok({ value: "Amber" }) }, { lib: "trello", a: OK }]);

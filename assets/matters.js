@@ -171,7 +171,9 @@ function supportLines(entries){
 }
 // "How this works": for people who want to know why the questions were chosen and how far to trust the results.
 function howWorksHtml(){
-  return '<section class="panel stack" aria-labelledby="hwH"><h2 id="hwH" tabindex="-1">How this works</h2><p class="muted">For people who want to know why the questions were chosen and how far to trust the results. You do not need to read this to use the check.</p>'+HOW_WORKS+
+  return '<section class="panel stack" aria-labelledby="hwH"><h2 id="hwH" tabindex="-1">How this works</h2><p class="muted">For people who want to know why the questions were chosen and how far to trust the results. You do not need to read this to use the check.</p>'+
+    // 9 Dec fix round (W48-19, walk-through item 8): moved here, whole and word for word, from the start screen.
+    principlesHtml()+HOW_WORKS+
     // 9 Dec design review (W48-19, item 12): the footer's sources, licence, credit and the mission, moved here whole.
     HOW_FOOT+'<div class="row"><button type="button" class="btn primary" id="hwBack">Back to the check</button></div></section>';
 }

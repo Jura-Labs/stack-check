@@ -209,7 +209,7 @@ test("chips in each group follow the user's location: local first, then Global",
   await step(page, 1);
   const first = async (loc, home) => {
     await page.evaluate(([l, h]) => { state.loc = l; state.home = h; render(); }, [loc, home]);
-    return page.locator(".group", { has: page.locator("h3", { hasText: "Supporters and fundraising" }) }).locator("button.chip[data-lib]").first().getAttribute("data-lib");
+    return page.locator(".group", { has: page.locator(":is(h2,h3)", { hasText: "Supporters and fundraising" }) }).locator("button.chip[data-lib]").first().getAttribute("data-lib");
   };
   expect(await first("UK", "GB")).toBe("beacon-crm");
   expect(await first("EU", "DK")).toBe("foreninglet");
@@ -228,7 +228,7 @@ test("business tools are not in the main list, but a search finds them", async (
   // The payroll group keeps its heading and says how to add one (fix round 1).
   // 3.2: on its job's screen (accounts, payroll and staff records), and in shorter words.
   await toJob(page, "brightpay");
-  const payroll = page.locator(".group", { has: page.locator("h3", { hasText: "Staff, payroll and HR" }) });
+  const payroll = page.locator(".group", { has: page.locator(":is(h2,h3)", { hasText: "Staff, payroll and HR" }) });
   await expect(payroll).toBeVisible();
   await expect(payroll.locator(".groupmore")).toHaveText(/^Such as BrightPay, .*: type a name in Find a tool\.$/);
   await page.fill("#findTool", "zzz");

@@ -18,7 +18,7 @@ const NO = Object.assign({}, OK, { signin: "No" }), DK = Object.assign({}, OK, {
 const lights = (page) => page.evaluate(() => state.tools.map((t) => [action(t), safety(t), control(t), exitL(t), mission(t)]));
 // 3.2: "2. What we are fixing now (N)" counts the lines under it, up to the next blank line.
 const fixing = (b) => { const L = b.split("\n"), i = L.findIndex((l) => /^2\. What (we are|I am) fixing now \(/.test(l)), out = []; for (let j = i + 1; j < L.length && L[j] !== ""; j++) out.push(L[j]); return { n: +L[i].match(/\((\d+)\)/)[1], lines: out.filter((l) => l.startsWith("- ")) }; };
-const cards = (page) => page.$$eval("ol.prio > li", (ls) => ls.map((l) => ({ title: l.querySelector("h3").textContent, text: l.textContent })));
+const cards = (page) => page.$$eval("ol.prio > li", (ls) => ls.map((l) => ({ title: l.querySelector(":is(h2,h3)").textContent, text: l.textContent })));
 
 test("four tools needing two-step sign-in share one card, and are not listed one by one", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "mailchimp", a: NO }, { lib: "xero", a: DK }, { lib: "zoom", a: NO }, { lib: "canva", a: NO }, { lib: "slack", a: OK }]);
@@ -33,7 +33,7 @@ test("four tools needing two-step sign-in share one card, and are not listed one
   // 3.5: the Fix it ourselves, now tile counts actions (one shared sign-in line), as the plan and the summary do; the
   // four tools are still counted by the health table's filter chip.
   expect(await page.locator(".tile.alert .num").textContent()).toBe("1");
-  expect(await page.locator('[data-hf="act"]').textContent()).toBe("Needs something (4)");
+  expect(await page.locator('tr[data-hrow="act"]').count()).toBe(4); // 9 Dec fix round (W48-19, design item 15): the table's rows (the filter chip is gone)
   await kindsAgree(page, "four sign-in tools");
 });
 
@@ -56,7 +56,7 @@ test("the summary has one sign-in line, and other fixes keep their own lines wit
   expect(c[0].text).not.toContain("two-step");
   // 3.5: the tile counts the two actions, as the summary heading does; the chip counts the three tools.
   expect(await page.locator(".tile.alert .num").textContent()).toBe("2");
-  expect(await page.locator('[data-hf="act"]').textContent()).toBe("Needs something (3)");
+  expect(await page.locator('tr[data-hrow="act"]').count()).toBe(3); // 9 Dec fix round (W48-19, design item 15): the table's rows (the filter chip is gone)
   await kindsAgree(page, "sign-in and Dropbox");
 });
 

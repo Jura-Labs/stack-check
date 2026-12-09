@@ -13,7 +13,7 @@ img{max-width:100%}
      focus ring, no tinted status fills. All text pairs 4.5:1 or more, control edges 3:1 or more, both themes. */
   --bg:#F1E9D2; --surface:#FBF7EC; --ink:#2B2D2F; --muted:#5A5246; --line:#E0D5BA; --tint:#EADFC4;
   --accent:#A04838; --accent-ink:#FFFFFF; --focus:#2B2D2F; --m-sea:#E7E2D4; --m-side:#E0D7C1; --m-land:#D5CDBB; --m-land2:#CAC1AD; --m-ukeu:#C9DCCF; --m-held:#8FBFA0;
-  --good:#236B43; --warn:#8A5A00; --bad:#A3173A;
+  --good:#236B43; --warn:#865700; --bad:#A3173A;
   --s1:.25rem; --s2:.5rem; --s3:.75rem; --s4:1rem; --s5:1.5rem; --s6:2rem; --s7:3rem;
   --r-control:10px; --r-surface:16px;
   --f-display:"Montserrat","Avenir Next","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
@@ -893,3 +893,35 @@ ul.flinks li.offline{display:block}
 /* 9 Dec design review (W48-19): Start and the example have equal weight, so the same size: side by side when
    there is room, both full width on a phone. */
 .startbtns>.btn{flex:1 1 15rem}
+
+/* 9 Dec fix round (W48-19). */
+/* Accessibility audit M1: a heading moved up a level keeps the look of the level it was written at. */
+h2.h3,h3.h3{font-size:1.1875rem;font-weight:600}
+h3.h4,h4.h4{font-size:1rem;font-weight:700}
+.group .h3{margin-bottom:.45rem}
+.zone .h3{font-size:.95rem}
+.sect>.h3{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.card .h3{font-size:1.02rem}
+.job .h3{font-size:1.15rem}
+.job .group .h3{font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.lhead .h3{font-size:.95rem;margin:0}
+.zone3 .h3{font-size:.95rem;margin:0}
+.pstrip .h3{font-size:1rem;margin:0}
+.comeback .h3{margin:0}
+.todogroup .h3{overflow-wrap:anywhere}
+.principles .h3{font-size:1rem}
+.revjob .h4{margin:.6rem 0 .3rem;font-size:1rem}
+.sect>.h3,.job .group .h3,.zone .h3,.lhead .h3,.zone3 .h3{font-size:.9375rem}
+/* Minor m2: the fallback copy box has a 3:1 edge (it was borderless). */
+.copyout{border:1.5px solid var(--control)}
+pre.copyout{border:0}
+/* Minor m3: the open set-up keeps a cue that it can be closed. */
+details.setup .chgdone{display:none}
+details.setup[open] .chgdone{display:inline;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;font-weight:600}
+details.facts>summary .chg{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;font-weight:600;color:var(--ink)}
+/* Walk-through item 1: who the check is set up for, on every step. */
+.setline{margin:0 0 var(--s2)}
+/* Accessibility audit M3: with large text on a narrow screen, a tool's name sits above its five marks, so it is never
+   broken mid-word. */
+@media (max-width:30rem){.lstrip li:not(.shead){grid-template-columns:minmax(0,1fr)}.lstrip .shead{display:none}
+  .lstrip .lname{overflow-wrap:break-word;word-break:normal}}

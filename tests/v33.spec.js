@@ -55,7 +55,7 @@ const expectClass = (a) => (a === "Fix it ourselves, now" ? "now" : /^A decision
 test("plan: the three columns, a heading count, a box per line, and the progress line", async ({ page }) => {
   await ownExample(page);
   await expect(page.locator("section.todo > .plan")).toHaveCount(1);
-  const cols = await page.$$eval("section.todo .plan > div.todogroup.pcol", (gs) => gs.map((g) => [g.className, g.querySelector("h3 .when").textContent, g.querySelector("h3 .muted").textContent, g.querySelectorAll("li.pcard").length]));
+  const cols = await page.$$eval("section.todo .plan > div.todogroup.pcol", (gs) => gs.map((g) => [g.className, g.querySelector(":is(h2,h3) .when").textContent, g.querySelector(":is(h2,h3) .muted").textContent, g.querySelectorAll("li.pcard").length]));
   expect(cols.map((c) => c[0])).toEqual(["todogroup pcol k0", "todogroup pcol k1", "todogroup pcol k2"]);
   for (const [, when, count, n] of cols) expect(count, when).toBe(`(${n})`);
   const p = await plan(page);
@@ -256,7 +256,7 @@ test("glance: the section sits between What to do and the map: health, what to d
 
 test("layers: the worked example's devices, main account (a guess, and said to be one), everyday and AI tools", async ({ page }) => {
   await ownExample(page);
-  const layers = await page.$$eval("#panel-layers div.layer", (ss) => ss.map((s) => [s.querySelector("h3").textContent, [...s.querySelectorAll(".stile:not(.personal) .stop b")].map((b) => b.textContent)]));
+  const layers = await page.$$eval("#panel-layers div.layer", (ss) => ss.map((s) => [s.querySelector(":is(h2,h3)").textContent, [...s.querySelectorAll(".stile:not(.personal) .stop b")].map((b) => b.textContent)]));
   expect(layers.map((l) => l[0])).toEqual(["1Devices", "2Accounts and sign-in", "3Everyday tools", "4AI tools"]);
   expect(layers[0][1]).toEqual(["Laptops on Windows 10 (5)"]);
   expect(layers[1][1]).toEqual(["Microsoft 365 Business Basic"]);
@@ -340,7 +340,7 @@ test("layers: the Personal accounts tile names the tools in one person's name, a
 test("holders: the zones follow the where answers, and devices and apps are on your own devices", async ({ page }) => {
   await ownExample(page);
   await page.click("#tab-holders");
-  const zones = await page.$$eval("#panel-holders div.zone3", (zs) => zs.map((z) => [z.className, z.querySelector("h3").textContent, [...z.querySelectorAll(".schip > b")].map((b) => b.textContent).sort()]));
+  const zones = await page.$$eval("#panel-holders div.zone3", (zs) => zs.map((z) => [z.className, z.querySelector(":is(h2,h3)").textContent, [...z.querySelectorAll(".schip > b")].map((b) => b.textContent).sort()]));
   expect(zones).toEqual([
     ["zone3 z-ukeu", "Kept in the UK or EU (3)", ["Donor CRM (UK-hosted)", "Microsoft 365 Business Basic", "Plausible Analytics"]],
     ["zone3 z-else", "Kept elsewhere (5)", ["Canva", "ChatGPT (staff personal accounts)", "Dropbox", "Mailchimp", "Zoom Pro"]],

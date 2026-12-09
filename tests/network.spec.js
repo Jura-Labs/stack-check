@@ -180,9 +180,8 @@ test("nothing typed or chosen is sent anywhere", async ({ page, baseURL }) => {
   const whys = page.locator("#view [data-hwhy]");
   expect(await whys.count(), "Why buttons").toBeGreaterThan(0);
   for (const w of await whys.all()) await w.click();
-  const filters = page.locator("#view [data-hf]");
-  expect(await filters.count(), "health filters").toBe(3);
-  for (const f of await filters.all()) await f.click();
+  // 9 Dec fix round (W48-19, design item 15): the health table has no filters now; every Why above is still pressed.
+  expect(await page.locator("#view [data-hf]").count(), "health filters").toBe(0);
   await page.evaluate(() => { state.qmode = false; }); // back to one tool at a time for the rest of the walk
 
   // Steps 3 and 4: every text field there too.

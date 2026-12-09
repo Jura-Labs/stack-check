@@ -70,8 +70,8 @@ test("T2: the example: the lead's needs and fine add to 9, and the filter chips 
   expect(m, lead).not.toBeNull();
   expect(+m[1] + +m[2]).toBe(9);
   await openAll(page);
-  await expect(page.locator('[data-hf="act"]')).toHaveText(`Needs something (${m[1]})`);
-  await expect(page.locator('[data-hf="ok"]')).toHaveText(`No action needed (${m[2]})`);
+  expect(await page.locator('tr[data-hrow="act"]').count()).toBe(+m[1]); // 9 Dec fix round (W48-19), design item 15: the table's rows (the filter chip is gone)
+  expect(await page.locator('tr[data-hrow="ok"]').count()).toBe(+m[2]); // 9 Dec fix round (W48-19), design item 15: the table's rows (the filter chip is gone)
 });
 
 test("T3: no 'across N tools' that could disagree with the tools the lines name", async ({ page }) => {
@@ -138,12 +138,12 @@ test("T7: the same: the copied register and the CSV give no action and no checks
 });
 test("T8: the same: no map counts, and one 'Not answered yet' list names the three tools", async ({ page }) => {
   await threeUnanswered(page);
-  const strip = await page.$$eval(".strip .zone h3 .muted", (s) => s.reduce((a, e) => a + +e.textContent.replace(/\D/g, ""), 0));
+  const strip = await page.$$eval(".strip .zone :is(h2,h3) .muted", (s) => s.reduce((a, e) => a + +e.textContent.replace(/\D/g, ""), 0));
   expect(strip).toBe(0);
   await expect(page.locator("#view svg.map")).toHaveCount(0);
-  await expect(page.locator("#notYet")).toContainText("Not answered yet: Mailchimp, Xero, Canva.");
+  await expect(page.locator("#notYet")).toContainText("Mailchimp, Xero and Canva are still to do."); // 9 Dec fix round (W48-19), walk-through item 9
   await expect(page.locator("#notYet #finish")).toHaveText("Answer them");
-  expect((await viewText(page)).match(/Not answered yet:/g)).toHaveLength(1);
+  expect((await viewText(page)).match(/are still to do\./g)).toHaveLength(1); // 9 Dec fix round (W48-19)
   // The tiles count only checked tools.
   expect(await page.$$eval(".tiles .tile .num", (n) => n.map((x) => +x.textContent))).toEqual([0, 0, 0, 0, 0]);
 });
@@ -381,7 +381,7 @@ test("T26: Denmark: job 5 names no UK product, and no heading stands without too
   await toJobN(page, 4);
   const job = page.locator('section.job[data-job="4"]');
   expect(await job.innerText()).not.toContain("BrightPay");
-  const empty = await job.evaluate((s) => [...s.querySelectorAll(".group")].filter((g) => g.getClientRects().length && ![...g.querySelectorAll("[data-lib]")].some((c) => !c.hidden)).map((g) => g.querySelector("h3").textContent));
+  const empty = await job.evaluate((s) => [...s.querySelectorAll(".group")].filter((g) => g.getClientRects().length && ![...g.querySelectorAll("[data-lib]")].some((c) => !c.hidden)).map((g) => g.querySelector(":is(h2,h3)").textContent));
   expect(empty).toEqual([]);
 });
 
@@ -451,7 +451,7 @@ test("T29: a sole trader's questions, answers, summary and page title are in the
   const sole = MIXED.map((x) => ({ lib: x.lib, custom: x.custom, a: Object.assign({}, x.a, x.a.owner === "Lead" ? { owner: "Me" } : {}) }));
   await ownState(page, "sole", sole, { how: { call: "No", rule: "No", written: "No" } });
   const WORDS = /\b(we|our|us|staff|trustees?|everyone|organisation's|their own)\b/i;
-  const qa = () => page.evaluate(() => [...document.querySelectorAll("#view fieldset legend, #view fieldset label, #view .field > label, #view section.job > h3, #view .pname, #view .qf h1, #view .qf h2")].map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+  const qa = () => page.evaluate(() => [...document.querySelectorAll("#view fieldset legend, #view fieldset label, #view .field > label, #view section.job > :is(h2,h3), #view .pname, #view .qf h1, #view .qf h2")].map((e) => e.textContent.replace(/\s+/g, " ").trim()));
   const seen = [];
   await page.evaluate(() => go(2));
   for (let n = 0; n < 10; n++) { await toJobN(page, n); seen.push(...(await qa()).map((x) => ["job " + (n + 1), x])); }
@@ -557,12 +557,12 @@ test("T35: the example at 390px: What to do starts on the first screen; opened, 
   await page.waitForFunction(() => state.step === 4);
   await page.evaluate(() => window.scrollTo(0, 0));
   expect(await page.evaluate(() => document.getElementById("todoH").getBoundingClientRect().top + scrollY)).toBeLessThan(900);
-  const fold = page.locator('details[data-fold="health"]');
-  await expect(fold).not.toHaveAttribute("open", "");
-  await expect(fold.locator("> summary")).toHaveText("The five checks for each tool (9)");
-  await fold.locator("> summary").click();
-  expect(await page.evaluate(() => { const f = document.querySelector('details[data-fold="health"] > div'); return f.firstElementChild.classList.contains("legend"); })).toBe(true);
-  expect(await page.evaluate(() => document.querySelector(".hkey").getBoundingClientRect().top < document.querySelector("tr[data-hrow]").getBoundingClientRect().top)).toBe(true);
+  // 9 Dec fix round (W48-19, design item 15): the checks are drawn once, with their key above the plan's list of checks;
+  // the table has no fold and no second key. The key comes before the table's first row.
+  await expect(page.locator('details[data-fold="health"]')).toHaveCount(0);
+  await expect(page.locator(".hkey")).toHaveCount(0);
+  await expect(page.locator("tr[data-hrow]")).toHaveCount(9);
+  expect(await page.evaluate(() => document.getElementById("stripKey").getBoundingClientRect().top < document.querySelector("tr[data-hrow]").getBoundingClientRect().top)).toBe(true);
 });
 
 test("T36: copy refused by the browser: the summary is shown, focused and selected, with Select all", async ({ page }) => {
@@ -767,7 +767,7 @@ test("F9: plan lines say they are linked to a priority, and coming back from Wha
   // 9 Dec design review (W48-19, item 13): when half the actions or more are linked to a high priority, it is said once
   // above the plan instead of on each line.
   const n = await page.locator("section.todo li.pcard").count();
-  await expect(page.locator("#prioOnce")).toHaveText(new RegExp(`(This action is|Every action here is|\\d+ of these ${n} actions are) linked to your high priority: Staying in control of our technology\\.`));
+  await expect(page.locator("#prioOnce")).toHaveText(new RegExp(`(This action is|Every action here is|Most of these actions \\(\\d+ of ${n}\\) are) about what matters most to you: Staying in control of our technology\\.`)); // 9 Dec fix round (W48-19, walk-through string table)
   await expect(page.locator("section.todo li.pcard .whyprio")).toHaveCount(0);
   await expect(mc).toBeVisible();
   await expect(page.locator("#prioDone")).toHaveCount(0);

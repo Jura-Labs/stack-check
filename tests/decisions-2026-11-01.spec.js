@@ -196,11 +196,11 @@ test("8: a card never recommends the tool it is for", async ({ page }) => {
   });
   await step(page, 3);
   // LibreOffice: the Documents card is built around LibreOffice, so it is not shown.
-  await expect(page.locator(".card h3", { hasText: "Documents" })).toHaveCount(0);
-  const meet = page.locator(".card", { has: page.locator("h3", { hasText: "Meetings" }) });
+  await expect(page.locator(".card :is(h2,h3)", { hasText: "Documents" })).toHaveCount(0);
+  const meet = page.locator(".card", { has: page.locator(":is(h2,h3)", { hasText: "Meetings" }) });
   await expect(meet).toHaveCount(1);
   await expect(meet).not.toContainText("Jitsi: open source");
-  const pw = page.locator(".card", { has: page.locator("h3", { hasText: "Passwords" }) });
+  const pw = page.locator(".card", { has: page.locator(":is(h2,h3)", { hasText: "Passwords" }) });
   await expect(pw).not.toContainText("Bitwarden Teams");
   await expect(pw).toContainText("KeePassXC");
 });

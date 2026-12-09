@@ -117,9 +117,9 @@ async function readStep3(page) {
       intro: tx(sec("prioH").querySelector("p.muted")),
       // 3.0: organisation cards (li[data-card]) are read on their own; items are the tool cards.
       all: [...document.querySelectorAll("ol.prio > li")].map((li) => tx(li.querySelector(".when"))),
-      cards: [...document.querySelectorAll("ol.prio > li[data-card]")].map((li) => ({ id: li.dataset.card, title: tx(li.querySelector("h3")), when: tx(li.querySelector(".when")), muted: tx(li.querySelector("p.small.muted")) })),
-      items: [...document.querySelectorAll("ol.prio > li:not([data-card])")].map((li) => ({ text: tx(li), when: tx(li.querySelector(".when")), whenClass: li.querySelector(".when").className, title: tx(li.querySelector("h3")), muted: tx(li.querySelector("p.small.muted")), bold: tx(li.querySelector("p.small b")) })),
-      owners: [...document.querySelectorAll(".owners > .panel")].map((p) => ({ head: tx(p.querySelector("h3")), items: [...p.querySelectorAll("li")].map((li) => ({ tool: tx(li.querySelector("b")).replace(/:$/, ""), text: tx(li), lvl: li.className })) })),
+      cards: [...document.querySelectorAll("ol.prio > li[data-card]")].map((li) => ({ id: li.dataset.card, title: tx(li.querySelector(":is(h2,h3)")), when: tx(li.querySelector(".when")), muted: tx(li.querySelector("p.small.muted")) })),
+      items: [...document.querySelectorAll("ol.prio > li:not([data-card])")].map((li) => ({ text: tx(li), when: tx(li.querySelector(".when")), whenClass: li.querySelector(".when").className, title: tx(li.querySelector(":is(h2,h3)")), muted: tx(li.querySelector("p.small.muted")), bold: tx(li.querySelector("p.small b")) })),
+      owners: [...document.querySelectorAll(".owners > .panel")].map((p) => ({ head: tx(p.querySelector(":is(h2,h3)")), items: [...p.querySelectorAll("li")].map((li) => ({ tool: tx(li.querySelector("b")).replace(/:$/, ""), text: tx(li), lvl: li.className })) })),
       noOwners: !!sec("ownH") && /No actions for anyone yet/.test(sec("ownH").textContent),
       summary: tx(sec("whereSumH").querySelector("p")),
       dups: sec("dupH") ? [...sec("dupH").querySelectorAll("li")].map(tx) : [],
@@ -132,14 +132,15 @@ async function readStep3(page) {
         lead: tx(document.querySelector("section.todo p.lead")),
         // 3.3: the h3 reads "<label> (<count>)"; the label is in .when, and count is the muted span.
         // W48-19 review (phase 2, item 4): kinds with no lines say "None yet" (class empty), counted in "none" below.
-        none: [...document.querySelectorAll("section.todo .todogroup.empty")].map((g) => tx(g.querySelector("h3 .when")) + ": " + tx(g.querySelector("p.nonyet"))),
-        groups: [...document.querySelectorAll("section.todo .todogroup:not(.empty)")].map((g) => ({ when: tx(g.querySelector("h3 .when")), count: tx(g.querySelector("h3 .muted")), lines: [...g.querySelectorAll("li")].map(tx) })),
+        none: [...document.querySelectorAll("section.todo .todogroup.empty")].map((g) => tx(g.querySelector(":is(h2,h3) .when")) + ": " + tx(g.querySelector("p.nonyet"))),
+        groups: [...document.querySelectorAll("section.todo .todogroup:not(.empty)")].map((g) => ({ when: tx(g.querySelector(":is(h2,h3) .when")), count: tx(g.querySelector(":is(h2,h3) .muted")), lines: [...g.querySelectorAll("li")].map(tx) })),
         // 3.3: #planProgress is also a p.small in section.todo.
         // 3.5: also the "N actions across M tools" line and, in the example, a note; "No action needed:" is found by its words.
         fine: tx([...document.querySelectorAll("section.todo p.small")].find((p) => /^No action needed:/.test(p.textContent.trim())) || null),
         // 3.5: Worth a look, beside the plan: each tool with no action needed but an amber, with its first reason.
         worth: [...document.querySelectorAll("section.todo .worthlook li")].map((li) => ({ name: tx(li.querySelector("b")).replace(/:$/, ""), text: tx(li) })),
-        chips: [...document.querySelectorAll("section.health-s [data-hf]")].map(tx),
+        // 9 Dec fix round (W48-19, design item 15): the filter chips are gone; the table's rows are counted instead.
+        rows: [document.querySelectorAll("section.health-s tr[data-hrow]").length, document.querySelectorAll('section.health-s tr[data-hrow="act"]').length, document.querySelectorAll('section.health-s tr[data-hrow="ok"]').length],
         inFold: !!document.querySelector("details.detail section.todo"),
       },
     };
@@ -150,7 +151,7 @@ async function readStep4(page) {
   return page.evaluate(() => {
     const tx = (e) => (e ? e.textContent.replace(/\s+/g, " ").trim() : null);
     return {
-      zones: [...document.querySelectorAll(".strip .zone")].map((z) => ({ head: tx(z.querySelector("h3")), tools: [...z.querySelectorAll(".tchip")].map((c) => tx(c).replace(/ \(supplier elsewhere\)$/, "")) })),
+      zones: [...document.querySelectorAll(".strip .zone")].map((z) => ({ head: tx(z.querySelector(":is(h2,h3)")), tools: [...z.querySelectorAll(".tchip")].map((c) => tx(c).replace(/ \(supplier elsewhere\)$/, "")) })),
       pins: [...document.querySelectorAll("svg.map .m-pin")].map((p) => ({ title: tx(p.querySelector("title")), cls: p.getAttribute("class"), n: Number(tx(p.querySelector("text"))), cx: Number(p.querySelector("circle").getAttribute("cx")) })),
       table: [...document.querySelectorAll("details.maptable tbody tr")].map((tr) => ({ place: tx(tr.querySelector("th")), tools: tx(tr.querySelectorAll("td")[0]), law: tx(tr.querySelectorAll("td")[1]) })),
     };
@@ -249,7 +250,9 @@ async function run(page, sc) {
   // the number of tools, "it is/they are" the number not answered.
   // 3.5 r3 (F2): the tools not fully answered are named once, in the banner.
   const notYet = T.filter((t) => !t.act).map((t) => t.name);
-  soft(s3.banner, "not-answered banner").toBe(unanswered ? `Not answered yet: ${notYet.join(", ")}. ${unanswered === 1 ? "It still has questions to answer, so it is not checked yet." : "They still have questions to answer, so they are not checked yet."}` : null);
+  // 9 Dec fix round (W48-19, walk-through item 9): "X and Y are still to do."
+  const andList = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0]);
+  soft(s3.banner, "not-answered banner").toBe(unanswered ? `${andList(notYet)} ${unanswered === 1 ? "is" : "are"} still to do.` : null);
 
   // 3. "What to do".
   const groupItem = s3.items.find((x) => /can only be managed by one person|You are the only person/.test(x.title));
@@ -355,7 +358,7 @@ async function run(page, sc) {
   soft(td.lead, "3.1: What to do lead").toBe(!answeredT.length ? "Answer the questions for at least one tool to see what to do." : needT.length
     // 3.2: "N of your M tools need attention. K are fine." (K left out when no tool is fine).
     // W48-19 review (phase 5b): with tools waiting for answers, the lead speaks of "the tools checked so far".
-    ? (answeredT.length === 1 ? (unanswered ? "The tool checked so far needs attention." : "Your tool needs attention.") : (fineN ? `${fineN} of ${unanswered ? `the ${answeredT.length} tools checked so far` : `your ${answeredT.length} tools`} ${fineN === 1 ? "is" : "are"} fine. ${needT.length} need${needT.length === 1 ? "s" : ""} attention.` : `${needT.length} of ${unanswered ? `the ${answeredT.length} tools checked so far` : `your ${answeredT.length} tools`} need${needT.length === 1 ? "s" : ""} attention.`)) // 9 Dec design review (W48-19, item 10): what is fine first // 3.5 r3 (text review no. 2)
+    ? (answeredT.length === 1 ? (unanswered ? "The tool checked so far needs attention." : "Your tool needs attention.") : (fineN ? `${fineN} of ${unanswered ? `the ${answeredT.length} tools checked so far` : `your ${answeredT.length} tools`} ${fineN === 1 ? "is" : "are"} fine. ${needT.length} need${needT.length === 1 ? "s" : ""} attention.` : `All ${answeredT.length} tools ${unanswered ? "checked so far " : ""}need something. Start with the first ${td.groups.some((g) => g.when === SHOW(sc, "Fix it ourselves, now") && g.lines.length) ? "fix" : "action"} below.`)) // 9 Dec fix round (W48-19, walk-through item 3): relief when none is fine // 9 Dec design review (W48-19, item 10): what is fine first // 3.5 r3 (text review no. 2)
     : `${answeredT.length === 1 ? (unanswered ? "The tool checked so far is working well." : "Your tool is working well.") : unanswered ? `All ${answeredT.length} tools checked so far are working well.` : `All ${answeredT.length} of your tools are working well.`} ${((n) => n > 1 ? `There are ${n} things to plan for.` : n ? "There is one thing to plan for." : "Look at this list again once a year.")(td.groups.reduce((a, g) => a + g.lines.length, 0))}`); // 3.5: one tool; 3.5 r3: "Your tool", "once a year"
   const fixL = SHOW(sc, "Fix it ourselves, now"), groupKind = (w) => (w === fixL ? 0 : w === sc.decLabel ? 1 : w === "This year" ? 2 : 9);
   soft(td.groups.map((g) => groupKind(g.when)).every((k, i, a) => k < 9 && (!i || k > a[i - 1])), `3.1: groups in order, once each: ${td.groups.map((g) => g.when).join(" / ")}`).toBe(true);
@@ -415,7 +418,7 @@ async function run(page, sc) {
   soft(td.worth.map((x) => x.name), "3.5: Worth a look").toEqual(worthT.map((t) => t.name));
   for (const w of td.worth) soft(w.text.length, `3.5: Worth a look gives ${w.name} a reason`).toBeGreaterThan(w.name.length + 2);
   // The health table's chips count tools, not actions.
-  soft(td.chips, "3.5: the health table's chips count tools").toEqual(answeredT.length ? [`All ${answeredT.length}`, `Needs something (${needT.length})`, `No action needed (${fineN})`] : []);
+  soft(td.rows, "3.5: the health table's rows count tools (9 Dec fix round (W48-19): was its filter chips)").toEqual(answeredT.length ? [answeredT.length, needT.length, fineN] : [0, 0, 0]);
 
   // 5. Owners.
   if (sc.noOwners) soft(s3.noOwners, "no owner actions").toBe(true);

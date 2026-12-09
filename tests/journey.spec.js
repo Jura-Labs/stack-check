@@ -33,7 +33,7 @@ test("no match says so and offers the name for 'Something not on the list?'", as
   await expect(page.locator("#newName")).toHaveValue("Infoflo");
   // 3.2: the message should name the heading that is on the page, now "Something else for this job?". Suspected app
   // bug (1 Dec 2026): assets/app.js still says 'Add it under "Something not on the list?" below.' Red until fixed.
-  await expect(page.locator(".s7 h3")).toHaveText("Something else for this job?");
+  await expect(page.locator(".s7 :is(h2,h3)")).toHaveText("Something else for this job?");
   await expect(page.locator("#findNone")).toContainText('Add it under "Something else for this job?" below.');
 });
 
@@ -182,7 +182,7 @@ test("Money shows the charity tools; FreeAgent, Dinero and Billy appear when sea
   await toJob(page, "xero"); // 3.2: Money is in the accounts job
   await expect(page.locator('[data-lib="xero"]')).toBeVisible();
   for (const id of ["freeagent", "dinero", "billy"]) await expect(page.locator(`[data-lib="${id}"]`)).toBeHidden();
-  await expect(page.locator(".group", { has: page.locator("h3", { hasText: "Money" }) }).locator(".groupmore")).toContainText("FreeAgent");
+  await expect(page.locator(".group", { has: page.locator(":is(h2,h3)", { hasText: "Money" }) }).locator(".groupmore")).toContainText("FreeAgent");
   await page.fill("#findTool", "freeagent");
   await expect(page.locator('[data-lib="freeagent"]')).toBeVisible();
   await page.click('[data-lib="freeagent"]');

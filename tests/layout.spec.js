@@ -4,7 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const { watchErrors, fresh, step, matters, openDetail } = require("./helpers");
 
-const order = (page) => page.$$eval("#view h1, #view h2", (hs) => hs.map((h) => h.id)); // 9 Dec design review (W48-19, item 11): each screen's heading is its h1
+const order = (page) => page.$$eval('#view h1, #view h2:not([data-was="3"])', (hs) => hs.map((h) => h.id)); // 9 Dec fix round (W48-19, a11y M1): a section written as h3 is now an h2; the order is of the screen's own sections, as before // 9 Dec design review (W48-19, item 11): each screen's heading is its h1
 
 // 3.0: the map (old step 4) is now the last section of the results, after the folded extras.
 test("Decide: summary first, the board panel before the folded extras, and the map at the end", async ({ page }) => {

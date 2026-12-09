@@ -41,7 +41,7 @@ test("jobs: one job at a time, with Next, Skip and Previous, and the heading and
   await expect(page.locator("#jobPrev")).toHaveCount(0);
   await expect(page.locator("#jobNext")).toHaveText("Next job (2 of 10)");
   // Each job's section holds its library groups, and only those.
-  const groups = await page.evaluate(() => JOBS.map((j, i) => [[...document.querySelectorAll(`section.job[data-job="${i}"] .group > h3`)].map((h) => h.textContent), j[1].filter((g) => LIB.some((l) => l.g === g))]));
+  const groups = await page.evaluate(() => JOBS.map((j, i) => [[...document.querySelectorAll(`section.job[data-job="${i}"] .group > :is(h2,h3)`)].map((h) => h.textContent), j[1].filter((g) => LIB.some((l) => l.g === g))]));
   for (const [i, [shown, want]] of groups.entries()) expect(shown, `job ${i + 1}`).toEqual(want);
 
   await page.click("#jobNext");
@@ -113,7 +113,7 @@ test("jobs: Something else for this job? adds a tool by hand, on any job, with w
   await fresh(page);
   await page.click("#startNew");
   await page.click("#jobNext");
-  await expect(page.locator(".s7 h3")).toHaveText("Something else for this job?");
+  await expect(page.locator(".s7 :is(h2,h3)")).toHaveText("Something else for this job?");
   await expect(page.locator('label[for="newJob"]')).toHaveText("What you use it for");
   await page.click("#addTool"); // no name: an error, nothing added
   await expect(page.locator("#newName")).toHaveAttribute("aria-invalid", "true");
@@ -311,26 +311,17 @@ test("health table: Why shows each tool's reasons and next step, and hides them 
   await expect(btns.first()).toHaveAccessibleName("Why for Zoom");
 });
 
-test("health table: the filters show the tools that need something, or those that need nothing", async ({ page }) => {
+// 9 Dec fix round (W48-19, design item 15): the filters are gone from the table. It shows every tool, those that need
+// something first, and an open Why stays with its tool.
+test("health table: every tool, those that need something first, and their Why", async ({ page }) => {
   await own(page, "nonprofit", MIX);
   await step(page, 3);
-  const f = (k) => page.locator(`[data-hf="${k}"]`);
-  await expect(f("all")).toHaveText("All 5");
-  await expect(f("act")).toHaveText("Needs something (4)");
-  await expect(f("ok")).toHaveText("No action needed (1)");
+  await expect(page.locator("[data-hf]")).toHaveCount(0);
+  await expect(page.locator('tr[data-hrow="act"]')).toHaveCount(4);
+  await expect(page.locator('tr[data-hrow="ok"]')).toHaveCount(1);
   const shown = () => page.$$eval("tr[data-hrow]", (trs) => trs.filter((t) => !t.hidden).map((t) => t.querySelector("th").firstChild.textContent));
-  // An open Why stays with its tool.
+  expect(await shown()).toEqual(["Zoom", "Trello", "ChatGPT", "Sage Accounting", "Canva"]);
   await page.locator("table.health [data-hwhy]").first().click();
-  await f("ok").click();
-  await expect(f("ok")).toHaveAttribute("aria-pressed", "true");
-  await expect(f("all")).toHaveAttribute("aria-pressed", "false");
-  expect(await shown()).toEqual(["Canva"]);
-  await expect(page.locator("tr.hwhy:visible")).toHaveCount(0);
-  await f("act").click();
-  expect(await shown()).toEqual(["Zoom", "Trello", "ChatGPT", "Sage Accounting"]);
-  await expect(page.locator("tr.hwhy:visible")).toHaveCount(1);
-  await f("all").click();
-  expect(await shown()).toHaveLength(5);
   await expect(page.locator("tr.hwhy:visible")).toHaveCount(1);
 });
 
@@ -373,7 +364,7 @@ test("the map is outside the detail fold: health, what to do, the map, then the 
   expect(order).toEqual(["todoH", "healthH", "glanceH", "whereH", "detail"]);
   await openDetail(page);
   for (const [sel, text] of [["#regH", "Your list of tools"], ["#ownH", "Who does what"], ["#clearAll", "Delete all my answers"]]) await expect(page.locator(sel)).toHaveText(text);
-  await expect(page.locator(".s4 h3", { hasText: "Save your check" })).toBeVisible();
+  await expect(page.locator(".s4 :is(h2,h3)", { hasText: "Save your check" })).toBeVisible();
   // 3.3: the glance tables also have class "reg"; the register is the one in the detail fold.
   expect(await page.$$eval("details.detail table.reg thead th", (t) => t.map((x) => x.textContent))).toEqual(["Tool", "The five checks", "What to do", "What we decided"]);
   // The decision words are plain; the stored values are the register's.

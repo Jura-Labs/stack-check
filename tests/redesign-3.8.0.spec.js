@@ -59,8 +59,12 @@ test("item 7: the strip shows what the answer did, is hidden from screen readers
   await expect(strip).toHaveAttribute("aria-hidden", "true");
   expect(await strip.locator("[aria-live], [role=status], [role=alert]").count()).toBe(0);
   await expect(strip.locator("svg.mk5")).toHaveCount(5);
-  await expect(page.locator("#soFarText")).toContainText("now shows");
-  await expect(page.locator("#askStatus")).toContainText(await page.locator("#soFarText").textContent());
+  // 9 Dec fix round (W48-19, walk-through item 4): the strip shows only checks that changed and have a value, as "is now";
+  // the status line (screen readers) says its own sentence once, as before.
+  await expect(page.locator("#soFarText")).toContainText("is now");
+  await expect(page.locator("#soFarText")).not.toContainText("now shows");
+  await expect(page.locator("#soFarText")).not.toContainText("Not checked");
+  await expect(page.locator("#askStatus")).toContainText("now shows");
   // Leaving the tool's page takes the strip and the room kept for it away.
   await page.evaluate(() => go(4));
   expect(await page.evaluate(() => document.documentElement.classList.contains("sofar-on"))).toBe(false);
@@ -75,6 +79,7 @@ for (const height of [700, 500]) {
     await toTool(page, 0);
     const k = await page.evaluate(() => state.tools[0].key);
     await page.click(`label[for="data-${k}-0"]`);
+    await page.click(`label[for="signin-${k}-1"]`); // 9 Dec fix round (W48-19): an answer that gives a check a value shows the strip
     await expect(page.locator("#soFar")).toBeVisible();
     await page.locator(`#data-${k}-0`).focus();
     for (let n = 0; n < 40; n++) {
@@ -134,6 +139,7 @@ for (const scheme of ["light", "dark"]) {
     await toTool(page, 0);
     const k = await page.evaluate(() => state.tools[0].key);
     await page.click(`label[for="data-${k}-0"]`);
+    await page.click(`label[for="signin-${k}-1"]`); // 9 Dec fix round (W48-19): an answer that gives a check a value shows the strip
     await expect(page.locator("#soFar")).toBeVisible();
     const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
@@ -187,7 +193,8 @@ test("item 12: the footer is one sentence and links; the analytics links are as 
     '<a href="downloads/stay-in-command-register-v2.5.ods" download="" data-umami-event="register-download" data-umami-event-format="ods" data-umami-event-place="footer">LibreOffice (.ods, 110 KB)</a>',
     '<a href="https://juralabs.org/updates/stay-in-command-of-your-technology" data-umami-event="guide-visit" data-umami-event-place="footer">The guide</a>',
   ]) expect(html).toContain(a);
-  await expect(page.locator("footer > p")).toContainText("Jura Labs provides general guidance and not legal advice.");
+  await expect(page.locator("footer > p")).toContainText("a Community Interest Company registered in the UK. This is general guidance, not legal advice."); // 9 Dec fix round (W48-19, walk-through item 7)
+  await expect(page.locator("footer > p")).not.toContainText("Stay in command register:");
   await page.click("#footLicence");
   await expect(page.locator("#hwLicence")).toBeFocused();
   const text = await page.locator("#view").innerText();
@@ -266,7 +273,7 @@ for (const scheme of ["light", "dark"]) {
     await useTheme(page, scheme);
     await expect(page.locator('details[data-fold1="setup"]')).not.toHaveAttribute("open", "");
     // "Change" is part of the fold's name (WCAG 2.5.3: the visible words are in the name).
-    await expect(page.locator('details[data-fold1="setup"] > summary')).toHaveAccessibleName(/Set up for: A charity or non-profit, UK\. Change/);
+    await expect(page.locator('details[data-fold1="setup"] > summary')).toHaveAccessibleName(/Set up for: A charity or non-profit, UK\. Not right\? Change this\./); // 9 Dec fix round (W48-19, walk-through item 1)
     const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -280,6 +287,7 @@ test("item 7: with reduced motion the strip's changed shape does not animate; th
   await toTool(page, 0);
   const k = await page.evaluate(() => state.tools[0].key);
   await page.click(`label[for="data-${k}-0"]`);
+  await page.click(`label[for="signin-${k}-1"]`); // 9 Dec fix round (W48-19): an answer that gives a check a value shows the strip
   await expect(page.locator("#soFar .changed").first()).toBeAttached();
   const dur = await page.locator("#soFar .changed").first().evaluate((e) => getComputedStyle(e).animationDuration);
   expect(parseFloat(dur)).toBeLessThan(0.02);
@@ -295,7 +303,8 @@ test("item 7: at 320px with a long message the strip still leaves the focused an
   const k = await page.evaluate(() => state.tools[0].key);
   await page.click(`label[for="data-${k}-0"]`);
   await page.click(`label[for="signin-${k}-1"]`);
-  await page.evaluate(() => { document.getElementById("soFarText").textContent = "Safe to use now shows Problem. Someone in charge now shows Check. Free to leave now shows Check."; });
+  // 9 Dec fix round (W48-19, a11y M2): the long message goes through the strip itself, which keeps room for its own height.
+  await page.evaluate(() => { soFar(liveVals(state.tools[0]), null, "Safe to use is now Problem. Someone in charge is now Check. Free to leave is now Check. Worth the cost is now OK. Fits our values is now Check."); });
   const stripH = await page.locator("#soFar").evaluate((e) => e.getBoundingClientRect().height);
   const pad = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom));
   expect(stripH + 8, `strip ${stripH}px, room ${pad}px`).toBeLessThanOrEqual(pad);

@@ -84,7 +84,7 @@ test("2: each tool's five checks are open above the plan, with shapes and words;
   await expect(strip.locator("li.shead")).toHaveAttribute("aria-hidden", "true");
   // 9 Dec design review (W48-19, items 10 and 15): the column heads are the checks' names, so no numbered key is needed.
   await expect(strip.locator("li.shead .snum span")).toHaveText(["Safe to use", "Someone in charge", "Free to leave", "Worth the cost", "Fits our values"]);
-  await expect(page.locator("#stripKey")).toHaveText("Circle OK, triangle Check, square Problem, dashed not checked yet.");
+  await expect(page.locator("#stripKey")).toHaveText("Shapes as well as colours: circle OK, triangle Check, square Problem, dashed not checked yet."); // 9 Dec fix round (W48-19, walk-through string table: the key once)
   // 9 Dec design review (W48-19, item 10): below the plan now (it was above), and the first tools are the ones to fix.
   expect(await page.evaluate(() => !!(document.querySelector(".picture").compareDocumentPosition(document.querySelector("section.todo .plan")) & Node.DOCUMENT_POSITION_PRECEDING))).toBe(true);
   // Never colour alone: each mark has a shape class and its words for a screen reader.
@@ -240,7 +240,9 @@ test("phase 3: the five checks sit at the top of the tool's questions and follow
   expect(await page.evaluate(() => !!(document.getElementById("liveLights").compareDocumentPosition(document.querySelector(".bigqs")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   await expect(live).not.toHaveAttribute("aria-live", /.*/);
   await expect(page.locator("#askStatus")).toHaveAttribute("role", "status");
-  await expect(live.locator("li")).toHaveText(["Safe to use: not answered yet", "Someone in charge: not answered yet", "Free to leave: not answered yet", "Worth the cost: not answered yet", "Fits our values: not answered yet"]);
+  // 9 Dec fix round (W48-19, walk-through item 6): with no check answered yet, one short line instead of five rows.
+  await expect(live.locator("li")).toHaveCount(0);
+  await expect(live.locator("#noChecks")).toHaveText("The five checks appear here as you answer.");
   // What it keeps (a redraw), then no two-step sign-in (a redraw): Safe to use is a Problem, with one line on why.
   await pickAnswer(page, "data", key, 2);
   await pickAnswer(page, "signin", key, 1);
@@ -349,14 +351,14 @@ test("4 and 5: the three kinds of action are always shown, None yet where empty;
   await fresh(page);
   await ownList(page, [{ lib: "microsoft-365", a: M365_FIX }]);
   await page.evaluate(() => go(4));
-  const heads = await page.$$eval("section.todo .plan > .todogroup h3", (hs) => hs.map((h) => h.textContent));
+  const heads = await page.$$eval("section.todo .plan > .todogroup :is(h2,h3)", (hs) => hs.map((h) => h.textContent));
   expect(heads).toEqual(["Fix it ourselves, now (3)", "A decision for the trustees (0)", "This year (0)"]);
   await expect(page.locator("section.todo .todogroup.empty p.nonyet")).toHaveText(["None yet", "None yet"]);
   await expect(page.locator("section.todo p.small").filter({ hasText: /^3 actions\./ })).toContainText("3 actions. Ticking marks the job as done. To update the checks, change your answer in step 2."); // 9 Dec design review (W48-19, item 10): one line with the progress
   // A sole trader's own words for the decision kind.
   await ownList(page, [{ lib: "microsoft-365", a: M365_FIX }], "sole");
   await page.evaluate(() => go(4));
-  expect(await page.$$eval("section.todo .plan > .todogroup h3 .when", (hs) => hs.map((h) => h.textContent))).toEqual(["Fix now", "A decision for you", "This year"]);
+  expect(await page.$$eval("section.todo .plan > .todogroup :is(h2,h3) .when", (hs) => hs.map((h) => h.textContent))).toEqual(["Fix now", "A decision for you", "This year"]);
 });
 
 // ---------- Item 3: one action per tick box ----------

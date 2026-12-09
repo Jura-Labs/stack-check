@@ -24,12 +24,12 @@ test("priorities never change a light, an action, a tile, or which cards show (e
       render();
       const lights = state.tools.map((t) => [action(t), safety(t), control(t), exitL(t), t.value, mission(t)].join("|")).join(";");
       const tiles = [...document.querySelectorAll(".tile .num")].map((n) => n.textContent).join(",");
-      const cards = [...document.querySelectorAll("ol.prio > li")].map((l) => l.querySelector("h3").textContent).sort().join(";");
+      const cards = [...document.querySelectorAll("ol.prio > li")].map((l) => l.querySelector(":is(h2,h3)").textContent).sort().join(";");
       const kinds = [...document.querySelectorAll("ol.prio > li .when")].map((w) => w.textContent);
       // 3.1: the one-screen list: the lead, and each kind's lines (as a set: priorities may reorder them).
       const lead = document.querySelector("section.todo p.lead").textContent;
       // 3.3: the h3 now ends with "(n)" and each li holds a checkbox label; compared only with itself, so no change needed.
-      const groups = [...document.querySelectorAll("section.todo .todogroup")].map((g) => g.querySelector("h3").textContent + ": " + [...g.querySelectorAll("li")].map((l) => l.querySelector("label").textContent).sort().join(" | ")).join(" || ");
+      const groups = [...document.querySelectorAll("section.todo .todogroup")].map((g) => g.querySelector(":is(h2,h3)").textContent + ": " + [...g.querySelectorAll("li")].map((l) => l.querySelector("label").textContent).sort().join(" | ")).join(" || ");
       // 3.5 r3 (F9): each line's own words and who (its label); the "Linked to your priority" note under it follows the
       // priorities by design.
       return { lights, tiles, cards, kinds, lead, groups };
@@ -62,7 +62,7 @@ test("a High priority moves its cards up within the same kind, and says so", asy
     { lib: "mailchimp", a: Object.assign({}, OK, { admins: "One person", data: "Internal" }) },
   ]);
   await page.evaluate(() => go(4));
-  const titles = () => page.$$eval("ol.prio > li h3", (h) => h.map((x) => x.textContent));
+  const titles = () => page.$$eval("ol.prio > li :is(h2,h3)", (h) => h.map((x) => x.textContent));
   expect(await titles()).toEqual(["Zoom", "Mailchimp"]);
   await page.evaluate(() => { state.prio = { independence: "High" }; render(); });
   expect(await titles()).toEqual(["Mailchimp", "Zoom"]);
@@ -118,7 +118,7 @@ test("How we work answers add one organisation card and summary lines, and no to
   // 3.5: the card is an action of the Fix kind, so the tile, the plan and the summary each count it once (no tool's
   // action changes, and the health table still counts no tool as needing something).
   expect(await page.locator(".tile.alert .num").textContent()).toBe("1");
-  await expect(page.locator('[data-hf="act"]')).toHaveText("Needs something (0)");
+  await expect(page.locator('tr[data-hrow="act"]')).toHaveCount(0); // 9 Dec fix round (W48-19, design item 15: the table's rows; the filter chip is gone)
   const { board: b } = await kindsAgree(page, "how we work");
   // 3.5 r3 (F7): the card keeps its first step after a colon.
   expect(b).toContain("2. What we are fixing now (1)\n- Agree how we work: write down who to call if an account is taken over. (The person who runs the charity day to day, with whoever looks after your tools)");

@@ -29,7 +29,7 @@ test("phase 5a: the end of step 1 shows the list by job, and up to five key tool
   // The skip link goes to this screen's heading.
   await expect(page.locator("a.skip")).toHaveAttribute("href", "#revH");
   // Grouped by job, in the order of the jobs; a tool typed in comes last.
-  const heads = await page.locator(".revjob h4").allTextContents();
+  const heads = await page.locator(".revjob :is(h3,h4)").allTextContents();
   expect(heads[0]).toBe("Email, files and passwords");
   expect(heads[heads.length - 1]).toBe("Added by you");
   await expect(page.locator(".revjob").first()).toContainText("Microsoft 365");
@@ -93,7 +93,7 @@ test("phase 5b: step 2 starts with the key tools, after the questions for all to
   await page.click("#quickGo");
   await page.waitForFunction(() => state.step === 4);
   // The results check the three, and say the rest are waiting: nothing implies they are fine.
-  await expect(page.locator("#notYet")).toContainText("Not answered yet:");
+  await expect(page.locator("#notYet")).toContainText("are still to do."); // 9 Dec fix round (W48-19, walk-through item 9)
   await expect(page.locator("section.todo p.lead")).toHaveText(/^(All 3 tools checked so far are working well\.|\d of the 3 tools checked so far needs? attention\.)/);
   await expect(page.locator("section.todo")).not.toContainText("of your 11 tools");
   // Nothing on the page says all the tools are fine: "Yes" for the basics is said of the tools checked so far.
@@ -175,7 +175,7 @@ test("phase 5: a sole trader's and a cultural organisation's review use their ow
   await fresh(page);
   await listOf(page, ["xero", "mailchimp"], "sole");
   await page.click("#toAsk");
-  await expect(page.locator(".revjob h4").first()).toHaveText("Keeping in touch and newsletters");
+  await expect(page.locator(".revjob :is(h3,h4)").first()).toHaveText("Keeping in touch and newsletters");
   await expect(page.locator("#view")).toContainText("Accounts and invoices");
   await expect(page.locator("#view")).not.toContainText(/trustee|supporter|charity|staff/i);
   await listOf(page, ["xero"], "cci");
