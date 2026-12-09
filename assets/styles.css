@@ -889,3 +889,7 @@ ul.flinks li.offline{display:block}
 /* On a narrow screen the strip's sentence can take three lines: more room is kept under a focused control. */
 @media (max-width:30rem){html.sofar-on{scroll-padding-bottom:10rem}}
 @media (max-height:35rem){html.sofar-on{scroll-padding-bottom:0}}
+
+/* 9 Dec design review (W48-19): Start and the example have equal weight, so the same size: side by side when
+   there is room, both full width on a phone. */
+.startbtns>.btn{flex:1 1 15rem}

@@ -392,10 +392,12 @@ function verdictText(done,lines){
   var n=[FIX,DECIDE,YEAR].map(function(a){return done.filter(function(t){return action(t)===a;}).length;});
   if(!n[0]&&!n[1]&&!n[2]&&!lines.length)return "";
   // Tools, not actions (the plan counts actions): a decision waiting on a fix counts as a decision too.
-  n[1]+=done.filter(function(t){return action(t)===FIX&&pendingMission(t);}).length;
+  // 9 Dec design review (W48-19): under "N need attention" the counts must add up, so a tool to fix that also waits on
+  // a decision is said once, as "N of them also".
+  var also=done.filter(function(t){return action(t)===FIX&&pendingMission(t);}).length;
   var who=SOLE()?"your decision":"a decision from your "+TR(),first=n[0]?0:n[1]?1:2,parts=[];
   function c(i){return n[i]+" "+(i===first?(n[i]===1?"tool ":"tools "):"");}
-  if(n[0])parts.push(c(0)+(n[0]===1?"needs":"need")+" fixing now");
+  if(n[0])parts.push(c(0)+(n[0]===1?"needs":"need")+" fixing now"+(also?" ("+(n[0]===1?"it also needs ":also+" of them also "+(also===1?"needs ":"need "))+who+")":""));
   if(n[1])parts.push(c(1)+(n[1]===1?"needs ":"need ")+who);
   if(n[2])parts.push(c(2)+(n[2]===1?"is":"are")+" for this year");
   function and(p){return p.length>1?p.slice(0,-1).join(", ")+" and "+p[p.length-1]:p[0];}
@@ -859,7 +861,7 @@ function renderStart(){
     // "about 15 minutes", not the review's suggested 10. Welcome back still says what is left.
     (own?'<p><b>Welcome back.</b> '+a+' of '+n+' tool'+(n===1?"":"s")+' answered in this browser. About 3 minutes a tool'+(n-a?": the "+(n-a)+" tool"+(n-a===1?"":"s")+" still to answer take"+(n-a===1?"s ":" ")+timeFor(n-a):", and every tool on your list is answered")+'. You can stop and carry on later.</p>'+
       '<div class="row"><button type="button" class="btn primary" id="carryOn">Carry on where you left off</button>':
-      '<p>'+FIRST_RESULTS+'</p><div class="row">')+
+      '<p>'+FIRST_RESULTS+'</p><div class="row startbtns">')+
     (own?'<button type="button" class="btn" id="startNew" data-umami-event="start-own" data-umami-event-place="start-new-list">Start a new list</button>':'<button type="button" class="btn primary" id="startNew" data-umami-event="start-own" data-umami-event-place="start">Start</button>')+
     '<button type="button" class="btn'+(own?"":" primary")+'" id="seeExample">See an example first <span class="btnnote">(2 minutes, nothing to fill in)</span></button></div>'+
     // Who it is set up for is chosen already, and says so; changing it is one tap away, folded (Paul, 9 Dec 2026).

@@ -64,9 +64,9 @@ test("1: the verdict says how many need fixing now, then the most urgent tool an
   await ownList(page, [{ lib: "instagram-professional", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", depend: "Important", data: "Internal", signin: "Yes", where: "Don't know", based: "Elsewhere", copy: "Yes", fits: "No", value: "Green" } }], "cci");
   await page.evaluate(() => go(4));
   await expect(page.locator("#verdict")).toHaveText("Nothing needs fixing now. 1 decision for your board. Most urgent: Facebook and Instagram. It does not fit your values.");
-  // The example: tools, not actions, and the decision waiting on ChatGPT's fix counts as a decision.
+  // The example: tools, not actions; the decision waiting on ChatGPT's fix is said as "also" so the counts add up (9 Dec).
   await page.evaluate(() => { state = example(); go(4); });
-  await expect(page.locator("#verdict")).toHaveText(/^4 tools need fixing now, 1 needs a decision from your trustees and 1 is for this year\. Most urgent: /);
+  await expect(page.locator("#verdict")).toHaveText(/^4 tools need fixing now \(1 of them also needs a decision from your trustees\) and 1 is for this year\. Most urgent: /);
   // All fine: no verdict line (the lead says it).
   await ownList(page, [{ lib: "canva", a: { owner: "Comms lead", account: "Organisation", admins: "Two or more", recovery: "Yes", depend: "Minor", data: "None", signin: "Yes", exp: "Yes", copy: "Yes", value: "Green", fits: "Yes" } }]);
   await page.evaluate(() => go(4));
