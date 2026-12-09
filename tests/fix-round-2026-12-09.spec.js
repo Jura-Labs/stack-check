@@ -264,7 +264,7 @@ test("a11y M1: a heading moved up a level keeps the look it had", async ({ page 
   const h = page.locator("section.todo .todogroup").first().locator(":is(h2,h3)");
   expect(await h.evaluate((e) => e.tagName)).toBe("H2");
   await expect(h).toHaveClass(/\bh3\b/);
-  expect(await h.evaluate((e) => getComputedStyle(e).fontSize)).toBe("19px"); // 1.1875rem, the h3 size
+  expect(await h.evaluate((e) => getComputedStyle(e).fontSize)).toBe("20px"); // the h3 size: 1.25rem since the 9 Dec brand round (W48-19) (was 1.1875rem)
 });
 
 // ---------- Accessibility audit M3 and minors ----------

@@ -574,7 +574,7 @@ test("T36: copy refused by the browser: the summary is shown, focused and select
   const area = page.locator("#copyAreaTop");
   await expect(area).toBeVisible();
   await expect(area).toBeFocused();
-  expect(await area.evaluate((a) => [a.selectionStart, a.selectionEnd === a.value.length, a.value.startsWith("Technology check")])).toEqual([0, true, true]);
+  expect(await area.evaluate((a) => [a.selectionStart, a.selectionEnd === a.value.length, a.value.startsWith("Technology Check")])).toEqual([0, true, true]);
   await expect(page.locator("#selAllTop")).toBeVisible();
   await expect(page.locator("#copiedTop")).toHaveText("Select all and copy the text below.");
   // On a desktop browser the share button stays hidden: Copy copies.

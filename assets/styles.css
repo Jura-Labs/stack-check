@@ -4,14 +4,18 @@ body{margin:0}
 img{max-width:100%}
 .noscript{max-width:60ch;margin:2rem auto;padding:0 16px}
 
-/* Layout: one working column (max 960px) under a sticky three-step bar; results read as a board-ready dashboard. No external requests of any kind, fonts included: the page practises what it checks. */
+/* Layout: one working column (max 960px) under a sticky three-step bar; results read as a board-ready dashboard. Nothing is
+   requested from another site, fonts included: the one web font, Montserrat for headings, is served from this site
+   (assets/fonts, SIL OFL 1.1; 9 Dec brand round, W48-19). The page practises what it checks. */
+@font-face{font-family:"Montserrat";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/montserrat-latin-wght.woff2) format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
   /* Jura Labs brand (juralabs.org, 30 Sep): terracotta #A04838 (the wordmark), cream #F1E9D2, charcoal #2B2D2F,
      light terracotta #E8B9A8. The lights keep green, amber and red.
      3.8.0, "one sheet of warm paper" (9 Dec design review, W48-19): one surface with no outline, terracotta for the
      wordmark and the one thing to do next, Problem red moved to crimson (24 degrees from the accent, not 6), an ink
      focus ring, no tinted status fills. All text pairs 4.5:1 or more, control edges 3:1 or more, both themes. */
-  --bg:#F1E9D2; --surface:#FBF7EC; --ink:#2B2D2F; --muted:#5A5246; --line:#E0D5BA; --tint:#EADFC4;
+  --bg:#F1E9D2; --surface:#FBF8EF; --ink:#2B2D2F; --muted:#5E574B; --line:#DACDB0; --tint:#EADFC4;
   --accent:#A04838; --accent-ink:#FFFFFF; --focus:#2B2D2F; --m-sea:#E7E2D4; --m-side:#E0D7C1; --m-land:#D5CDBB; --m-land2:#CAC1AD; --m-ukeu:#C9DCCF; --m-held:#8FBFA0;
   --good:#236B43; --warn:#865700; --bad:#A3173A;
   --s1:.25rem; --s2:.5rem; --s3:.75rem; --s4:1rem; --s5:1.5rem; --s6:2rem; --s7:3rem;
@@ -800,7 +804,7 @@ input,select{max-width:100%}
 nav.steps .n{display:inline}
 /* A little room between "Job 2 of 10" and the job's question, so that when the next job's question is brought to the top,
    the row above it is either wholly in view or wholly under the step bar (axe target-size, 9 Dec 2026). */
-.jobmode{margin-bottom:var(--s3)}
+.jobmode{margin-bottom:var(--s2)} /* 9 Dec brand round: 8px (was 12px) with the brand h3 (20px, 1.3), so the row still lands wholly under the bar */
 @media (min-width:60rem){.pcol:not(.empty) ul{grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));column-gap:var(--s5)}}
 .pcard{padding:var(--s2) 0;line-height:1.45}
 .todo.stack{gap:var(--s3)}
@@ -850,7 +854,7 @@ html.sofar-on{scroll-padding-bottom:7.5rem}
 header.top .logo,header.top.inner .logo{height:40px}
 header.top{gap:var(--s2);margin-bottom:var(--s4)}
 #view h1{font-size:clamp(1.5rem,4vw,1.875rem);line-height:1.2;overflow-wrap:break-word}
-#view .hero h1{font-size:clamp(1.75rem,6vw,2.5rem);color:var(--ink)}
+#view .hero h1{font-size:clamp(1.75rem,6vw,2.5rem);color:var(--accent)}
 .hero{padding:var(--s3) 0 var(--s4)}
 .hero .tagline{margin:0}
 details.setup{margin-top:var(--s2)}
@@ -900,10 +904,10 @@ h2.h3,h3.h3{font-size:1.1875rem;font-weight:600}
 h3.h4,h4.h4{font-size:1rem;font-weight:700}
 .group .h3{margin-bottom:.45rem}
 .zone .h3{font-size:.95rem}
-.sect>.h3{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sect>.h3{font-size:.8rem;color:var(--muted)}
 .card .h3{font-size:1.02rem}
 .job .h3{font-size:1.15rem}
-.job .group .h3{font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.job .group .h3{font-size:.8rem;font-weight:600;color:var(--muted)}
 .lhead .h3{font-size:.95rem;margin:0}
 .zone3 .h3{font-size:.95rem;margin:0}
 .pstrip .h3{font-size:1rem;margin:0}
@@ -953,3 +957,36 @@ h1,h2,h3,.btn,.chip,.banner span,.flinks li,.jobmode,summary{overflow-wrap:break
 .planempty{margin:0;font-weight:600}
 /* A long tool name with no space in it wraps in Worth a look too. */
 .worthlook li{overflow-wrap:break-word;min-width:0}
+
+/* 9 Dec brand round (W48-19): the Jura Labs brand book, as Paul decided it.
+   Tokens: surface, muted and line are the brand's (light; dark was already the same); warn stays #865700 (4.69:1 on tint,
+   the brand's #8A5A00 is 4.47:1) and --control stays as the 3:1 edge of real controls.
+   Terracotta: the start screen's h1 (above) and links. A terracotta link is under 3:1 against body text, so every link
+   keeps its underline (WCAG 1.4.1). On sand 4.98:1, on the sheet 5.68:1, on tint 4.56:1; blush in dark 6.5:1 or more. */
+a,.linkbtn,.linklabel,footer a,details.setup .chg,details.setup[open] .chgdone,details.facts>summary .chg,.mthumb b{
+  color:var(--accent);text-decoration-line:underline;text-decoration-color:currentColor}
+/* Type towards the brand scale: h1 up to 36px, the start hero up to 48px, h2 26, h3 20, the lede 20 in the body face.
+   The clamps keep the phone sizes, so 320px with large text still reflows. */
+#view h1{font-size:clamp(1.5rem,5vw,2.25rem);line-height:1.15}
+#view .hero h1{font-size:clamp(1.75rem,7vw,3rem);line-height:1.1}
+h2{font-size:1.625rem;line-height:1.2}
+h3,.h3,h2.h3,h3.h3{font-size:1.25rem;line-height:1.3}
+.tagline{font-family:var(--f-body);font-size:1.25rem;line-height:1.5}
+/* Corners: 4px for inputs and tags, 12px for cards, pills for buttons and tabs. The pill is 1.5rem, not 999px, so a
+   button whose label wraps (large text on a phone) becomes a rounded box and its corners never cut into the words. */
+:root{--r-sm:4px;--r-md:12px;--r-pill:1.5rem}
+input[type=text],input[type=number],input[type=search],input[type=date],select,
+.copyout,.askbox,.opt span,.bopt span,.tchip,.due,.skip{border-radius:var(--r-sm)}
+.panel,.banner,.note,.sofar,.map,.mthumb{border-radius:var(--r-md)}
+.btn,.chip,.pdot,.tabs3 [role=tab],.rolechips .rchip{border-radius:var(--r-pill)}
+/* Hairlines, not shadows. The strip and the fixed prompts keep a 3:1 control edge to stand apart from what is under them. */
+.sofar{box-shadow:none;border:1.5px solid var(--control)}
+.banner.exedit{box-shadow:none}
+.tblock{border-top-width:1px}
+/* 48px between the sections of the results (not on the tool card). */
+#view:has(>section.todo){gap:var(--s7)}
+/* "(filled in, not confirmed)" on its own line under the word, in the narrow per-tool blocks. */
+.tblock .checks .uc{display:block;text-align:right}
+/* Montserrat is wider than the old fallbacks: at 320px with 200% text the start heading breaks inside "command" and
+   "technology"; with hyphens it breaks as "com-mand" and "techno-logy" (lang="en-GB"), and never scrolls sideways. */
+#view .hero h1{hyphens:auto;-webkit-hyphens:auto}

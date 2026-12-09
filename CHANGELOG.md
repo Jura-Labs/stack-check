@@ -9,8 +9,8 @@ register v2.4.
 The design review of 9 December 2026 (W48-19), as Paul chose it that day: the whole proposal, the theme following
 the device, the all-tools grid retired, the example kept beside Start, and "Who is this for?" folded. No light or
 suggested action changes: `scoring.js` is unchanged, the register stays v2.5, and the copied summary, the register
-and the CSV are as they were. Nothing new leaves the browser: the Content Security Policy and the analytics are
-unchanged.
+and the CSV are as they were. Nothing new leaves the browser: the analytics are unchanged, and the Content Security
+Policy changes in one place only, `font-src 'self'` for the heading font served from this site (brand round, below).
 
 - **One sheet of warm paper.** Warmer colours, a warm dark theme (#262220), larger text (17px) in five sizes, no
   capitals, no outlines round every box, answers drawn as real radio buttons, and the three steps as words.
@@ -121,6 +121,64 @@ like the table from step 2". No light, suggested action, summary, register or CS
   for at least one tool to see what to do." with "Answer them" (was the same two sentences apart, above empty
   results). The detail fold, its zero tiles and empty tables, the reminders, the suppliers' terms and Print are
   hidden until a tool is answered.
+
+Brand round of 9 December 2026 (W48-19): the tool against the Jura Labs brand book, as Paul decided it. No light,
+suggested action, register or CSV changes; `scoring.js` is unchanged. The privacy sentence is unchanged.
+
+- **Montserrat for headings**, served from this site: one file, `assets/fonts/montserrat-latin-wght.woff2`
+  (37,956 bytes; the Latin subset of the variable font, which has æ, ø, å, é, ü, £ and €), with its SIL Open Font
+  License beside it (`assets/fonts/OFL.txt`) and in NOTICE and the README. `font-display: swap`. Body text stays on
+  the system fonts. The Content Security Policy's one change: `font-src 'none'` is now `font-src 'self'` in
+  `index.html`, and `404.html` gains `font-src 'self'`. No other site is named; the no-egress test still passes.
+  - `index.html`: `default-src 'none'; script-src 'self' https://analytics.juralabs.org; style-src 'self'; img-src 'self'; connect-src https://analytics.juralabs.org; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'`
+  - `404.html`: `default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'`
+- **Terracotta** on the start screen's heading ("Stay in command of your technology") and on links, which keep their
+  underline; other screens' headings stay charcoal.
+- **Brand colours** for the sheet (#FBF8EF), secondary text (#5E574B) and hairlines (#DACDB0) in the light theme.
+  The amber text colour stays #865700 and controls keep their 3:1 edge.
+- **Type towards the brand scale**: screen headings up to 36px, the start heading up to 48px (hyphenated if it must
+  break on a narrow screen with large text), section headings 26px, sub-headings 20px, the line under the start
+  heading 20px. Small text stays 15px.
+- **Corners**: buttons and tabs are pills (rounded at 1.5rem, so a wrapped label stays readable), cards 12px,
+  fields, answers and tags 4px.
+- **Hairlines, not shadows**: the strip at the foot of a tool's card and the fixed prompts lose their shadows; the
+  strip has a 3:1 edge.
+- **48px between the sections of What to do** (not on a tool's card).
+- The tool card's section heads ("Costs and renewals", ...) are in sentence case, not capitals.
+- The favicon is #A04838 (it was the retired #A9533B; `favicon.png` and the wordmark were already right).
+- **With four tools or fewer**, "How each tool is doing" is hidden: each tool's block already draws its checks, so
+  they are drawn once. From five tools the table shows as before.
+- In those blocks, "(filled in, not confirmed)" is on its own line under the word.
+
+New or changed words on screen:
+
+- Start screen: "It helps you see where your data is kept, what suppliers say about AI and how hard it would be to
+  leave. First results take about 20 minutes: list your tools, then answer for the five you rely on most. Add the
+  rest when you can." (was "See your first results in about 20 minutes: list your tools, ..."). The first sentence
+  is claims row 93, word for word.
+- A tool's More questions: "Used for ..." (was "Unlocks ...", five group lines), and for People "Used for the
+  summary, and for an action if some people cannot use it" (was "Unlocks an action if some people cannot use it,
+  and the summary").
+- Copied summary heading: "Technology Check: summary" (was "Technology check: summary").
+- Tools doing a similar job: "(Offering donors a choice of how to pay is fine.)" says "audiences" for a cultural
+  organisation and "clients" for a sole trader.
+- Every action, in order: "No action needed" (was "Working well") over the tools with nothing to do, some of which
+  may show Check.
+- Come back to it: "Save your answers to a file, and open it here to see any changes to these suppliers' terms."
+  (was "We check these suppliers' terms every month. Open your saved file to see changes."; "every month" is said
+  once, under Your suppliers' terms).
+- What the five checks mean: "The check looks at how things are set up and who is responsible. It does not test
+  how secure a tool actually is." (copied from How this works).
+- How this works: About Jura Labs is the approved public story: "Jura Labs is a public-interest technology lab. We
+  challenge technological dependency and build alternatives. We make open tools and provide independent advice to
+  help people and organisations understand the technology they rely on, retain control of their data and make their
+  own decisions." (was "Building ethical technology that serves people and the planet."). Section 3 says "our free
+  register spreadsheet, named in the credit below" (was "the free Stay in command register spreadsheet"), so the
+  register's name appears once, in the credit.
+- Page description (search results): "A free, plain check of the software and devices your organisation relies on.
+  It helps you see where your data is kept, what suppliers say about AI and how hard it would be to leave. No
+  account. Your answers stay in this browser and are never sent anywhere." (was "... get a recommendation on what to
+  do ..."). The title and the og tags are unchanged.
 
 ## 3.7.0 (8 December 2026)
 

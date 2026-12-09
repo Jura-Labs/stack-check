@@ -85,7 +85,7 @@ test("11a (amended 8 Dec 2026): no '2-hour' anywhere; the start screen says when
   await fresh(page);
   await expect(page.locator("body")).not.toContainText("2-hour");
   // Five key tools at about 3 minutes each, and the list first: about 20 minutes (Paul, 8 Dec 2026, fix round).
-  await expect(page.locator("#view")).toContainText("See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can.");
+  await expect(page.locator("#view")).toContainText("It helps you see where your data is kept, what suppliers say about AI and how hard it would be to leave. First results take about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can."); // 9 Dec brand round (W48-19): the benefit first (claims row 93), then the time
   await expect(page.locator("#view")).not.toContainText("10 tools take");
   await page.click("#startNew");
   await step(page, 1); // 3.0: the list of tools follows What matters to us

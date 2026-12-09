@@ -537,7 +537,7 @@ S.ukHealthy = {
   // 3.5: actions per kind, worked out by hand: nothing to do.
   plan: [0, 0, 0],
   tiles: { tools: 3, pers: 2, fix: 0, dec: 0, year: 0 }, zones: [3, 0, 0, 0], nothing: true, noOwners: true, costLine: "No costs entered",
-  board: { fix: 0, dec: 0, year: 0, ren: 0, also: 0, lines: ["2. What we are fixing now (0)\n- Nothing", "3. What we need you to decide (0)\n- None", "Technology check: summary for our trustees"] },
+  board: { fix: 0, dec: 0, year: 0, ren: 0, also: 0, lines: ["2. What we are fixing now (0)\n- Nothing", "3. What we need you to decide (0)\n- None", "Technology Check: summary for our trustees"] },
 };
 
 S.ukFixNow = {
@@ -598,7 +598,7 @@ S.soleCodes = {
   // 3.5: actions per kind, worked out by hand: "Only me" is not a fix: the recovery codes for Xero and Canva are one line under this year.
   plan: [0, 0, 1],
   tiles: { tools: 3, pers: 2, fix: 0, dec: 0, year: 0 }, zones: [1, 2, 0, 0], noOwners: true, costLine: "No costs entered",
-  board: { fix: 0, dec: 0, year: 0, ren: 0, also: 0, lines: ["Technology check: summary, ", "3. What I need to decide (0)\n- None", "2. What I am fixing now (0)\n- Nothing\n\n3. What I need to decide (0)\n- None\n\n4. What I will look at this year (1)\n- Write down the backup sign-in codes for Xero, Canva, and tell someone I trust where they are.", "1. What I depend on\nI use 3 tools.", "I look at this list again once a year"], noLines: ["Add a second admin", "(0)\n- Write down", "What we", "We use", "Your decisions", "We review"] }, // 3.5 r3: the summary's own words (F7, F18)
+  board: { fix: 0, dec: 0, year: 0, ren: 0, also: 0, lines: ["Technology Check: summary, ", "3. What I need to decide (0)\n- None", "2. What I am fixing now (0)\n- Nothing\n\n3. What I need to decide (0)\n- None\n\n4. What I will look at this year (1)\n- Write down the backup sign-in codes for Xero, Canva, and tell someone I trust where they are.", "1. What I depend on\nI use 3 tools.", "I look at this list again once a year"], noLines: ["Add a second admin", "(0)\n- Write down", "What we", "We use", "Your decisions", "We review"] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.soleValues = {
@@ -730,7 +730,7 @@ S.cciApps = {
   // 3.5: actions per kind, worked out by hand: GIMP and Inkscape (apps are never in the admin line).
   plan: [2, 0, 0],
   tiles: { tools: 3, pers: 1, fix: 2, dec: 0, year: 0 }, zones: [0, 0, 0, 3],
-  board: { fix: 2, dec: 0, year: 0, ren: 0, also: 0, lines: ["Technology check: summary for our board", "3. What we need you to decide (0)\n- None", "- GIMP: Make sure someone else can open the files. (Designer)", "- Inkscape: Name someone responsible."] }, // 3.5 r3: the summary's own words (F7, F18)
+  board: { fix: 2, dec: 0, year: 0, ren: 0, also: 0, lines: ["Technology Check: summary for our board", "3. What we need you to decide (0)\n- None", "- GIMP: Make sure someone else can open the files. (Designer)", "- Inkscape: Name someone responsible."] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.dkNonprofit = {
@@ -750,7 +750,7 @@ S.dkNonprofit = {
   // 3.5: actions per kind, worked out by hand: the post mailbox; MobilePay.
   plan: [1, 1, 0],
   tiles: { tools: 6, pers: 5, fix: 1, dec: 1, year: 0 }, zones: [5, 0, 0, 1], costLine: "No costs entered",
-  board: { fix: 1, dec: 1, year: 0, ren: 0, also: 0, lines: ["Technology check: summary for our board", "3. What we need you to decide (1)\n- MobilePay (MyShop, Donations): The supplier uses information about people that we keep in it to train its AI. Please decide whether we accept it. ("] }, // 3.5 r3: the summary's own words (F7, F18)
+  board: { fix: 1, dec: 1, year: 0, ren: 0, also: 0, lines: ["Technology Check: summary for our board", "3. What we need you to decide (1)\n- MobilePay (MyShop, Donations): The supplier uses information about people that we keep in it to train its AI. Please decide whether we accept it. ("] }, // 3.5 r3: the summary's own words (F7, F18)
 };
 
 S.eea = {

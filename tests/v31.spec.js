@@ -340,7 +340,9 @@ test("the detail fold: closed at first, holds everything else, and stays open ac
   }
   // Outside it: the health table, what to do, the map (3.2; in the fold "See how it fits together" since 3.5 r3, opened by
   // step()), the way back and print.
-  for (const sel of ["section.health-s", "section.todo", "#whereH", "#view svg.map", "#back2", "#printDecide", "#clearAll"]) await expect(page.locator(sel).first(), sel).toBeVisible();
+  // 9 Dec brand round (W48-19): with four tools or fewer the health table is hidden (each tool's block draws its checks), still outside the fold.
+  for (const sel of ["section.todo", "#whereH", "#view svg.map", "#back2", "#printDecide", "#clearAll"]) await expect(page.locator(sel).first(), sel).toBeVisible();
+  await expect(page.locator("section.health-s")).toBeHidden();
   for (const sel of ["#whereH", "svg.map", "section.health-s", "section.todo"]) expect(await page.locator("details.detail " + sel).count(), sel).toBe(0);
   await d.locator("> summary").click();
   await expect(page.locator(".tiles")).toBeVisible();

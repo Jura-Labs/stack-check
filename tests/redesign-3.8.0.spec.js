@@ -202,7 +202,7 @@ test("item 12: the footer is one sentence and links; the analytics links are as 
     "© 2026 Jura Labs CIC. The questions, scoring rules and text are licensed under Creative Commons Attribution 4.0 (CC BY 4.0). Share and adapt them as long as you credit Jura Labs. Suggested credit: \"Based on the Stay in command register by Jura Labs (juralabs.org), CC BY 4.0.\"",
     "Pre-filled facts about each tool come from the suppliers' own pages, checked between 29 September and 2 December 2026. Each tool shows its own date.",
     "Source code (MIT).",
-    "Building ethical technology that serves people and the planet.",
+    "Jura Labs is a public-interest technology lab. We challenge technological dependency and build alternatives. We make open tools and provide independent advice to help people and organisations understand the technology they rely on, retain control of their data and make their own decisions." /* 9 Dec brand round (W48-19): the approved public story, word for word */,
     "A Community Interest Company registered in the UK.",
   ]) expect(text.replace(/\s*\(opens in a new tab\)\s*/g, "").replace(/\s+/g, " ")).toContain(s);
 });

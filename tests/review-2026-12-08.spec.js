@@ -338,7 +338,7 @@ test("1c-1, 1c-3: the start screen does not repeat the header's line, and says w
   expect(text.match(/A plain check of the software and devices your organisation relies on\./g)).toHaveLength(1);
   // Phase 5c (Paul, 8 Dec 2026, decisions/2026-12-08-technology-check-review-amendments.md): the first results come after the
   // five key tools at about 3 minutes each, so 15 minutes, not the review's suggested 10.
-  await expect(page.locator("#view")).toContainText("See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can.");
+  await expect(page.locator("#view")).toContainText("It helps you see where your data is kept, what suppliers say about AI and how hard it would be to leave. First results take about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can."); // 9 Dec brand round (W48-19): the benefit first (claims row 93), then the time
   await expect(page.locator("#view")).not.toContainText("10 tools take");
 });
 
@@ -458,10 +458,12 @@ test("1d: More questions are in labelled groups, each with what it unlocks and h
     "about this tool (2 questions)", "costs and renewals (5 questions)", "where information is kept (some answers filled in from the supplier's pages: check them) (7 questions)",
     "people and the supplier (5 questions)", "values (4 questions)",
   ].map((h) => h.toLowerCase()));
+  // 9 Dec brand round (W48-19): "Unlocks" (a banned word) is "Used for"; the class name stays.
   const unlocks = await page.locator("details.moredetail .unlocks").allInnerTexts();
-  expect(unlocks[1]).toBe("Unlocks your renewal list (Coming up) and the yearly cost in the results.");
-  expect(unlocks[2]).toBe("Unlocks the map, and counts towards Someone in charge and Free to leave.");
-  expect(unlocks[4]).toBe("Unlocks the Fits our values check: it can show OK only once the three concern questions here and the question above are answered.");
+  for (const u of unlocks) expect(u).not.toMatch(/unlock/i);
+  expect(unlocks[1]).toBe("Used for your renewal list (Coming up) and the yearly cost in the results.");
+  expect(unlocks[2]).toBe("Used for the map, and counts towards Someone in charge and Free to leave.");
+  expect(unlocks[4]).toBe("Used for the Fits our values check: it can show OK only once the three concern questions here and the question above are answered.");
 });
 
 // ---------- After the advisor's review ----------

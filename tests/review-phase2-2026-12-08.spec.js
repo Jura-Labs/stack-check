@@ -138,7 +138,7 @@ test("6: See the summary first shows the summary as text, by keyboard, and follo
   await expect(btn).toBeFocused(); // focus stays on the button
   const text = await page.locator("#sumPreviewText").textContent();
   expect(text).toBe(await page.evaluate(() => board()));
-  expect(text).toContain("Technology check: summary for our trustees");
+  expect(text).toContain("Technology Check: summary for our trustees"); // 9 Dec brand round (W48-19): the product name
   // A tool name with markup is shown as text.
   expect(await page.evaluate(() => window.__x)).toBeUndefined();
   await expect(page.locator("#sumPreviewText img")).toHaveCount(0);
@@ -201,7 +201,7 @@ test("7: the way back: the monthly check line, Save to a file, and the calendar 
   await page.evaluate(() => go(4));
   const back = page.locator("#comeBack");
   // Microsoft 365 is in the monthly terms watch, so the line about it shows.
-  if (await page.evaluate(() => !!(twRun() && twTools().length))) await expect(back).toContainText("We check these suppliers' terms every month. Open your saved file to see changes.");
+  if (await page.evaluate(() => !!(twRun() && twTools().length))) await expect(back).toContainText("Save your answers to a file, and open it here to see any changes to these suppliers' terms."); // 9 Dec brand round (W48-19): "every month" is said once, in Your suppliers' terms
   await expect(back).toContainText("1 renewal date and a reminder a year from today");
   // After the plan, before the detail; no paid help.
   expect(await page.evaluate(() => !!(document.querySelector("section.todo").compareDocumentPosition(document.getElementById("comeBack")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);

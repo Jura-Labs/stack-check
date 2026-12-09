@@ -14,7 +14,7 @@ test("first visit opens on a start screen, not on the example's results", async 
   await expect(page).toHaveTitle("Technology Check by Jura Labs: stay in command of your technology");
   await expect(page.locator("#exampleBanner")).toBeHidden();
   expect(await page.locator("nav.steps [aria-current]").count()).toBe(0);
-  await expect(page.locator("#view")).toContainText("See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can."); // W48-19 review (phase 5c, 8 Dec 2026 amendment of 11a; Paul, fix round: 20 minutes, the list included)
+  await expect(page.locator("#view")).toContainText("It helps you see where your data is kept, what suppliers say about AI and how hard it would be to leave. First results take about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can."); // 9 Dec brand round (W48-19): the benefit first (claims row 93), then the time // W48-19 review (phase 5c, 8 Dec 2026 amendment of 11a; Paul, fix round: 20 minutes, the list included)
 });
 
 test("start screen: See the example, and Start your own", async ({ page }) => {

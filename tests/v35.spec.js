@@ -303,7 +303,8 @@ test("item 5: a ticked decision stays ticked when the place changes its words (U
 // ---------- 6. Phone: the health table as cards, and the key above the glance boxes ----------
 test("item 6: at 390px the health table is one card per tool, each check named, with no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await own(page, "nonprofit", [{ lib: "zoom", a: ok({ signin: "No" }) }, { lib: "canva", a: OK }, { lib: "sage-accounting", a: ok({ exp: "No", copy: "No" }) }]);
+  // 9 Dec brand round (W48-19): the table shows from five tools (four or fewer are drawn as blocks), so five tools here.
+  await own(page, "nonprofit", [{ lib: "zoom", a: ok({ signin: "No" }) }, { lib: "canva", a: OK }, { lib: "sage-accounting", a: ok({ exp: "No", copy: "No" }) }, { lib: "mailchimp", a: OK }, { lib: "trello", a: OK }]);
   await results(page);
   const t = await page.evaluate(() => {
     const tb = document.querySelector("table.health"), head = tb.querySelector("thead").getBoundingClientRect();
@@ -314,7 +315,7 @@ test("item 6: at 390px the health table is one card per tool, each check named, 
     };
   });
   expect(t.head).toEqual([1, 1]);
-  expect(t.rows).toHaveLength(3);
+  expect(t.rows).toHaveLength(5);
   for (const [disp, tds] of t.rows) {
     expect(disp).toBe("block");
     expect(tds.map((x) => x[0])).toEqual(["Safe to use", "Someone in charge", "Free to leave", "Worth the cost", "Fits our values", "What to do"]);

@@ -141,7 +141,7 @@ test("phase 5b: with no key tools the flow is as before, and the example skips t
 
 test("phase 5c: the start screen says when the first results come, and choosing tools has no running total", async ({ page }) => {
   await fresh(page);
-  await expect(page.locator("#view")).toContainText("See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can.");
+  await expect(page.locator("#view")).toContainText("It helps you see where your data is kept, what suppliers say about AI and how hard it would be to leave. First results take about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can."); // 9 Dec brand round (W48-19): the benefit first (claims row 93), then the time
   expect(await page.evaluate(() => timeFor(TOP_MAX))).toBe("about 15 minutes");
 });
 

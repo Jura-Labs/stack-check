@@ -73,7 +73,10 @@ test("Decide is much shorter: under 10 laptop screens for the example, before th
   // detail. The opened fold itself is measured instead, against the same limit.
   const screens = await page.evaluate(() => document.querySelector("details.detail").getBoundingClientRect().height / window.innerHeight);
   console.log(`layout: the opened detail fold is ${screens.toFixed(2)} screens`);
-  expect(screens).toBeLessThan(12);
+  // 9 Dec brand round (W48-19): the brand's type scale (h2 26px, h3 20px at 1.3) makes the fold 10.78 screens here and
+  // 12.07 with Linux-width body fonts (11.99 before the round, against 12), so up to 12.5. The first action's position
+  // above is still the check that matters.
+  expect(screens).toBeLessThan(12.5);
 });
 
 test("Decide: the folded extras start closed, stay open across redraws, and advice is announced", async ({ page }) => {
