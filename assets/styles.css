@@ -986,7 +986,9 @@ input[type=text],input[type=number],input[type=search],input[type=date],select,
 /* 48px between the sections of the results (not on the tool card). */
 #view:has(>section.todo){gap:var(--s7)}
 /* "(filled in, not confirmed)" on its own line under the word, in the narrow per-tool blocks. */
-.tblock .checks .uc{display:block;text-align:right}
+/* The word stays beside the check's name (the name takes the free space); only the note takes the next line. */
+.tblock .checks li.unconf .cword{display:contents}
+.tblock .checks .uc{display:block;flex:0 0 100%;text-align:right}
 /* Montserrat is wider than the old fallbacks: at 320px with 200% text the start heading breaks inside "command" and
    "technology"; with hyphens it breaks as "com-mand" and "techno-logy" (lang="en-GB"), and never scrolls sideways. */
 #view .hero h1{hyphens:auto;-webkit-hyphens:auto}

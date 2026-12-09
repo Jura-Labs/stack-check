@@ -131,14 +131,22 @@ test("thin results: four tools or fewer, the table is hidden (each block draws t
   await expect(page.locator("section.health-s")).toBeVisible();
 });
 
-test("thin results: '(filled in, not confirmed)' is on its own line under the word in a block", async ({ page }) => {
+test("thin results: '(filled in, not confirmed)' is on its own line under the word; the word stays beside the name", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   await own(page, ["xero"]);
-  const d = await page.evaluate(() => {
-    const b = document.querySelector(".tblock .checks li .cword") || document.querySelector(".tblock .checks li");
-    const s = document.createElement("span"); s.className = "uc"; s.textContent = "(filled in, not confirmed)"; b.append(s);
-    const v = getComputedStyle(s).display; s.remove(); return v;
+  const li = page.locator(".tblock .checks li.unconf").first();
+  await expect(li).toBeVisible();
+  const r = await li.evaluate((li) => {
+    const name = li.querySelector(".cname").getBoundingClientRect(), uc = li.querySelector(".uc").getBoundingClientRect();
+    const w = li.querySelector(".cword"), rg = document.createRange(); rg.selectNodeContents(w.firstChild); const word = rg.getBoundingClientRect();
+    return { word: w.firstChild.textContent.trim(), sameLine: Math.abs(word.top - name.top) < 6, below: uc.top >= name.bottom - 1, wide: document.documentElement.scrollWidth };
   });
-  expect(d).toBe("block");
+  expect(r.word).toBe("OK");
+  expect(r.sameLine).toBe(true);
+  expect(r.below).toBe(true);
+  expect(r.wide).toBeLessThanOrEqual(375);
+  // Screen readers still hear the name, the word and the note together.
+  expect((await li.textContent()).replace(/\s+/g, " ")).toContain("Someone in charge: OK (filled in, not confirmed)");
 });
 
 test("the monthly reading of suppliers' pages is said once on the results", async ({ page }) => {
