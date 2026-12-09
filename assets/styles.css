@@ -928,3 +928,10 @@ details.facts>summary .chg{text-decoration:underline;text-decoration-color:var(-
 .pstrip{container-type:inline-size}
 @container (max-width:18em){.lstrip li{grid-template-columns:minmax(0,1fr)}.lstrip .shead .lname{display:none}
   .lstrip .lname{overflow-wrap:break-word;word-break:normal}}
+
+/* CI on Linux (wider fonts) at 320px with large text: boxes in a grid or a row may shrink below their longest word,
+   and long words break only when nothing else fits, so nothing scrolls sideways (WCAG 1.4.10). Phone step labels keep
+   the 3.7.0 size cap so the three steps stay one word each. */
+#view>*,.groups>*,.job>*,.group>*,.chips>*,.chip>*,.row>*,.navrow>*,.banner>*,.flinks>li{min-width:0;max-width:100%}
+h1,h2,h3,.btn,.chip,.banner span,.flinks li,.jobmode,summary{overflow-wrap:break-word}
+@media (max-width:560px){nav.steps .short{font-size:clamp(.72rem,3.4vw,.78rem)}}
