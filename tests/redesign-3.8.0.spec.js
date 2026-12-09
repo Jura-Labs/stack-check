@@ -220,3 +220,40 @@ test("item 10: What to do leads with what is fine, then the verdict and Start wi
   const order = await page.evaluate(() => ["p.lead", "#verdict", "#firstStep", "p.planmeta", ".plan", ".picture"].map((s) => document.querySelector("section.todo " + s).getBoundingClientRect().top));
   expect([...order].sort((a, b) => a - b)).toEqual(order);
 });
+
+// ---------- Item 16: the all-tools grid is retired ----------
+test("item 16: no way into the grid; a file and a browser list saved with the grid on open one tool at a time, answers whole", async ({ page }) => {
+  const errors = watchErrors(page);
+  await fresh(page);
+  await ownList(page, [{ lib: "mailchimp", a: { account: "Organisation", signin: "Yes" } }, { lib: "zoom" }]);
+  await toTool(page, 0);
+  await expect(page.locator("#toGrid")).toHaveCount(0);
+  await expect(page.getByText("Answer all tools in one grid")).toHaveCount(0);
+  // A saved file with a grid flag in it (files do not store the flag; one written by hand, or by a later version, might).
+  const saved = await page.evaluate(() => { let t = ""; const d = window.downloadFile; window.downloadFile = (n, m, x) => { t = x; }; saveToFile(); window.downloadFile = d; return t; });
+  const text = JSON.stringify(Object.assign(JSON.parse(saved), { grid: true, step: 3 }));
+  const back = await page.evaluate((text) => { const s = stateFromFile(text); state = s; go(3); return [!!state.grid, !!document.getElementById("askH"), !!document.querySelector("table.grid"), state.tools.map((t) => [t.name, t.account, t.signin])]; }, text);
+  expect(back).toEqual([false, true, false, [["Mailchimp", "Organisation", "Yes"], ["Zoom", "", ""]]]);
+  // The list kept in this browser, with the grid on, opens the same way after a reload.
+  await page.evaluate(() => { state.grid = true; state.step = 3; save(); });
+  await page.reload();
+  await page.waitForFunction(() => typeof render === "function" && !!document.querySelector("#view").children.length);
+  await page.evaluate(() => { const s = ownSaved(); state = s; go(3); });
+  await expect(page.locator("#askH")).toBeVisible();
+  await expect(page.locator("table.grid")).toHaveCount(0);
+  // How we work says "Back to the last tool", never "Back to the grid".
+  await page.evaluate(() => { state.grid = true; toHowPage(); });
+  await expect(page.locator("#howBack")).toHaveText("Back to the last tool");
+  expect(errors).toEqual([]);
+});
+
+test("item 16 (forced colours): a chosen answer card looks different from the others, on a tool's page and in question-first", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await fresh(page);
+  await ownList(page, [{ lib: "mailchimp", a: { account: "Organisation" } }, { lib: "zoom", a: { account: "Organisation" } }]);
+  const k = (sel) => page.evaluate((sel) => { const e = document.querySelector(sel); const c = getComputedStyle(e); return [c.backgroundColor, c.borderTopWidth, c.borderTopStyle, c.outlineStyle].join("|"); }, sel);
+  await toTool(page, 0);
+  expect(await k(".bopt input:checked + span")).not.toBe(await k(".bopt input:not(:checked) + span"));
+  await page.evaluate(() => { state.qmode = true; state.qf = "account"; render(); });
+  expect(await k("#view .qftools input:checked + span")).not.toBe(await k("#view .qftools input:not(:checked) + span"));
+});

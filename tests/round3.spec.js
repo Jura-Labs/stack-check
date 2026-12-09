@@ -412,9 +412,13 @@ async function walk(page, opts) {
     if (opts && opts.hide) await page.evaluate((sel) => document.querySelectorAll(sel).forEach((e) => { e.style.display = "none"; }), opts.hide);
     await grab("tool " + (i + 1));
   }
-  await page.evaluate(() => { state.grid = true; go(3); });
-  await grab("grid");
-  await page.evaluate(() => { state.grid = false; go(3); toHowPage(); });
+  // 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026); question-first, the other way to
+  // answer, is walked instead, every question (like for like: the same questions for every tool on one screen).
+  for (const f of await page.evaluate(() => { go(3); state.qmode = true; return qfList().map((q) => q.f); })) {
+    await page.evaluate((f) => { state.qmode = true; state.qf = f; render(); }, f);
+    await grab("question " + f);
+  }
+  await page.evaluate(() => { state.qmode = false; state.grid = false; go(3); toHowPage(); });
   await grab("how we work");
   await page.evaluate(() => go(4));
   await openAll(page);
@@ -447,7 +451,7 @@ test("T29: a sole trader's questions, answers, summary and page title are in the
   const sole = MIXED.map((x) => ({ lib: x.lib, custom: x.custom, a: Object.assign({}, x.a, x.a.owner === "Lead" ? { owner: "Me" } : {}) }));
   await ownState(page, "sole", sole, { how: { call: "No", rule: "No", written: "No" } });
   const WORDS = /\b(we|our|us|staff|trustees?|everyone|organisation's|their own)\b/i;
-  const qa = () => page.evaluate(() => [...document.querySelectorAll("#view fieldset legend, #view fieldset label, #view .field > label, #view section.job > h3, #view .pname, #view table.grid th")].map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+  const qa = () => page.evaluate(() => [...document.querySelectorAll("#view fieldset legend, #view fieldset label, #view .field > label, #view section.job > h3, #view .pname, #view .qf h1, #view .qf h2")].map((e) => e.textContent.replace(/\s+/g, " ").trim()));
   const seen = [];
   await page.evaluate(() => go(2));
   for (let n = 0; n < 10; n++) { await toJobN(page, n); seen.push(...(await qa()).map((x) => ["job " + (n + 1), x])); }
@@ -456,9 +460,12 @@ test("T29: a sole trader's questions, answers, summary and page title are in the
     await page.evaluate((i) => { state.grid = false; state.cur = i; MORE_OPEN[state.tools[i].key] = true; KIND_OPEN[state.tools[i].key] = true; go(3); }, i);
     seen.push(...(await qa()).map((x) => ["tool " + (i + 1), x]));
   }
-  await page.evaluate(() => { state.grid = true; go(3); });
-  seen.push(...(await qa()).map((x) => ["grid", x]));
-  await page.evaluate(() => { state.grid = false; go(3); toHowPage(); });
+  // 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026); question-first is walked instead.
+  for (const f of await page.evaluate(() => { go(3); state.qmode = true; return qfList().map((q) => q.f); })) {
+    await page.evaluate((f) => { state.qmode = true; state.qf = f; render(); }, f);
+    seen.push(...(await qa()).map((x) => ["question " + f, x]));
+  }
+  await page.evaluate(() => { state.qmode = false; state.grid = false; go(3); toHowPage(); });
   seen.push(...(await qa()).map((x) => ["how I work", x]));
   await page.evaluate(() => go(1));
   seen.push(...(await qa()).map((x) => ["what matters", x]));
@@ -496,8 +503,11 @@ for (const org of ["nonprofit", "sole"]) {
     await ownState(page, org, MIXED.concat([{ lib: "dropbox", a: best({ decision: "Replace" }) }, { lib: "google-workspace", a: best({ decision: "Reduce dependency" }) }]));
     // How this works is not visited; the supplier's own facts (their panel and the comparison) keep their words.
     const texts = await walk(page, { hide: "details.facts:not(.moredetail):has(dl.factlist), .moredetail > div > p.note, details[data-fold=\"cmp\"]" });
-    // The walk reached every screen (ten jobs, nine tools, the grid, How we work, What to do, What matters).
-    expect(texts.length).toBe(10 + 9 + 4 + 1);
+    // The walk reached every screen (ten jobs, nine tools, question-first in place of the grid since 3.8.0, How we work, What to do, What matters).
+    // 9 Dec design review (W48-19, item 16): every question-first screen is walked where the grid was one screen.
+    const qn = texts.filter(([w]) => w.startsWith("question ")).length;
+    expect(qn).toBeGreaterThan(5);
+    expect(texts.length).toBe(10 + 9 + qn + 3 + 1);
     expect(texts.find(([w]) => w === "what to do")[1]).toContain("Where your information is kept: the map");
     expect(texts.find(([w]) => w === "tool 1")[1]).toContain("More questions (optional)");
     for (const [where, text] of texts.filter(([w]) => w !== "summary")) {
@@ -572,10 +582,12 @@ test("T36: copy refused by the browser: the summary is shown, focused and select
 });
 
 // ---------- Navigation and focus ----------
-test("T37: after the grid, Change answers opens a tool's own page", async ({ page }) => {
+test("T37: a list saved with the grid on (before 3.8.0) opens a tool's own page, and so does Change answers", async ({ page }) => {
   await ownState(page, "nonprofit", [{ lib: "zoom", a: BEST }, { lib: "canva", a: BEST }]);
+  // 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026): an old flag opens one tool at a time.
   await page.evaluate(() => { state.grid = true; go(3); });
-  await expect(page.locator("#gridH")).toBeVisible();
+  await expect(page.locator("#askH")).toBeVisible();
+  expect(await page.evaluate(() => state.grid)).toBe(false);
   await page.evaluate(() => go(4));
   await page.click("#back2");
   await expect(page.locator("#askH")).toBeVisible();
@@ -666,8 +678,9 @@ test("decision 2: How we work is offered after the last tool until answered or s
   await page.evaluate(() => { state.cur = 0; go(3); });
   await page.click("#toHowW");
   await expect(page.locator('#view input[name="how-rule"][value="No"]')).toBeChecked();
+  // 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026); How we work is reached from a tool's "Other ways to answer".
   await page.evaluate(() => { state.grid = true; go(3); });
-  await page.click("#gridHow");
+  await page.click("#toHowW");
   await expect(page.locator("#howH")).toBeVisible();
   await page.click("#howSkip");
   await page.waitForFunction(() => state.step === 4);

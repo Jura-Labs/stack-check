@@ -205,80 +205,57 @@ test("big answers: plain questions, every stored value offered, and clicking a c
   expect(await page.evaluate(() => { const t = state.tools[2]; return [t.enc, t.upd, t.signin]; })).toEqual(["Some of them", "Yes", "No"]);
 });
 
-// ---------- All tools in one grid ----------
-test("the grid edits the same answers as the per-tool pages, and its status cell follows them", async ({ page }) => {
+// ---------- All tools in one grid: retired in 3.8.0 ----------
+// 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026). Its two tests are replaced,
+// like for like, by the same checks on question-first, the other way to answer for every tool on one screen.
+test("question-first edits the same answers as the per-tool pages, both ways", async ({ page }) => {
   await own(page, "nonprofit", [{ lib: "xero" }, { lib: "canva", a: ok() }, { lib: "win11" }]);
   await step(page, 2);
-  await expect(page.locator("#toGrid")).toHaveText("Answer all tools in one grid");
-  await page.click("#toGrid");
-  await expect(page.locator("#gridH")).toBeFocused();
-  expect(await page.evaluate(() => state.grid)).toBe(true);
-  await expect(page.locator("table.grid tbody tr")).toHaveCount(3);
-  const [k0, k1, k2] = await page.evaluate(() => state.tools.map((t) => t.key));
-  const stat = (k) => page.locator(`[data-stat="${k}"]`);
-  const actOf = (i) => page.evaluate((i) => { const t = state.tools[i]; return essentialsDone(t) ? ACT(action(t)) : "Not answered"; }, i); // 3.5: shown once fully answered
-  await expect(stat(k0)).toHaveText("Not answered");
-  await expect(stat(k1)).toHaveText("No action needed");
-  // Answer Xero in the grid: each radio is named field-key, as on its page, with ids prefixed g-.
-  const g = (f, k, v) => page.locator(`label.segopt:has(input[name="${f}-${k}"][value="${v}"])`);
-  for (const [f, v] of [["account", "Organisation"], ["admins", "Two or more"], ["depend", "Important"], ["data", "Personal"], ["signin", "No"], ["copy", "Yes"], ["value", "Green"], ["fits", "Yes"]]) {
-    await g(f, k0, v).click();
-    expect(await page.evaluate(([f, i]) => state.tools[i][f], [f, 0]), f).toBe(v);
-    expect(await page.locator(`input[name="${f}-${k0}"][value="${v}"]`).getAttribute("id")).toMatch(/^g-/);
-  }
-  await page.fill(`[data-owner="${k0}"]`, "Treasurer");
+  await expect(page.locator("#toQF")).toHaveText("One question at a time, for all tools");
+  await expect(page.locator("#toGrid")).toHaveCount(0);
+  await page.click("#toQF");
+  await expect(page.locator("#qfH")).toBeFocused();
+  const [k0, , k2] = await page.evaluate(() => state.tools.map((t) => t.key));
+  const actOf = (i) => page.evaluate((i) => { const t = state.tools[i]; return essentialsDone(t) ? ACT(action(t)) : "Not answered"; }, i);
+  const answer = async (f, k, v) => {
+    await page.evaluate((f) => { state.qmode = true; state.qf = f; render(); }, f);
+    await page.locator(`#view .qftools input[name="${f}-${k}"][value="${v}"]`).evaluate((e) => e.click());
+  };
+  await page.evaluate(() => { state.qf = "owner"; render(); });
+  await page.fill(`#qfo-${k0}`, "Treasurer");
   expect(await page.evaluate(() => state.tools[0].owner)).toBe("Treasurer");
-  await expect(stat(k0)).toHaveText(await actOf(0));
-  await expect(stat(k0)).toHaveText("Fix it ourselves, now"); // no two-step sign-in, with people's details
-  await g("signin", k0, "Yes").click();
-  await expect(stat(k0)).toHaveText(await actOf(0));
-  await expect(stat(k0)).toHaveText("No action needed");
-  // Nobody responsible: the status follows the owner field as it is typed.
-  await page.fill(`[data-owner="${k1}"]`, "");
-  await expect(stat(k1)).toHaveText("Fix it ourselves, now");
-  await page.fill(`[data-owner="${k1}"]`, "Office manager");
-  await expect(stat(k1)).toHaveText("No action needed");
-  // Devices: the sign-in column asks whether they are locked if lost, and sets enc and the Safety answer.
-  await g("enc", k2, "No").click();
+  for (const [f, v] of [["account", "Organisation"], ["admins", "Two or more"], ["depend", "Important"], ["data", "Personal"], ["signin", "No"], ["copy", "Yes"], ["value", "Green"], ["fits", "Yes"]]) {
+    await answer(f, k0, v);
+    expect(await page.evaluate(([f, i]) => state.tools[i][f], [f, 0]), f).toBe(v);
+  }
+  expect(await actOf(0)).toBe("Fix it ourselves, now"); // no two-step sign-in, with people's details
+  await answer("signin", k0, "Yes");
+  expect(await actOf(0)).toBe("No action needed");
+  // Devices: whether they are locked if lost sets enc, and not the sign-in answer.
+  await answer("enc", k2, "No");
   expect(await page.evaluate(() => { const t = state.tools[2]; return [t.enc, t.signin]; })).toEqual(["No", "No"]);
-  // The grid's answers are on the tool's own page...
-  await page.click('[data-page="0"]');
-  expect(await page.evaluate(() => [state.grid, state.cur])).toEqual([false, 0]);
+  // The answers are on the tool's own page...
+  await page.click("#qfPages");
+  await page.evaluate(() => { state.cur = 0; render(); });
   await expect(page.locator("#askH")).toHaveText("Xero");
   for (const [f, v] of [["account", "Organisation"], ["admins", "Two or more"], ["data", "Personal"], ["signin", "Yes"], ["value", "Green"]]) {
     await expect(page.locator(`#view input[name="${f}-${k0}"][value="${v}"]`), f).toBeChecked();
-    expect(await page.locator(`#view input[name="${f}-${k0}"][value="${v}"]`).getAttribute("id"), f).not.toMatch(/^g-/);
   }
   await expect(page.locator(`#owner-${k0}`)).toHaveValue("Treasurer");
-  // ...and the page's answers are in the grid.
+  // ...and the page's answers are in question-first.
   await page.locator(`label.bopt:has(input[name="depend-${k0}"][value="Critical"])`).click();
-  await page.click("#toGrid");
-  await expect(page.locator(`input[name="depend-${k0}"][value="Critical"]`)).toBeChecked();
-  await expect(stat(k0)).toHaveText(await actOf(0));
-  // One tool at a time, back to the list, and see what to do.
-  await page.click("#toPages");
-  await expect(page.locator("#askH")).toBeVisible();
-  await page.click("#toGrid");
-  await page.click("#gridBack");
-  expect(await page.evaluate(() => state.step)).toBe(2);
-  await page.click("#nav2");
-  await expect(page.locator("#gridH")).toBeVisible(); // the grid is remembered
-  // 3.5 r3 (decision 2): the first time, See what to do asks How we work (skippable), then shows What to do.
-  await page.click("#gridDone");
-  await expect(page.locator("#howH")).toBeVisible();
-  expect(await page.evaluate(() => state.step)).toBe(3);
-  await page.click("#howNext");
-  expect(await page.evaluate(() => state.step)).toBe(4);
+  await page.evaluate(() => { state.qmode = true; state.qf = "depend"; render(); });
+  await expect(page.locator(`#view .qftools input[name="depend-${k0}"][value="Critical"]`)).toBeChecked();
 });
 
-test("the grid escapes tool names and owners", async ({ page }) => {
+test("question-first escapes tool names and owners", async ({ page }) => {
   await own(page, "nonprofit", [{ custom: { name: '<img src=x onerror="window.__x=1">', job: "" }, a: { owner: '"><b>o</b>' } }, { lib: "xero" }]);
-  await page.evaluate(() => { state.grid = true; state.step = 3; render(); });
-  await expect(page.locator("#gridH")).toBeVisible();
-  await expect(page.locator("table.grid img, table.grid b")).toHaveCount(0);
-  await expect(page.locator('[data-page="0"]')).toHaveText('<img src=x onerror="window.__x=1">');
+  await page.evaluate(() => { state.qmode = true; state.qf = "owner"; state.step = 3; render(); });
+  await expect(page.locator("#qfH")).toBeVisible();
+  await expect(page.locator(".qftools img, .qftools b b")).toHaveCount(0);
+  await expect(page.locator(".qftools")).toContainText('<img src=x onerror="window.__x=1">');
   const k = await page.evaluate(() => state.tools[0].key);
-  await expect(page.locator(`[data-owner="${k}"]`)).toHaveValue('"><b>o</b>');
+  await expect(page.locator(`#qfo-${k}`)).toHaveValue('"><b>o</b>');
   expect(await page.evaluate(() => window.__x)).toBeUndefined();
 });
 
@@ -476,7 +453,8 @@ const SCREENS = {
     await step(page, 2);
     await page.locator("label.bopt").first().click();
   },
-  grid: async (page) => { await own(page, "nonprofit", MIX.concat([{ lib: "win11" }, { lib: "keepassxc" }])); await step(page, 2); await page.click("#toGrid"); },
+  // 9 Dec design review (W48-19, item 16): the grid is retired; question-first, with a devices row, is checked in its place.
+  qf: async (page) => { await own(page, "nonprofit", MIX.concat([{ lib: "win11" }, { lib: "keepassxc" }])); await step(page, 2); await page.click("#toQF"); await page.evaluate(() => { state.qf = "enc"; render(); }); },
   // 3.5 r3: How we work (end of the questions), step 1 with the Undo notice, and the report with its folds closed.
   how: async (page) => { await own(page, "nonprofit", MIX); await step(page, 2); await page.evaluate(() => toHowPage()); await page.locator('#view input[name="how-rule"]').first().evaluate((e) => e.click()); },
   undo: async (page) => { await page.click("#startNew"); await page.locator("section.job:not([hidden]) button.chip[data-lib]:visible").first().click(); await page.locator("section.job:not([hidden]) button.chip[data-lib][aria-pressed=true]").first().click(); await expect(page.locator("#undoRemove")).toBeVisible(); },
@@ -520,10 +498,11 @@ test("an opened file keeps tools whose lib name is a JavaScript built-in", async
   const names = await page.evaluate(() => stateFromFile(JSON.stringify({ app: FILE_APP, state: { v: 7, tools: [{ name: "A", lib: "constructor" }, { name: "B", lib: "constructor" }, { name: "C", lib: "__proto__" }, { name: "D" }] } })).tools.map((t) => t.name));
   expect(names).toEqual(["A", "B", "C", "D"]);
 });
-test("the grid with a devices row raises no security policy violation and has no inline style", async ({ page }) => {
+// 9 Dec design review (W48-19, item 16): the grid is retired; question-first, with a devices row, is checked in its place.
+test("question-first with a devices row raises no security policy violation and has no inline style", async ({ page }) => {
   await fresh(page);
   await page.evaluate(() => { window.__csp = []; document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(e.violatedDirective)); });
-  await page.evaluate(() => { state = blank(); state.mode = "own"; state.tools = [fromLib(BYID["win11"]), fromLib(BYID["mailchimp"])]; state.grid = true; go(3); });
+  await page.evaluate(() => { state = blank(); state.mode = "own"; state.tools = [fromLib(BYID["win11"]), fromLib(BYID["mailchimp"])]; go(3); state.qmode = true; for (const q of qfList()) { state.qf = q.f; render(); if (document.querySelector("#view [style]")) break; } });
   expect(await page.locator("#view [style]").count()).toBe(0);
   expect(await page.evaluate(() => window.__csp)).toEqual([]);
 });

@@ -488,15 +488,18 @@ test("1a-8: the delete warning is not printed", async ({ page }) => {
   await expect(page.locator(".dangerzone")).toBeVisible();
 });
 
-test("1d: the all-tools grid's values column names who would know, by organisation", async ({ page }) => {
+// 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026); its values column is
+// checked, like for like, on question-first's values question.
+test("1d: question-first's values question names who would know, by organisation", async ({ page }) => {
   await fresh(page);
   for (const [org, who] of [["nonprofit", "supporters"], ["cci", "audiences"], ["sole", "clients"]]) {
     await ownList(page, [{ lib: "canva", a: {} }, { lib: "xero", a: {} }], org);
     await page.evaluate(() => go(3));
-    await page.click("#toGrid");
-    expect(await page.locator("table.grid th[scope=col]").allTextContents()).toContain(`Comfortable if your ${who} knew`);
-    await expect(page.locator("table.grid [role=radiogroup]").first()).toBeAttached();
-    expect(await page.locator("table.grid [role=radiogroup]").evaluateAll((g) => g.map((x) => x.getAttribute("aria-label")))).toContain(`Canva: Comfortable if your ${who} knew`);
-    await page.evaluate(() => { state.grid = false; });
+    await page.click("#toQF");
+    await page.evaluate(() => { state.qf = "fits"; render(); });
+    await expect(page.locator("#qfH")).toHaveText(`Would you be comfortable if your ${who} knew you used it?`);
+    await expect(page.locator('#view .qftools input[name^="fits-"]').first()).toBeAttached();
+    expect(await page.locator(".qftools").innerText()).toContain("Canva");
+    await page.evaluate(() => { state.qmode = false; });
   }
 });

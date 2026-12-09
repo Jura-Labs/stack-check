@@ -435,17 +435,6 @@ summary{min-height:24px}
 .bopt input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
 .q.big .why{display:block;margin-top:.45rem}
 /* 3.2: the grid (concept B). */
-table.grid{border-collapse:collapse;min-width:1560px;font-size:.84rem}
-table.grid th,table.grid td{padding:.45rem .5rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-table.grid thead th{font-size:.76rem;background:var(--tint)}
-table.grid .gowner{min-width:9rem;padding:.35rem .5rem}
-.seg{display:inline-flex;flex-wrap:nowrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.segopt{position:relative}
-.segopt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.segopt>span{display:block;min-width:24px;text-align:center;padding:.3rem .5rem;background:var(--surface);min-height:30px;white-space:nowrap}
-.segopt+.segopt>span{border-left:1px solid var(--line)}
-.segopt input:checked+span{background:var(--accent);color:var(--accent-ink)}
-.segopt input:focus-visible+span{outline:3px solid var(--focus);outline-offset:-3px}
 .when.ok{background:transparent;color:var(--good)}
 .job{display:grid;gap:.6rem}.job h3{font-size:1.15rem}.jobnav{justify-content:flex-end}
 /* 3.2: the report, concept B. */
@@ -463,9 +452,7 @@ tr.hwhy td{background:var(--tint);font-size:.86rem}
 .health-s .when{display:inline-block;font:600 .72rem/1.3 var(--f-body);letter-spacing:.05em;text-transform:uppercase;padding:.2rem .45rem;border-radius:6px}
 .filters .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 table.health tbody th{text-transform:none;letter-spacing:0;font-size:.9rem;font-weight:600}
-table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-width:9rem}
 .job .group h3{font-size:.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-.seg2{margin-top:.3rem}
 
 /* 3.3: the tickable plan (concept A). */
 .plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.8rem;align-items:start}
@@ -524,8 +511,6 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
   .tabs3 [role=tab][aria-selected=true]{border:3px solid Highlight}
   .tabs3 [role=tab][aria-selected=true]::before{content:"✓ " / ""}
   /* S2 (audit 9 Dec): the chosen cell in the all-tools grid */
-  .segopt input:checked+span{forced-color-adjust:none;background:Highlight;color:HighlightText}
-  .segopt input:checked+span::before{content:"\2713  " / ""}
 }
 /* M1 (audit 9 Dec): small tick-box labels reach the 24px target size */
 label.s2{min-height:24px;align-items:center}
@@ -656,11 +641,11 @@ p,li{max-width:60ch}
 .small,small,.hint,.q .hint,.bopt small,.factline,.note,.field label,.legend,.flags,.why,.srcs,.factlist dt,.factlist dd,
 .card dt,.card dd,.card ul,.tchip,.due,.pdot,.privacy,footer,.decgrid label,.lstrip .lname,.mthumb,.minis .light,.light,.pill,
 .todogroup .when,.prio .when,.health-s .when,.stile .when,.schip .when,.pvrow .when,.eyebrow,th,table,.cmp,.cmp th[scope=row],
-table.grid,table.health,table.health thead th,table.grid thead th,.btn.small,.rolechips .rchip,.qfown,.zone h3,.lhead h3,.zone3 h3,
+table.health,table.health thead th,.btn.small,.rolechips .rchip,.qfown,.zone h3,.lhead h3,.zone3 h3,
 .sect>h3,.job .group h3,nav.steps .lbl,.themebtn,.btnnote,.copyout,.askbox,.pause,.problemnote,.livehead,.lstrip .shead .lname,
 .twfacts p,.tile .eyebrow{font-size:.9375rem}
 .cmp thead th,table.health tbody th,.q legend{font-size:1.0625rem}
-th,.cmp thead th,table.health thead th,table.grid thead th,.lstrip .shead .lname{font-size:.875rem}
+th,.cmp thead th,table.health thead th,.lstrip .shead .lname{font-size:.875rem}
 b,strong,.q legend,.btn.primary,.field label,.chip,.privacy b,.pmark,.whyprio,.err,.toast,.tile .num,h3,.h3,.cmp thead th,
 details.facts summary,details.fold>summary,.detail>summary,.gaps>summary,.plist .pname,.jobmode b{font-weight:600}
 h1,h2,.tile .num,.flogo{font-weight:700}
@@ -735,10 +720,6 @@ input[type=text],input[type=number],input[type=search],input[type=date],select{b
 .pdot[aria-current="true"]{border:2px solid var(--ink);font-weight:600}
 .tabs3 [role=tab]{border:1.5px solid var(--control);background:transparent;border-radius:var(--r-control)}
 .tabs3 [role=tab][aria-selected=true]{background:var(--tint);color:var(--ink);border:2px solid var(--ink)}
-.seg{border:1.5px solid var(--control);border-radius:var(--r-control)}
-.segopt+.segopt>span{border-left:1px solid var(--control)}
-.segopt input:checked+span{background:var(--tint);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 2px var(--ink)}
-.segopt input:checked+span::before{content:"\2713  " / ""}
 .mthumb{border:1.5px solid var(--control);border-radius:var(--r-control)}
 .mthumb b{color:var(--ink);text-decoration-color:var(--accent)}
 

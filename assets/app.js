@@ -1175,59 +1175,11 @@ function bindPick(){
   });
 }
 
-// ---------- Step 2: all tools in one grid (3.2, Paul 1 Dec 2026) ----------
-// W48-19 review (wording): the values column names the people who would know, in the organisation's words.
-function colName(c){return c[0]==="fits"?"Comfortable if your "+knowers()+" knew":c[1];}
-var GRID_COLS=[["account","Whose name is the account in?",[["Organisation","Ours"],["Personal","One person's"]]],
-  ["admins","People with full access",[["Two or more","2 or more"],["One person","1"],[DK,"?"]]],
-  ["depend","How much you rely on it",[["Critical","Can't work without"],["Important","Would hurt"],["Minor","Could manage"]]],
-  ["data","What you keep in it",[["None","Nothing"],["Internal","Own documents"],["Personal","People's details"],["Sensitive","Sensitive"]]],
-  ["signin","Second step at sign-in",[["Yes","Yes"],["No","No"],["Not offered","Not offered"],[DK,"?"]]],
-  ["copy","Own copy you have tried",[["Yes","Yes"],["No","No"],[DK,"?"]]],
-  ["value","Worth it",[["Green","Yes"],["Amber","Partly"],["Red","No"]]],
-  ["fits","Comfortable if your supporters knew",[["Yes","Yes"],["Needs discussion","Talk about it"],["No","No"]]]];
-function gridCell(t,f,opts){
-  // 3.5 r3 (F11): a sole trader's answers in their own words (the stored values are the same).
-  if(SOLE()&&f==="account")opts=[["Organisation","My business's"],["Personal","My own"]];
-  if(SOLE()&&f==="fits")opts=[["Yes","Yes"],["Needs discussion","Think about it"],["No","No"]];
-  if(f==="account"&&app(t))return '<td class="muted small">Not asked</td>';
-  if(f==="signin"&&dev(t))return '<td>'+segGroup(t,"enc",[["Yes","Locked"],["Some of them","Some"],["No","Not locked"],[DK,"?"]],"locked if lost")+'<div class="seg2">'+segGroup(t,"upd",[["Yes","Updated"],["No","Not updated"],[DK,"?"]],"still gets security updates")+gridPre(t,"upd")+'</div></td>';
-  var name=f+"-"+t.key;
-  if(f==="signin")opts=opts.filter(function(o){return !(o[0]==="Not offered"&&libMfa(t)==="all plans"&&t.signin!=="Not offered");});
-  return '<td'+(isPre(t,f)?' class="gpre"':"")+'><div class="seg" role="radiogroup" aria-label="'+esc(t.name)+': '+esc(colName(GRID_COLS.find(function(c){return c[0]===f||(f==="enc"&&c[0]==="signin");})))+'">'+opts.map(function(o,i){var id="g-"+name+"-"+i;
-    return '<label class="segopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+segText(o[1])+'</span></label>';}).join("")+'</div>'+gridPre(t,f)+'</td>';
-}
-// W48-19 review (phase 4): in the grid, a short mark under an answer we filled in.
-function gridPre(t,f){return isPre(t,f)?'<span class="prefill small" id="pre-'+f+'-'+esc(t.key)+'">We filled this in, check it<span class="vh"> ('+PRE_WHY[preFrom(t,f)]+')</span></span>':"";}
-var SEG_FULL={"?":"Not sure","1":"Only one","2 or more":"Two or more"};
-function segText(w){return SEG_FULL[w]?'<span aria-hidden="true">'+esc(w)+'</span><span class="vh">'+SEG_FULL[w]+'</span>':esc(w);}
-function segGroup(t,f,opts,what){var name=f+"-"+t.key;return '<div class="seg" role="radiogroup" aria-label="'+esc(t.name)+': '+what+'">'+opts.map(function(o,i){var id="g-"+name+"-"+i;return '<label class="segopt" for="'+id+'"><input type="radio" id="'+id+'" name="'+name+'" value="'+esc(o[0])+'"'+(t[f]===o[0]?" checked":"")+'><span>'+segText(o[1])+'</span></label>';}).join("")+'</div>';}
-function gridStatus(t){var a=scored(t)?action(t):"";return a?'<span class="when '+(a===FIX?"now":a===DECIDE?"dec":a===YEAR?"year":"ok")+'">'+esc(ACT(a))+'</span>':'<span class="small muted">Not answered</span>';}
-function renderGrid(){
-  var ts=state.tools;
-  var h='<section class="panel stack" aria-labelledby="gridH"><div class="cardhead"><h2 id="gridH">Answer for all your tools at once</h2><span class="row"><button type="button" class="btn ghost" id="gridQF">One question at a time</button><button type="button" class="btn ghost" id="toPages">One tool at a time</button></span></div>'+
-    '<p id="gridLive" class="vh" role="status" aria-live="polite"></p><p class="muted">One row per tool. "?" means not sure. Laptops and phones show "locked if lost" in the sign-in column. A few tools have one or two more questions on their own page.</p>'+
-    '<div class="tablewrap" role="region" aria-label="All tools, scrolls sideways" tabindex="0"><table class="grid"><thead><tr><th scope="col">Tool</th><th scope="col">Who is responsible</th>'+GRID_COLS.map(function(c){return '<th scope="col">'+esc(colName(c))+'</th>';}).join("")+'<th scope="col">So far</th></tr></thead><tbody>'+
-    ts.map(function(t,i){var more=(!t.lib&&!dev(t)&&!app(t))||(t.signin==="Yes"&&!dev(t)&&!app(t));
-      return '<tr><th scope="row"><button type="button" class="linkbtn" data-page="'+i+'">'+esc(t.name)+'</button>'+(more?'<div class="small muted">'+(!t.lib&&!dev(t)&&!app(t)?"On its page: can you download everything, and where is it kept? (for Free to leave)":"On its page: backup sign-in codes")+'</div>':"")+'</th>'+
-        '<td><input type="text" class="gowner" list="roleList" data-owner="'+esc(t.key)+'" aria-label="Who is responsible for '+esc(t.name)+'" value="'+esc(t.owner)+'" placeholder="'+(SOLE()?"Me":"A role")+'"></td>'+
-        GRID_COLS.map(function(c){return gridCell(t,c[0],c[2]);}).join("")+'<td class="gstat" data-stat="'+esc(t.key)+'">'+gridStatus(t)+'</td></tr>';}).join("")+
-    // W48-19 review (phase 6): in the grid, the roles already used are offered as the box's suggestions (a chip on every row would crowd it).
-    '</tbody></table></div><datalist id="roleList">'+usedRoles().map(function(x){return '<option value="'+esc(x)+'"></option>';}).join("")+'</datalist></section><div class="navrow"><button type="button" class="btn" id="gridBack">Back to the list</button><button type="button" class="btn ghost" id="gridHow">'+(SOLE()?"How I work":"How we work")+'</button><button type="button" class="btn primary" id="gridDone">See what to do</button></div>'+SAVE_ROW;
-  view.innerHTML=h;bindSaveRow();
-  ts.forEach(function(t){view.querySelectorAll('input[type=radio][name$="-'+t.key+'"]').forEach(function(r){var f0=r.name.slice(0,r.name.length-t.key.length-1);
-    r.addEventListener("click",function(){if(r.checked&&isPre(t,f0)){answeredPre(t,f0);r.closest("td").classList.remove("gpre");save();}});
-    r.addEventListener("change",function(){var f=r.name.slice(0,r.name.length-t.key.length-1);t[f]=r.value;answeredPre(t,f);var td=r.closest("td");if(td)td.classList.remove("gpre");if(f==="enc"||f==="upd")t.signin=deviceSignin(t);leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);stepCounts();var gl=document.getElementById("gridLive");if(gl)gl.textContent=t.name+": "+(scored(t)?ACT(action(t)):"not answered yet")+".";});});});
-  view.querySelectorAll("[data-owner]").forEach(function(e){e.addEventListener("input",function(){var t=ts.find(function(x){return x.key===e.dataset.owner;});t.owner=e.value;leaveExample();save();var st=view.querySelector('[data-stat="'+t.key+'"]');if(st)st.innerHTML=gridStatus(t);});
-    // Once a box is left, the suggestions include what was typed in it.
-    e.addEventListener("change",function(){var dl=document.getElementById("roleList");if(dl&&state.mode!=="example")dl.innerHTML=usedRoles().map(function(x){return '<option value="'+esc(x)+'"></option>';}).join("");});});
-  view.querySelectorAll("[data-page]").forEach(function(b){b.addEventListener("click",function(){state.grid=false;state.qmode=false;state.cur=+b.dataset.page;render();focusHeading("#askH");});});
-  document.getElementById("toPages").addEventListener("click",function(){state.grid=false;state.qmode=false;render();focusHeading("#askH");});
-  document.getElementById("gridQF").addEventListener("click",toQF);
-  document.getElementById("gridBack").addEventListener("click",function(){go(2);});
-  document.getElementById("gridHow").addEventListener("click",toHowPage);
-  document.getElementById("gridDone").addEventListener("click",function(){if(state.howSeen)go(4);else toHowPage();});
-}
+// ---------- Step 2: the all-tools grid was retired in 3.8.0 ----------
+// 9 Dec design review (W48-19, item 16; Paul, 9 Dec 2026): one tool at a time, and question-first ("Other ways to
+// answer"), are the two ways to answer. A list or file saved with state.grid set still opens: the flag is ignored and
+// cleared (renderAsk), and nothing it held is lost (the grid edited the same answers as the tool pages).
+
 // ---------- Step 2 ----------
 function pdotLabel(x){return (essentialsDone(x)?'<span aria-hidden="true">✓ </span><span class="vh">Answered: </span>':"")+esc(x.name);}
 // The questions page's "So far" lights and reasons, as before 3.1. Not on screen now; the scenario tests read them.
@@ -1246,7 +1198,7 @@ function cardMoreHtml(i,n){
   return '<div class="cardmore stack"><nav aria-labelledby="allToolsL"><p class="small muted" id="allToolsL">All '+plural(n,"tool")+'</p><ul class="progress" aria-label="Your tools">'+state.tools.map(function(x,j){
     return '<li><button type="button" class="pdot'+(essentialsDone(x)?" done":"")+'" data-jump="'+j+'"'+(j===i?' aria-current="true"':"")+'>'+pdotLabel(x)+'</button></li>';}).join("")+'</ul></nav>'+
     '<div role="group" aria-labelledby="otherL"><p class="small muted" id="otherL">Other ways to answer</p><ul class="links small">'+
-    (n>1?'<li><button type="button" class="linkbtn" id="toQF">One question at a time, for all tools</button></li><li><button type="button" class="linkbtn" id="toGrid">Answer all tools in one grid</button></li>':"")+
+    (n>1?'<li><button type="button" class="linkbtn" id="toQF">One question at a time, for all tools</button></li>':"")+
     '<li><button type="button" class="linkbtn" id="toAllQ">Questions for all your tools</button> <span class="muted">(asked once)</span></li><li><button type="button" class="linkbtn" id="toHowW">'+(SOLE()?"How I work":"How we work")+'</button> <span class="muted">(four questions, asked after the last tool)</span></li></ul></div></div>';}
 // 3.5 r3 (F13): "Tool 2 of 3. Answered. 1 of 3 answered.", the same count as the step bar.
 // W48-19 review (bug 5): the header moves with each answer: "Tool 1 of 18. 3 of 8 questions answered. 0 of 18 tools answered."
@@ -1331,9 +1283,9 @@ function askCount(t,i,n){return "Tool "+(i+1)+" of "+n;}
 function toHowPage(){state.howPage=true;render();window.scrollTo({top:0});focusHeading("#howH");}
 function renderHowWork(){
   view.innerHTML=(state.mode==="example"?'<p class="note">This is the example. Try answering: nothing here is saved.</p>':"")+howHtml()+
-    '<div class="navrow"><button type="button" class="btn" id="howBack">'+(state.qmode?"Back to the last question":state.grid?"Back to the grid":"Back to the last tool")+'</button><span class="row"><button type="button" class="btn ghost" id="howSkip">Skip these questions</button><button type="button" class="btn primary" id="howNext">See what to do</button></span></div>'+SAVE_ROW;
+    '<div class="navrow"><button type="button" class="btn" id="howBack">'+(state.qmode?"Back to the last question":"Back to the last tool")+'</button><span class="row"><button type="button" class="btn ghost" id="howSkip">Skip these questions</button><button type="button" class="btn primary" id="howNext">See what to do</button></span></div>'+SAVE_ROW;
   bindHow();bindSaveRow();
-  document.getElementById("howBack").addEventListener("click",function(){state.howPage=false;state.cur=state.tools.length-1;render();window.scrollTo({top:0});focusHeading(state.qmode?"#qfH":state.grid?"#gridH":"#askH");});
+  document.getElementById("howBack").addEventListener("click",function(){state.howPage=false;state.cur=state.tools.length-1;render();window.scrollTo({top:0});focusHeading(state.qmode?"#qfH":"#askH");});
   document.getElementById("howSkip").addEventListener("click",function(){state.howSeen=true;go(4);});
   document.getElementById("howNext").addEventListener("click",function(){state.howSeen=true;go(4);});
 }
@@ -1506,7 +1458,7 @@ function renderAsk(){
   if(state.howPage){renderHowWork();return;}
   if(state.allPage){renderAll();return;}
   if(state.qmode){renderQF();return;}
-  if(state.grid){renderGrid();return;}
+  if(state.grid)state.grid=false; // the grid is retired (3.8.0): an old flag opens one tool at a time
   if(state.cur>=state.tools.length)state.cur=state.tools.length-1;
   view.querySelectorAll("details.kindfold").forEach(function(d){KIND_OPEN[d.id.slice(9)]=d.open;});
   view.querySelectorAll("details.moredetail").forEach(function(d){MORE_OPEN[d.dataset.key]=d.open;});
@@ -1582,7 +1534,6 @@ function renderAsk(){
   function bindQuick(){var qg=document.getElementById("quickGo");if(qg)qg.addEventListener("click",firstResults);}bindQuick();
   var hw=document.getElementById("toHowW");if(hw)hw.addEventListener("click",toHowPage);
   var aq=document.getElementById("toAllQ");if(aq)aq.addEventListener("click",function(){state.allPage=true;render();window.scrollTo({top:0});focusHeading("#allH");});
-  var tg=document.getElementById("toGrid");if(tg)tg.addEventListener("click",function(){state.grid=true;render();focusHeading("#gridH");});
   var tq=document.getElementById("toQF");if(tq)tq.addEventListener("click",toQF);
   bindSaveRow();
   document.getElementById("nextT").addEventListener("click",function(){if(i===n-1){if(state.howSeen)go(4);else toHowPage();}else{state.cur++;render();window.scrollTo({top:0});focusHeading("#askH");}});

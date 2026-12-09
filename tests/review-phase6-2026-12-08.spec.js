@@ -56,10 +56,10 @@ test("phase 6 (role chips): after the first answer, the roles used are one tap a
   // Written as first typed, once each.
   await page.click("#nextT");
   await expect(page.locator(".rolechips .rchip")).toHaveText(["Treasurer"]);
-  // The grid offers them as the box's suggestions.
-  await page.evaluate(() => { state.grid = true; render(); });
-  await expect(page.locator("#roleList option")).toHaveCount(1);
-  expect(await page.locator("#roleList option").first().getAttribute("value")).toBe("Treasurer");
+  // 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026); question-first offers the roles used
+  // as buttons under each box, as a tool's page does (replaces the grid's suggestions, like for like).
+  await page.evaluate(() => { state.qmode = true; state.qf = "owner"; render(); });
+  await expect(page.locator(".qftools .rolechips").first().locator(".rchip")).toHaveText(["Treasurer"]);
   // A sole trader is offered "Me" from the start.
   await ownList(page, [{ lib: "xero" }], "sole");
   await toTool(page, 0);
@@ -174,11 +174,10 @@ test("phase 6 (question-first): key tools first, each question only for the tool
   // Recovery is asked only where two-step sign-in is Yes (Microsoft 365, and the tool typed in, filled in from the questions for all tools), not for a program.
   await page.evaluate(() => { state.qf = "recovery"; render(); });
   expect(await names()).toEqual(["Microsoft 365", "Our booking system"]);
-  // Back to one tool at a time, and the grid offers this mode too.
+  // Back to one tool at a time, and its "Other ways to answer" offers this mode too (9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026)).
   await page.click("#qfPages");
   await expect(page.locator("#askH")).toBeFocused();
-  await page.evaluate(() => { state.grid = true; render(); });
-  await page.click("#gridQF");
+  await page.click("#toQF");
   await expect(page.locator("#qfH")).toBeFocused();
   expect(errors).toEqual([]);
 });
@@ -334,11 +333,11 @@ test("phase 6 (question-first): a role typed for one tool is a button for the ne
   await expect(page.locator("#qfo-" + keys[1])).toHaveValue("Treasurer");
   expect(await page.evaluate(() => state.tools.map((t) => t.owner))).toEqual(["Treasurer", "Treasurer", ""]);
   await expect(page.locator("#qfCount")).toHaveText(/\. This question is answered for 2 of 3 tools\./);
-  // The grid's suggestions follow a box once it is left, too.
-  await page.evaluate(() => { state.qmode = false; state.grid = true; render(); });
-  await page.fill(`[data-owner="${keys[2]}"]`, "Office manager");
+  // 9 Dec design review (W48-19, item 16): the all-tools grid is retired (Paul, 9 Dec 2026); the role buttons follow a box once it is
+  // left, here in question-first (replaces the grid's suggestions, like for like).
+  await page.fill(`#qfo-${keys[2]}`, "Office manager");
   await page.keyboard.press("Tab");
-  expect(await page.locator("#roleList option").evaluateAll((o) => o.map((x) => x.value))).toEqual(["Treasurer", "Office manager"]);
+  await expect(page.locator(`#qfo-${keys[0]}`).locator("xpath=..").locator(".rchip")).toHaveText(["Treasurer", "Office manager"]);
 });
 
 test("phase 6 (question-first): the top of the screen says only what is the same for every tool on it", async ({ page }) => {
