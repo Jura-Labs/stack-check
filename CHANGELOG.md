@@ -4,7 +4,7 @@ Technology Check (formerly Stack Check) has its own version. Each release
 names the register version it implements: Technology Check 3.0.x implements
 register v2.4.
 
-## 3.8.0 (unreleased)
+## 3.8.0 (9 December 2026)
 
 The design review of 9 December 2026 (W48-19), as Paul chose it that day: the whole proposal, the theme following
 the device, the all-tools grid retired, the example kept beside Start, and "Who is this for?" folded. No light or
