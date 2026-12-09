@@ -13,7 +13,9 @@ var PRIO_W={High:3,Important:2,Lower:1};
 var PACE=[["wait","We would rather wait until others have tried it"],["careful","We test new tools carefully before bringing them in"],["quick","We are happy to try new tools early"]];
 // How we work: asked once, about the organisation (methodology review, recommendation 3).
 var HOW=[["written","Are the steps for your key tools written down where others can find them?","Are the steps for your key tools written down where someone you trust could find them?",["Yes","Some of them","No"]],
-  ["rule","Have you agreed rules for accounts, AI and new tools?","Have you set yourself rules for accounts, AI and new tools?",["Yes","Some of them","No"]],
+  // W48-19 review (wording): one thing at a time: how many of the three have rules. The stored answers are the same (Yes, Some of
+  // them, No), so saved files open as before; the fifth item is the answers' own words.
+  ["rule","Which of these have agreed rules: accounts, AI and bringing in new tools?","Which of these have you set yourself rules for: accounts, AI and bringing in new tools?",["Yes","Some of them","No"],["All three","Some of them","None of them"]],
   ["call","If someone took over one of your accounts, would you know who to call?","If someone took over one of your accounts, would you know who to call?",["Yes","Not sure"]],
   ["skills","Do skills or time hold you back from using your tools well?","Do skills or time hold you back from using your tools well?",["Often","Sometimes","Rarely"]]];
 function themeName(id){if(id==="safe")return SAFE_NAME;if(id==="skills"&&SOLE())return "My skills and confidence";for(var i=0;i<THEMES.length;i++)if(THEMES[i][0]===id)return SOLE()?THEMES[i][1].replace(/\bour\b/,"my"):THEMES[i][1];return "";}
@@ -81,8 +83,9 @@ function orgCards(done){
   if((call&&call!=="Yes")||(rule&&rule!=="Yes")||(written&&written!=="Yes")){
     var st=[],law=state.loc==="UK"?"the ICO, usually within 72 hours of finding out":state.loc==="EU"?"your data protection authority, usually within 72 hours of finding out":"the body that enforces your data protection law, and how soon";
     if(call&&call!=="Yes")st.push("This week: write down who to call if an account is taken over (each important supplier's support, your bank, someone who can help with technology). Keep it where you can reach it without the account, such as on paper. If people's information may have been seen, check whether you must tell "+law+".");
-    if(rule&&rule!=="Yes")st.push(sole?"This month: write three short rules for yourself, for accounts, for AI and for bringing in new tools.":"At your next team or "+(BOARD()==="trustees"?"trustees'":"board")+" meeting: agree three short rules, for accounts, for AI and for bringing in new tools.");
-    if(written&&written!=="Yes")st.push("Within the next few months: for each critical tool"+(crit.length?" ("+crit.map(function(t){return oneLine(t.name);}).join(", ")+")":"")+", write one page: who owns it, how to get in, where the download is and when it renews."+(sole?"":" Check the pages when someone joins or leaves."));
+    if(rule&&rule!=="Yes")st.push(sole?"This week: write three short rules for yourself, for accounts, for AI and for bringing in new tools.":"At your next team or "+(BOARD()==="trustees"?"trustees'":"board")+" meeting: agree three short rules, for accounts, for AI and for bringing in new tools.");
+    if(written&&written!=="Yes")st.push("For each critical tool"+(crit.length?" ("+crit.map(function(t){return oneLine(t.name);}).join(", ")+")":"")+", write one page: who owns it, how to get in, where the download is and when it renews. Start with one tool."+(sole?"":" Check the pages when someone joins or leaves."));
+    // W48-19 review (bug 2): the card says "Start this week", so no step on it says a later time.
     // 3.5 r3 (F7, text review no. 6): the plan line and the summary keep the card's first step after a colon.
     var first=call&&call!=="Yes"?"write down who to call if an account is taken over":rule&&rule!=="Yes"?(sole?"write three short rules for yourself, for accounts, AI and new tools":"agree three short rules, for accounts, AI and new tools"):"write one page for each critical tool: who owns it, how to get in, where the download is";
     out.push({id:"how",code:(call&&call!=="Yes"?"c":"")+(rule&&rule!=="Yes"?"r":"")+(written&&written!=="Yes"?"w":""),first:first,kind:"now",themes:["safe","skills","independence","people"],title:sole?"Agree how I work":"Agree how we work",scope:sole?"Covers all your work, not one tool.":"Covers the whole organisation, not one tool.",
@@ -103,7 +106,7 @@ function orgCards(done){
   if(sup.length)out.push({id:"suppliers",kind:"year",themes:["independence","safe"],title:"Know where you stand with your critical suppliers",list:sup,
     problem:"For these critical tools you do not know who to contact, whether they warn you before changes, or who else handles your information for them.",
     steps:["Find the supplier's support contact and account manager, and write them next to the tool.","Check the terms for how much notice they give of changes and price rises.","Ask for their list of sub-processors (the other companies that handle your information for them). The supplier email on each tool's questions asks this."],
-    meta:{who:sole?"You":"Each tool's person responsible",when:"Within the next few months",look:"In six months"}});
+    meta:{who:sole?"You":"Whoever is responsible for each tool",when:"Within the next few months",look:"In six months"}});
   return out;
 }
 function orgCardHtml(c){
@@ -132,7 +135,7 @@ function mattersHtml(){
 function howHtml(){
   var sole=SOLE();
   return '<section class="panel stack" aria-labelledby="howH"><div class="s4 stack"><h2 id="howH">'+(sole?"How I work":"How we work")+'</h2><p class="muted">Last, four questions about how '+(sole?"you work":"your organisation works")+', not about one tool. They are optional: skip them if you like.</p></div><div class="qgrid">'+
-    HOW.map(function(x){return '<fieldset class="q"><legend>'+esc(sole?x[2]:x[1])+'</legend>'+radios("how-"+x[0],x[3],howAns(x[0]))+'</fieldset>';}).join("")+'</div></section>';
+    HOW.map(function(x){return '<fieldset class="q"><legend>'+esc(sole?x[2]:x[1])+'</legend>'+radios("how-"+x[0],x[3],howAns(x[0]),x[4])+'</fieldset>';}).join("")+'</div></section>';
 }
 function bindHow(){HOW.forEach(function(x){view.querySelectorAll('input[name="how-'+x[0]+'"]').forEach(function(r){r.addEventListener("change",function(){state.how=Object.assign({},state.how||{});state.how[x[0]]=r.value;leaveExample();save();});});});}
 function bindMatters(){
@@ -151,6 +154,9 @@ function bindMatters(){
 function basicsLine(done){
   var n=done.filter(function(t){return action(t)!=="Keep";}).length;
   if(!done.length)return "No tools are answered yet.";
+  // W48-19 review (phase 5b): with tools waiting for answers, "Yes" is said only of the tools checked so far.
+  var w=state.tools.length-done.length;
+  if(w&&!n)return "So far, yes. "+(done.length===1?"The tool checked so far needs no action now. ":"None of the "+done.length+" tools checked so far needs action now. ")+(w===1?"1 tool is":w+" tools are")+" waiting for answers.";
   // 3.5 r3 (F8, text review no. 12; F18): counts in words, and the list is looked at again once a year.
   if(done.length===1)return n?"Your tool needs something doing.":"Yes. Your tool needs no action now. Look at it again once a year.";
   return n?n+" of "+done.length+" tools need"+(n===1?"s":"")+" something doing."+(SOLE()?"":" Every organisation gets the same checks."):"Yes. None of the "+done.length+" tools needs action now. Look at this list again once a year.";

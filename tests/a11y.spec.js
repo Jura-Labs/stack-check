@@ -4,7 +4,7 @@
 // skills/stack-check-a11y is still owed before any accessibility claim.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { fresh, step, matters, openDetail } = require("./helpers");
+const { fresh, step, matters, openDetail, useTheme } = require("./helpers");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const summary = (v) => v.map((x) => `${x.impact} ${x.id}: ${x.help} (${x.nodes.length}) e.g. ${x.nodes[0].target.join(" ")}`);
@@ -17,7 +17,10 @@ for (const scheme of ["light", "dark"]) {
         await page.emulateMedia({ colorScheme: scheme });
         await page.setViewportSize({ width, height: 900 });
         await fresh(page);
+        // The theme is the page's own switch, so the light runs choose it (they had been dark: fix round, 8 Dec 2026).
+        await useTheme(page, scheme);
         if (n === "matters") await matters(page); else await step(page, n);
+        expect(await page.evaluate(() => document.documentElement.getAttribute("data-theme"))).toBe(scheme);
         const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
         const blocking = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
         const other = r.violations.filter((v) => !blocking.includes(v));

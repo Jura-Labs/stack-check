@@ -4,7 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { watchErrors, fresh, step, openDetail } = require("./helpers");
+const { watchErrors, fresh, step, openDetail, useTheme } = require("./helpers");
 
 const KEY = "stackcheck.v5";
 // The worked example as the person's own list, so ticks and tabs are saved (the example itself is never saved).
@@ -61,9 +61,10 @@ test("plan: the three columns, a heading count, a box per line, and the progress
   const p = await plan(page);
   expect(p.length).toBe(cols.reduce((a, c) => a + c[3], 0));
   // #planProgress comes after the lead and before the plan, and is a polite status.
-  // 3.5 r3: the lead, then "Start with this" (F4), then the line "<N> actions. Tick each one ..." (text review no. 1).
-  expect(await page.evaluate(() => { const pp = document.getElementById("planProgress"), h = pp.previousElementSibling; return [h.previousElementSibling.id, h.previousElementSibling.previousElementSibling.classList.contains("lead"), h.textContent, pp.nextElementSibling.classList.contains("plan"), pp.getAttribute("role"), pp.getAttribute("aria-live")]; }))
-    .toEqual(["firstStep", true, `${p.length} actions. Tick each one when it is done. A check changes only when you change the answer in step 2.`, true, "status", "polite"]);
+  // 3.5 r3: the lead, then "Start with this" (F4), then the line "<N> actions. Ticking marks the job as done. ..." (text review no. 1; W48-19 review wording).
+  // W48-19 review (phase 2): the verdict and the picture (each tool's checks, the small map) now come between the lead and "Start with this".
+  expect(await page.evaluate(() => { const pp = document.getElementById("planProgress"), h = pp.previousElementSibling, fs = h.previousElementSibling, pic = fs.previousElementSibling; return [fs.id, pic.classList.contains("picture") && pic.previousElementSibling.id === "verdict" && pic.previousElementSibling.previousElementSibling.classList.contains("lead"), h.textContent, pp.nextElementSibling.classList.contains("plan"), pp.getAttribute("role"), pp.getAttribute("aria-live")]; }))
+    .toEqual(["firstStep", true, `${p.length} actions. Ticking marks the job as done. To update the checks, change your answer in step 2.`, true, "status", "polite"]);
   await expect(page.locator("#planProgress")).toHaveText(`0 of ${p.length} actions done.`);
   // Each box is labelled by the line's words; who follows outside the label.
   for (const l of await page.locator("section.todo li.pcard").all()) {
@@ -74,10 +75,11 @@ test("plan: the three columns, a heading count, a box per line, and the progress
   const first = page.locator("section.todo li.pcard input").first();
   // 3.3 a11y: the name is the action and who does it.
   await expect(first).toHaveAccessibleName(new RegExp("^" + p[0].text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  // With nothing to do there is no plan and no progress line.
+  // With nothing to do there is no progress line. W48-19 review (phase 2, item 4): the three kinds still show, each "None yet".
   await own(page, "nonprofit", [{ lib: "canva", a: OK }]);
   await expect(page.locator("#planProgress")).toHaveCount(0);
-  await expect(page.locator("section.todo .plan")).toHaveCount(0);
+  await expect(page.locator("section.todo .plan .todogroup.empty p.nonyet")).toHaveText(["None yet", "None yet", "None yet"]);
+  await expect(page.locator("section.todo .plan input[data-done]")).toHaveCount(0);
 });
 
 test("plan: a tick marks the line done, counts it, and survives a redraw, a reload and save and open", async ({ page }) => {
@@ -186,11 +188,12 @@ const lineIds = (page, p) => page.evaluate((p) => p.map((l) => {
     let code;
     if (l.k === 1) code = "m" + m();
     else if (l.k === 2) code = has(/Check whether you still need it/) ? "r" : (has(/Keep your own copy|Keep a spare copy|Copy the files/) ? "e" : "") + (has(/Find out where/) ? "w" : has(/Sort out who/) ? "c" : "");
-    else code = (has(/two-step sign-in/) ? "s" : has(/device locking|security updates/) ? "d" + (has(/device locking/) ? "e" : "") + (has(/security updates/) ? "u" : "") : has(/locked if lost/) ? "q" : "") + (has(/Name someone responsible/) ? "o" : "") + (has(/Give a second person full access|second person can get into/) ? "a" : "") + (has(/Move the work to an account|business account|personal devices for work/) ? "p" : "");
+    else code = (has(/two-step sign-in/) ? "s" : has(/device locking|security updates/) ? "d" + (has(/device locking/) ? "e" : "") + (has(/security updates/) ? "u" : "") : has(/locked if lost/) ? "q" : "") + (has(/Name someone responsible/) ? "o" : "") + (has(/Give a second person full access|second person can get into/) ? "a" : "") + (has(/Move the work to an account|business account|work account in your trading name|personal devices for work/) ? "p" : "");
     return "t" + l.k + "|" + t.key + "|" + code;
   }
   if (/^(Turn on two-step sign-in|Check two-step sign-in)/.test(l.text)) return "signin";
   if (/^(Give a second person full access to|Write down the backup sign-in codes for) /.test(l.text)) return "admins";
+  if (/^Name someone responsible for /.test(l.text)) return "owners"; // fix round (item 8)
   if (/^Agree how (we|I) work: /.test(l.text)) return "org|how|" + (state.how.call && state.how.call !== "Yes" ? "c" : "") + (state.how.rule && state.how.rule !== "Yes" ? "r" : "") + (state.how.written && state.how.written !== "Yes" ? "w" : "");
   if (/^Review the tools that are not worth what they cost: /.test(l.text)) return "org|costs";
   return "?" + l.text;
@@ -543,6 +546,7 @@ for (const scheme of ["light", "dark"]) {
         await page.emulateMedia({ colorScheme: scheme });
         await page.setViewportSize({ width, height: 900 });
         await fresh(page);
+        await useTheme(page, scheme); // the page's own switch: the light run is light (fix round, 8 Dec 2026)
         await page.evaluate((s) => { document.documentElement.dataset.theme = s; }, scheme);
         await own(page, "nonprofit", MIX.concat([{ lib: "microsoft-365", a: ok({ depend: "Critical" }) }, { lib: "dropbox", a: ok({ account: "Personal", data: "Sensitive" }) }, { lib: "win11", a: { owner: "Office manager", account: "The organisation's", admins: "Two or more", depend: "Important", data: "Personal", enc: "No", upd: "Yes", signin: "No", copy: "Yes", value: "Green" } }, { lib: "xero" }]));
         await page.evaluate((s) => { document.documentElement.dataset.theme = s; }, scheme);

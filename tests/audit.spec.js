@@ -1,7 +1,7 @@
 // Regression tests for the accessibility audit of 29 September 2026
 // (a11y-auditor; findings S1 to S7 serious, M2, M3, M6, M8, M9 moderate).
 const { test, expect } = require("@playwright/test");
-const { fresh, step, matters } = require("./helpers");
+const { fresh, step, matters, useTheme } = require("./helpers");
 
 test("S1: the results page never scrolls sideways; only the register table does", async ({ page }) => {
   for (const width of [320, 640, 1093, 1280, 1366]) {
@@ -141,6 +141,7 @@ test("M4: control edges are at least 3:1 against the card and the page, light an
   for (const scheme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme: scheme });
     await fresh(page);
+    await useTheme(page, scheme); // the page's own switch: the light run is light (fix round, 8 Dec 2026)
     await step(page, 2);
     const ratio = await page.evaluate(() => {
       const rgb = (s) => s.match(/\d+/g).slice(0, 3).map(Number);

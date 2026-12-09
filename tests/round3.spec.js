@@ -47,15 +47,17 @@ const viewText = (page) => page.evaluate(() => document.getElementById("view").i
 const tickLine = (page, re) => page.evaluate((src) => { const re = new RegExp(src); const li = [...document.querySelectorAll("section.todo li.pcard")].find((l) => re.test(l.querySelector("label > span").textContent)); const c = li.querySelector("input"); c.click(); return c.dataset.done; }, re.source);
 
 // ---------- Counts and consistency ----------
-test("T1: the example: tiles, plan headings and summary sections all count 6, 1, 2", async ({ page }) => {
+// W48-19 review (phase 2, item 3): one action per tick box, so Dropbox's and ChatGPT's two-part fixes are two lines each: 8, not 6.
+// Fix round (audience item 8): "Name someone responsible" for Dropbox and ChatGPT is one line: 7 to fix (was 8).
+test("T1: the example: tiles, plan headings and summary sections all count 7, 1, 2", async ({ page }) => {
   await fresh(page);
   await page.click("#seeExample");
   await page.waitForFunction(() => state.step === 4);
   await page.evaluate(() => go(4));
   const { pb, tiles, plan } = await kindsAgree(page, "T1");
-  expect(tiles.slice(2).map((t) => t.num)).toEqual([6, 1, 2]);
-  expect(plan.map((c) => c.count)).toEqual([6, 1, 2]);
-  expect(pb.secs.map((s) => s.n)).toEqual([6, 1, 2]);
+  expect(tiles.slice(2).map((t) => t.num)).toEqual([7, 1, 2]);
+  expect(plan.map((c) => c.count)).toEqual([7, 1, 2]);
+  expect(pb.secs.map((s) => s.n)).toEqual([7, 1, 2]);
 });
 
 test("T2: the example: the lead's needs and fine add to 9, and the filter chips say the same", async ({ page }) => {
@@ -99,13 +101,13 @@ test("T5: the step bar and the questions' header count the same, and the header 
   await ownState(page, "nonprofit", [{ lib: "mailchimp", a: BEST }, { lib: "xero" }, { lib: "canva" }]);
   await page.evaluate(() => go(3));
   await expect(page.locator("#nav2 .sub")).toHaveText("1 of 3 answered");
-  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 3. Answered. 1 of 3 answered.");
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 3. Answered: 8 of 9 questions. 1 of 3 tools answered.");
   // F13: the last essential answer on a tool turns its header to Answered, without a redraw.
   await page.evaluate(() => { state.cur = 1; Object.assign(state.tools[1], { owner: "Lead", account: "Organisation", admins: "Two or more", data: "Personal", signin: "Yes", recovery: "Yes", copy: "Yes" }); render(); });
-  await expect(page.locator("#askCount")).toHaveText("Tool 2 of 3. Not answered yet. 1 of 3 answered.");
+  await expect(page.locator("#askCount")).toHaveText("Tool 2 of 3. 6 of 9 questions answered. 1 of 3 tools answered.");
   const k = await page.evaluate(() => state.tools[1].key);
   await page.click(`label[for="depend-${k}-1"]`);
-  await expect(page.locator("#askCount")).toHaveText("Tool 2 of 3. Answered. 2 of 3 answered.");
+  await expect(page.locator("#askCount")).toHaveText("Tool 2 of 3. Answered: 7 of 9 questions. 2 of 3 tools answered.");
   await expect(page.locator("#nav2 .sub")).toHaveText("2 of 3 answered");
 });
 
@@ -201,7 +203,8 @@ test("T13: a tick stays with its fix: Xero ticked for sign-in, then sign-in Yes 
 
 test("T14: the example: Dropbox's line ticked, then someone named: the new Dropbox line is not ticked", async ({ page }) => {
   await exampleOwn(page);
-  await tickLine(page, /^Dropbox: Name someone responsible/);
+  // Fix round (item 8): naming someone is one line for Dropbox and ChatGPT now.
+  await tickLine(page, /^Name someone responsible for Dropbox/);
   const i = await page.evaluate(() => state.tools.findIndex((t) => t.lib === "dropbox"));
   await set(page, i, { owner: "Lead" });
   const p = (await P(page)).filter((l) => l.text.startsWith("Dropbox:"));
@@ -223,7 +226,9 @@ test("T15: a grouped line ticked, then another tool joins it: the line is not ti
   expect((await P(page)).find((x) => x.key === l.key).done).toBe(true);
 });
 
-test("T16: ticks saved by 3.4 (kind and words) are carried to the new keys once: 4 of 9 actions done", async ({ page }) => {
+// W48-19 review (phase 2, item 3): the plan has 11 lines now (two two-part fixes split), none of them among the four ticked.
+// Fix round (item 8): 10 lines (naming someone for Dropbox and ChatGPT is one line).
+test("T16: ticks saved by 3.4 (kind and words) are carried to the new keys once: 4 of 10 actions done", async ({ page }) => {
   // Made with main's own code (Technology Check 3.4.0) on the worked example as an own list, ticking:
   // "Agree how we work.", "Mailchimp: Give a second person full access.", "ChatGPT (staff personal accounts), after the
   // fix above: ... Your trustees decide whether to accept that." and "Microsoft 365 Business Basic: Keep your own copy of
@@ -234,7 +239,7 @@ test("T16: ticks saved by 3.4 (kind and words) are carried to the new keys once:
   await page.reload();
   await page.click("#carryOn");
   await page.waitForFunction(() => state.step === 4);
-  await expect(page.locator("#planProgress")).toHaveText("4 of 9 actions done.");
+  await expect(page.locator("#planProgress")).toHaveText("4 of 10 actions done.");
   const ticked = (await readPlan(page)).flatMap((c) => c.lines).filter((l) => l.checked).map((l) => l.text);
   expect(ticked.sort()).toEqual([
     "Agree how we work: write down who to call if an account is taken over.",
@@ -247,7 +252,7 @@ test("T16: ticks saved by 3.4 (kind and words) are carried to the new keys once:
   for (const k of Object.keys(DONE_34)) expect(saved.done[k]).toBeUndefined();
   await page.reload();
   await page.click("#carryOn");
-  await expect(page.locator("#planProgress")).toHaveText("4 of 9 actions done.");
+  await expect(page.locator("#planProgress")).toHaveText("4 of 10 actions done.");
 });
 
 test("T17: a tick marks that line Done. in the summary, and no other", async ({ page }) => {
@@ -455,7 +460,7 @@ test("T29: a sole trader's questions, answers, summary and page title are in the
   const b = await page.evaluate(() => board());
   seen.push(...b.split("\n").map((l) => ["summary", l]));
   // The sweep reached the questions, the answers, How I work, What matters and the summary.
-  for (const x of ["Do you sign in with a second step, such as a code from your phone?", "I could not work for a week without it", "I need to think about it", "Have you set yourself rules for accounts, AI and new tools?", "Supporting my purpose and values", "Do you use AI tools for work?"]) expect(seen.map(([, y]) => y).join("\n"), x).toContain(x);
+  for (const x of ["Do you sign in with a second step, such as a code from your phone?", "I could not work for a week without it", "I need to think about it", "Which of these have you set yourself rules for: accounts, AI and bringing in new tools?" /* W48-19 review (wording) */, "Supporting my purpose and values", "Do you use AI tools for work?"]) expect(seen.map(([, y]) => y).join("\n"), x).toContain(x);
   expect(seen.filter(([w]) => w === "summary").length).toBeGreaterThan(10);
   expect(seen.filter(([, x]) => WORDS.test(x)), "words for an organisation, said to a sole trader").toEqual([]);
   expect(b).not.toContain("(You)");
@@ -693,7 +698,7 @@ test("F11: a sole trader's Worth a look lines in the summary are in 'I', with no
   const wl = b.split("Worth a look (no action needed):\n")[1].split("\n\n")[0];
   expect(wl.split("\n").length).toBe(3);
   expect(wl).not.toMatch(/\byou\b|\byour\b/i);
-  expect(wl).toContain("I said I need to think about whether I am happy to say in public that I use it.");
+  expect(wl).toContain("I said I need to think about whether I would be comfortable if my clients knew I used it."); // W48-19 review (wording)
 });
 
 // ---------- After review: acceptance lines from the fix list ----------

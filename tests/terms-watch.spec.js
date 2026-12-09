@@ -5,7 +5,7 @@
 const path = require("node:path");
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { fresh, step } = require("./helpers");
+const { fresh, step, useTheme } = require("./helpers");
 
 const ANALYTICS = "analytics.juralabs.org";
 const SHOTS = process.env.TW_SHOTS; // a folder: screenshots of the new section are saved there when set
@@ -165,6 +165,7 @@ for (const scheme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme: scheme });
     await serve(page, stubbed());
     await fresh(page);
+    await useTheme(page, scheme); // the page's own switch: the light run is light (fix round, 8 Dec 2026)
     await step(page, 3);
     await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), scheme); // dark is the default (theme.js)
     const r = await new AxeBuilder({ page }).include(".twsec").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();

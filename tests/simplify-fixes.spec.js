@@ -177,7 +177,7 @@ test("fix 9: the one-admin card uses device words for devices", async ({ page })
   await expect(card.locator("p.small b")).toContainText("Make sure a second person can get into each of them if the user leaves.");
   await expect(card).not.toContainText("Add a second admin");
   // 3.5: the summary's line is the plan's line (one list for both), so it no longer has the card's device words.
-  expect(await page.evaluate(() => board())).toContain(`- Give a second person full access to ${names}. (Each tool's person responsible)`);
+  expect(await page.evaluate(() => board())).toContain(`- Give a second person full access to ${names}. (Whoever is responsible for each tool)`);
   await own(page, "nonprofit", "UK", [{ lib: "win11", a: dev }, { lib: "xero", a: Object.assign({}, ANSWERED, { admins: "One person" }) }]);
   await step(page, 3);
   await openDetail(page);

@@ -5,7 +5,7 @@ const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
 const path = require("node:path");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { watchErrors, fresh, step, openDetail, pick } = require("./helpers");
+const { watchErrors, fresh, step, openDetail, pick, useTheme } = require("./helpers");
 
 test("first visit opens on a start screen, not on the example's results", async ({ page }) => {
   await fresh(page);
@@ -13,7 +13,7 @@ test("first visit opens on a start screen, not on the example's results", async 
   await expect(page).toHaveTitle("Technology Check by Jura Labs: stay in command of your technology");
   await expect(page.locator("#exampleBanner")).toBeHidden();
   expect(await page.locator("nav.steps [aria-current]").count()).toBe(0);
-  await expect(page.locator("#view")).toContainText("About 3 minutes a tool: 10 tools take about 30 minutes."); // 3.2: plain wording
+  await expect(page.locator("#view")).toContainText("See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can."); // W48-19 review (phase 5c, 8 Dec 2026 amendment of 11a; Paul, fix round: 20 minutes, the list included)
 });
 
 test("start screen: See the example, and Start your own", async ({ page }) => {
@@ -160,6 +160,7 @@ test("axe: the start screen, light and dark, has no serious issues", async ({ pa
   for (const scheme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme: scheme });
     await fresh(page);
+    await useTheme(page, scheme); // the page's own switch: the light run is light (fix round, 8 Dec 2026)
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
   }

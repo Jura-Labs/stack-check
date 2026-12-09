@@ -18,8 +18,9 @@ const OK = { owner: "Office manager", account: "Organisation", admins: "Two or m
 const ok = (a) => Object.assign({}, OK, a || {});
 // 3.3: each h3 reads "<label> (<count>)": the label is in .when, and the count is checked here against the lines.
 // A line is now a checkbox label then " (who)"; its textContent is the same words as before.
+// W48-19 review (phase 2, item 4): a kind with no lines is shown as "None yet" (class empty); these read the kinds with lines.
 const todo = async (page) => {
-  const gs = await page.evaluate(() => [...document.querySelectorAll("section.todo .todogroup")].map((g) => [g.querySelector("h3 .when").textContent, [...g.querySelectorAll("li")].map((l) => l.textContent), g.querySelector("h3").textContent]));
+  const gs = await page.evaluate(() => [...document.querySelectorAll("section.todo .todogroup:not(.empty)")].map((g) => [g.querySelector("h3 .when").textContent, [...g.querySelectorAll("li")].map((l) => l.textContent), g.querySelector("h3").textContent]));
   for (const [when, ls, h3] of gs) expect(h3, "3.3: the heading counts its lines").toBe(`${when} (${ls.length})`);
   return gs.map(([when, ls]) => [when, ls]);
 };
@@ -215,7 +216,7 @@ test("What to do: a tool whose only step is in a grouped card has no card of its
   // Three tools with one admin each: one grouped card and one grouped line, and no tool card with nothing to do.
   await own(page, "nonprofit", ["xero", "canva", "trello"].map((lib) => ({ lib, a: ok({ admins: "One person" }) })));
   await step(page, 3);
-  expect(await todo(page)).toEqual([["Fix it ourselves, now", ["Give a second person full access to Xero, Canva, Trello. (Each tool's person responsible)"]]]);
+  expect(await todo(page)).toEqual([["Fix it ourselves, now", ["Give a second person full access to Xero, Canva, Trello. (Whoever is responsible for each tool)"]]]);
   await openDetail(page);
   await expect(page.locator("ol.prio > li")).toHaveCount(1);
   await expect(page.locator("ol.prio > li h3")).toHaveText("3 tools can only be managed by one person");
@@ -230,8 +231,8 @@ test("What to do: a tool whose steps are all in grouped cards has no empty card 
   expect(await page.evaluate(() => state.tools.map(action))).toEqual(["Fix it ourselves, now", "Fix it ourselves, now", "Fix it ourselves, now"]);
   expect(await todo(page)).toEqual([["Fix it ourselves, now", [
     // 3.2: plain English.
-    "Turn on two-step sign-in (MFA) for everyone in Zoom, Slack, so a password alone is not enough. (Each tool's person responsible)",
-    "Give a second person full access to Zoom, Canva. (Each tool's person responsible)",
+    "Turn on two-step sign-in (MFA) for everyone in Zoom, Slack, so a password alone is not enough. (Whoever is responsible for each tool)",
+    "Give a second person full access to Zoom, Canva. (Whoever is responsible for each tool)",
   ]]]);
   await openDetail(page);
   const card = (name) => page.locator("ol.prio > li:not([data-card])", { has: page.locator("h3", { hasText: new RegExp("^" + name + "$") }) });
@@ -360,17 +361,19 @@ test("device advice follows the answers, the same on the card, the line and the 
     [{ enc: "No", upd: "Yes" }, "Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read."],
     [{ enc: "Some of them", upd: "Yes" }, "Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read."],
     [{ enc: "Yes", upd: "No" }, "Some no longer get security updates: move them to a system that does, or replace them."],
-    [{ enc: "No", upd: "No" }, "Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read. Some no longer get security updates: move them to a system that does, or replace them."],
+    // W48-19 review (phase 2, item 3): one action per tick box: two parts are two lines on the plan and in the summary.
+    [{ enc: "No", upd: "No" }, "Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read. Some no longer get security updates: move them to a system that does, or replace them.",
+      ["Turn on device locking (BitLocker or FileVault) on every laptop and phone, so a lost one cannot be read.", "Some no longer get security updates: move them to a system that does, or replace them."]],
     [{ enc: "Don't know", upd: "Yes" }, "Check each device is locked if lost (BitLocker or FileVault) and still gets updates."],
   ];
-  for (const [a, want] of cases) {
+  for (const [a, want, parts] of cases) {
     await own(page, "nonprofit", [{ lib: "win11", a: Object.assign({}, D, a) }]);
     await page.evaluate(() => { const t = state.tools[0]; t.signin = deviceSignin(t); render(); });
     expect(await page.evaluate(() => [action(state.tools[0]), safety(state.tools[0])]), JSON.stringify(a)).toEqual(["Fix it ourselves, now", "Red"]);
     await step(page, 3);
-    expect(await todo(page), JSON.stringify(a)).toEqual([["Fix it ourselves, now", [`Laptops on Windows 11: ${want} (Office manager)`]]]);
+    expect(await todo(page), JSON.stringify(a)).toEqual([["Fix it ourselves, now", (parts || [want]).map((p) => `Laptops on Windows 11: ${p} (Office manager)`)]]);
     await openDetail(page);
     await expect(page.locator("ol.prio > li p.small b").first()).toHaveText(want);
-    expect(await page.evaluate(() => board())).toContain(`- Laptops on Windows 11: ${want}`);
+    for (const p of parts || [want]) expect(await page.evaluate(() => board())).toContain(`- Laptops on Windows 11: ${p}`);
   }
 });

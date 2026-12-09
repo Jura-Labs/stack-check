@@ -3,7 +3,7 @@
 // checks, the map outside the detail fold, and a summary whose counts match the lines under them.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { fresh, step, openDetail, kindsAgree } = require("./helpers");
+const { fresh, step, openDetail, kindsAgree, useTheme } = require("./helpers");
 
 async function own(page, org, tools, extra) {
   await fresh(page);
@@ -33,7 +33,7 @@ test("jobs: one job at a time, with Next, Skip and Previous, and the heading and
   await expect(page.locator("#pickH")).toHaveText("Find your tools, one job at a time");
   const jobs = await page.evaluate(() => JOBS.map((j, i) => jobQ(i)));
   expect(jobs).toHaveLength(10);
-  expect(jobs[0]).toBe("How do you send email and keep shared files?");
+  expect(jobs[0]).toBe("How do you send email, keep shared files and keep passwords?"); // W48-19 review: passwords moved to job 1
   expect(jobs[2]).toBe("How do you keep in touch with supporters and send newsletters?"); // a charity's word
   await expect(page.locator("section.job[data-job]")).toHaveCount(10);
   await expect(page.locator("#jobProgress")).toHaveText("Job 1 of 10.");
@@ -140,7 +140,7 @@ const LEGENDS = {
   signin: "Does everyone sign in with a second step, such as a code from their phone?",
   copy: "Do you keep your own copy, and have you tried getting it back?",
   value: "Is it worth the money and staff time?",
-  fits: "Would you be happy to say in public that you use it?",
+  fits: "Would you be comfortable if your supporters knew you used it?", // W48-19 review (wording)
 };
 const bigs = (page) => page.$$eval("fieldset.q.big", (fs) => fs.map((f) => {
   const ins = [...f.querySelectorAll("input[type=radio]")];
@@ -155,7 +155,9 @@ test("big answers: plain questions, every stored value offered, and clicking a c
   expect(qs.map((q) => q.field)).toEqual(["account", "admins", "depend", "data", "signin", "copy", "value", "fits"]);
   for (const q of qs) {
     expect(q.legend, q.field).toBe(LEGENDS[q.field]);
-    expect(q.values, q.field).toEqual(q.all);
+    // W48-19 review (phase 4b): Xero has two-step sign-in on every plan (our research), so "This tool does not have it"
+    // is not offered for it; a tool typed in (below) still offers every value.
+    expect(q.values, q.field).toEqual(q.field === "signin" ? q.all.filter((v) => v !== "Not offered") : q.all);
   }
   expect(qs.find((q) => q.field === "data").labels).toEqual(["Nothing about people", "Our own documents", "People's details", "Sensitive details"]);
   expect(qs.find((q) => q.field === "value").labels).toEqual(["Yes", "Partly", "No"]);
@@ -438,7 +440,7 @@ for (const [name, org, tools, want] of CASES) {
     const after = await page.evaluate(() => state.tools.filter((t) => essentialsDone(t) && action(t) === FIX && pendingMission(t)).map((t) => [t.name, t.kind === "AI tool"]));
     const sec3 = pb.secs[1];
     for (const [n] of decs) expect(sec3.items.filter((l) => l.startsWith(`- ${n}: `)), b).toHaveLength(1);
-    for (const [n] of after) expect(sec3.items.filter((l) => l.startsWith(`- ${n}, after the fix above: `)), b).toHaveLength(1);
+    for (const [n] of after) expect(sec3.items.filter((l) => l.startsWith(`- ${n}, once its fix in section 2 is done: `)), b).toHaveLength(1);
     expect(sec3.items.length, b).toBe(decs.length + after.length);
     expect(sec3.options.length, b).toBe(3 * decs.concat(after).filter((x) => x[1]).length);
     // This year: one line per This year tool (none of these cases has an organisation card), plus a sole trader's
@@ -459,7 +461,7 @@ for (const [name, org, tools, want] of CASES) {
 test("the start screen: Start, and See an example first", async ({ page }) => {
   await fresh(page);
   await expect(page.locator("#startNew")).toHaveText("Start");
-  await expect(page.locator("#seeExample")).toHaveText("See an example first");
+  await expect(page.locator("#seeExample")).toHaveText("See an example first (2 minutes, nothing to fill in)"); // W48-19 review (start screen 4)
 });
 
 // ---------- axe on the new screens ----------
@@ -496,6 +498,7 @@ for (const scheme of ["light", "dark"]) {
         await page.emulateMedia({ colorScheme: scheme });
         await page.setViewportSize({ width, height: 900 });
         await fresh(page);
+        await useTheme(page, scheme); // the page's own switch: the light run is light (fix round, 8 Dec 2026)
         // The page's own theme button follows the scheme asked for (the page starts dark).
         await page.evaluate((s) => { document.documentElement.dataset.theme = s; }, scheme);
         await go(page);

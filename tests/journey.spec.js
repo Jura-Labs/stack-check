@@ -23,7 +23,7 @@ test("search keeps its text after ticking, and a count is announced", async ({ p
   await page.click('[data-lib="xero"]');
   await expect(page.locator("#findTool")).toHaveValue("xero");
   await expect(page.locator('[data-lib="asana"]')).toBeHidden();
-  await expect(page.locator("#pickCount")).toHaveText("Added Xero. 1 tool chosen: about 3 minutes.");
+  await expect(page.locator("#pickCount")).toHaveText("Added Xero. 1 tool chosen."); // W48-19 review (phase 5c): no running time total
 });
 
 test("no match says so and offers the name for 'Something not on the list?'", async ({ page }) => {
@@ -61,18 +61,21 @@ test("step 2 says how many are left, and results are one click away", async ({ p
   await pick(page, "xero"); // 3.2: chips show one job at a time
   await pick(page, "canva"); // 3.2: chips show one job at a time
   await step(page, 2);
-  // 3.2: with nothing answered yet the count reads "Not answered yet."
-  await expect(page.locator("#view")).toContainText("Tool 1 of 2. Not answered yet.");
+  // 3.2: with nothing answered yet the count reads "Not answered yet." W48-19 review (bug 5): it counts the questions.
+  await expect(page.locator("#view")).toContainText("Tool 1 of 2. 0 of 8 questions answered. 0 of 2 tools answered.");
   await page.click("#toResults");
   await expect.poll(() => page.evaluate(() => state.step)).toBe(4); // 3.0: the results are step 4
   await expect(page.locator("#nav3")).toHaveAttribute("aria-current", "step");
 });
 
-test("on Decide, focus starts on the 'not answered yet' warning when there is one", async ({ page }) => {
+test("on Decide, focus starts on the What to do heading, and the 'not answered yet' warning is still announced", async ({ page }) => {
   await startOwn(page);
   await pick(page, "xero"); // 3.2: chips show one job at a time
   await step(page, 3);
-  await expect(page.locator("#view > .banner")).toBeFocused();
+  // Accessibility audit 9 Dec 2026 (W48-19, M3): since 3.7.0 the results open with a verdict sentence, so focus goes
+  // to the heading, not the warning. The warning stays a status message, so screen readers still announce it.
+  await expect(page.locator("#todoH")).toBeFocused();
+  await expect(page.locator("#view > .banner")).toHaveAttribute("role", "status");
 });
 
 test("Save to a file is on every step", async ({ page }) => {
@@ -98,7 +101,7 @@ test("the board summary: one line for second admins, no £0 costs, a date, and u
   });
   expect(text).toMatch(/summary for our trustees, \d{1,2} \w+ \d{4}/);
   // 3.5: the summary's line is the plan's line, with who does it.
-  expect(text).toContain("- Give a second person full access to Xero, Canva, Trello. (Each tool's person responsible)");
+  expect(text).toContain("- Give a second person full access to Xero, Canva, Trello. (Whoever is responsible for each tool)");
   expect(text).not.toMatch(/- (Xero|Canva|Trello): /);
   expect(text).not.toContain("Listed licence costs");
   expect(text).toContain("1 tool is not answered yet and not included below.");
@@ -234,7 +237,7 @@ test("a Mission concern on a tool that needs a fix still reaches the trustees", 
   expect(dec.n).toBe(1);
   expect(dec.items).toHaveLength(1);
   // 3.5 r3 (F7): the summary is written to the trustees, so it asks them directly.
-  expect(dec.items[0]).toMatch(/^- Stripe, after the fix above: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept that\. \(/);
+  expect(dec.items[0]).toMatch(/^- Stripe, once its fix in section 2 is done: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept that\. \(/);
   expect(dec.lines).not.toContain("- None");
 });
 

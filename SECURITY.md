@@ -29,6 +29,11 @@ other than its own files and `analytics.juralabs.org`.
 - **Saved files and CSV downloads** are made in your browser and saved where
   you choose. They are not uploaded. An opened file is read as data only:
   it is never run, and only plain text and numbers are taken from it.
+- **The calendar file** (.ics, "Add reminders to your calendar") is made in
+  your browser too, and saved where you choose. It holds tool names, renewal
+  dates and a reminder date, nothing else. If you import it into a calendar
+  kept online, such as Google Calendar or Outlook, that calendar's provider
+  can see those tool names and dates.
 
 ## Known limits
 

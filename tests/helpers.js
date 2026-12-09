@@ -124,7 +124,7 @@ async function readPlan(page) {
     const g = document.querySelector(`section.todo .plan > .pcol.k${k}`);
     if (!g) return { k, shown: false, count: 0, lines: [] };
     return {
-      k, shown: true, count: +(g.querySelector("h3 .muted").textContent.match(/\((\d+)\)/) || [0, -1])[1],
+      k, shown: true, count: +(g.querySelector("h3 .muted").textContent.match(/\((\d+)\)/) || [0, -1])[1], none: (g.querySelector("p.nonyet") || {}).textContent === "None yet",
       lines: [...g.querySelectorAll("li.pcard")].map((li) => {
         const s = li.querySelector("label > span"), w = s.querySelector("span.muted"), c = li.querySelector("input[data-done]");
         return { text: s.childNodes[0].textContent.trim(), who: w ? w.textContent.replace(/^\(|\)$/g, "") : "", checked: c.checked, key: c.dataset.done };
@@ -141,15 +141,17 @@ async function readTiles(page) {
 async function kindsAgree(page, msg) {
   const { expect } = require("@playwright/test");
   const plan = await readPlan(page), tiles = await readTiles(page), b = await page.evaluate(() => board()), pb = parseBoard(b);
-  const sole = await page.evaluate(() => SOLE());
+  const sole = await page.evaluate(() => SOLE()), anyScored = await page.evaluate(() => state.tools.some(scored));
   const sums = await page.evaluate(() => { const ls = planLines(state.tools.filter(scored)); return [0, 1, 2].map((k) => ls.filter((l) => l.k === k).map(sumLine)); });
   const m = (s) => `${msg || ""} ${s}\n${b}`;
   let total = 0, done = 0;
   for (const k of [0, 1, 2]) {
     const col = plan[k], sec = pb.secs[k], tile = tiles[2 + k];
     expect(sec, m(`summary section ${k + 2}`)).not.toBeNull();
-    expect(col.lines.length, m(`plan column ${k} is shown only when it has lines`)).toBe(col.shown ? col.lines.length || -1 : 0);
+    // W48-19 review (phase 2, item 4): the three columns are always shown once a tool is checked, "None yet" when empty.
+    expect(col.shown, m(`plan column ${k} is always shown`)).toBe(anyScored);
     if (col.shown) expect(col.count, m(`plan column ${k} heading count`)).toBe(col.lines.length);
+    if (col.shown) expect(col.none, m(`plan column ${k} says None yet when empty`)).toBe(!col.lines.length);
     expect(tile.num, m(`tile ${tile.label}`)).toBe(col.lines.length);
     expect(sec.n, m(`summary section ${k + 2} count`)).toBe(col.lines.length);
     expect(sec.items.length, m(`summary section ${k + 2} lines`)).toBe(col.lines.length);
@@ -169,4 +171,16 @@ async function kindsAgree(page, msg) {
   return { plan, tiles, board: b, pb, total, done };
 }
 
-module.exports = { watchErrors, fresh, step, matters, openDetail, openFits, stubAnalytics, toJob, pick, parseBoard, readPlan, readTiles, kindsAgree };
+// The page's theme follows its own switch (theme.js: dark unless light was chosen), not the system colour scheme, so a
+// test for one scheme must choose it with the switch as a person would, and check it took (fix round, 8 Dec 2026: the
+// "light" axe runs had been dark).
+async function useTheme(page, scheme) {
+  const now = () => page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+  if ((await now()) !== scheme) await page.click("#themeBtn");
+  if ((await now()) !== scheme) throw new Error("the page did not switch to the " + scheme + " theme");
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
+  const light = bg.reduce((a, b) => a + b, 0) / 3 > 128;
+  if (light !== (scheme === "light")) throw new Error("the page background is not " + scheme + ": rgb(" + bg.join(",") + ")");
+}
+
+module.exports = { watchErrors, fresh, useTheme, step, matters, openDetail, openFits, stubAnalytics, toJob, pick, parseBoard, readPlan, readTiles, kindsAgree };

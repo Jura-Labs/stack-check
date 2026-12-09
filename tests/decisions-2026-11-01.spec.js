@@ -2,6 +2,9 @@
 // 8a the nine reviewer-judgement tools are search-only; 11a one time statement that scales with the
 // number of tools, and no "2-hour"; 5b "Free" whenever a free option exists; and the new
 // not-for-profit tools in the main list.
+// 11a is amended by Paul's decision of 8 December 2026 (decisions/2026-12-08-technology-check-review-amendments.md, W48-19):
+// no running time total while choosing tools; "Your 5 key tools: about 15 minutes" at the end of step 1; and on the start
+// screen, when the first results come. The rate (about 3 minutes a tool) and timeFor() are unchanged.
 const fs = require("node:fs");
 const { test, expect } = require("@playwright/test");
 const { fresh, step, pick, toJob } = require("./helpers");
@@ -59,9 +62,10 @@ test("the new not-for-profit tools are in the main list, with a checked date and
     return !t || SEARCH_ONLY[id] || ["2026-10-28", "2026-11-01"].indexOf(t.checked) < 0 || ["UK", "DK", "EU", "Global"].indexOf(t.region) < 0 || !(t.src || []).length;
   }), NEW);
   expect(bad).toEqual([]);
-  // Main list = every library entry less the search-only ones (README "89 common tools").
-  expect(await page.evaluate(() => { let all = 0, main = 0; LIB.forEach((g) => g.items.forEach((t) => { all++; if (!SEARCH_ONLY[t.id]) main++; })); return [all, main]; })).toEqual([111, 89]);
-  expect(fs.readFileSync("README.md", "utf8")).toContain("a list of 89 common tools");
+  // Main list = every library entry less the search-only ones (README "92 common tools"; W48-19 review, 8 Dec 2026: three
+  // more devices, and Google Analytics 4 on the main list in the UK only).
+  expect(await page.evaluate(() => { let all = 0, main = 0; LIB.forEach((g) => g.items.forEach((t) => { all++; if (!SEARCH_ONLY[t.id]) main++; })); return [all, main]; })).toEqual([114, 92]);
+  expect(fs.readFileSync("README.md", "utf8")).toContain("a list of 92 common tools (93 in the UK; more if\n   you search)");
 });
 
 test("5b: an entry with a free option a small charity can use says Free, and names it", async ({ page }) => {
@@ -72,13 +76,17 @@ test("5b: an entry with a free option a small charity can use says Free, and nam
   expect(await page.evaluate(() => BYID["enthuse"].np)).toMatch(/^Mass Participation .* no monthly fee; other products do\./);
 });
 
-test("11a: no '2-hour' anywhere, and one time statement of about 3 minutes a tool", async ({ page }) => {
+test("11a (amended 8 Dec 2026): no '2-hour' anywhere; the start screen says when the first results come, at about 3 minutes a tool", async ({ page }) => {
   for (const f of ["index.html", "404.html", "README.md", "assets/app.js"]) {
-    expect(fs.readFileSync(f, "utf8")).not.toMatch(/2-hour|2 minutes/);
+    // W48-19 review (start screen 4): "See an example first (2 minutes, nothing to fill in)" is about the example, not a time per
+    // tool, so only a per-tool "2 minutes" is ruled out now.
+    expect(fs.readFileSync(f, "utf8")).not.toMatch(/2-hour|2 minutes (a|per|for each) tool/);
   }
   await fresh(page);
   await expect(page.locator("body")).not.toContainText("2-hour");
-  await expect(page.locator("#view")).toContainText("About 3 minutes a tool: 10 tools take about 30 minutes."); // 3.2: plain wording
+  // Five key tools at about 3 minutes each, and the list first: about 20 minutes (Paul, 8 Dec 2026, fix round).
+  await expect(page.locator("#view")).toContainText("See your first results in about 20 minutes: list your tools, then answer for the five you rely on most. Add the rest when you can.");
+  await expect(page.locator("#view")).not.toContainText("10 tools take");
   await page.click("#startNew");
   await step(page, 1); // 3.0: the list of tools follows What matters to us
   // Step 1 uses the start screen's words (fix round 1).
@@ -86,7 +94,7 @@ test("11a: no '2-hour' anywhere, and one time statement of about 3 minutes a too
   await expect(page.locator("#view")).toContainText("About 3 minutes a tool when you answer the questions");
 });
 
-test("11a: the estimate grows with the number of tools, in the one count that is announced", async ({ page }) => {
+test("11a (amended 8 Dec 2026): no running total while choosing; the time is said for the key tools at the end of step 1", async ({ page }) => {
   await fresh(page);
   // Exact up to 30 minutes, then the nearest 5; an hour is "about an hour".
   expect(await page.evaluate(() => [1, 2, 9, 10, 12, 20, 35, 40].map(timeFor))).toEqual([
@@ -97,16 +105,25 @@ test("11a: the estimate grows with the number of tools, in the one count that is
   // Only #pickCount announces; the line by the Next button is not a live region.
   expect(await page.locator(".navrow .muted.small").evaluate((e) => e.hasAttribute("aria-live") || e.hasAttribute("role"))).toBe(false);
   await pick(page, "xero"); // 3.2: chips show one job at a time
-  await expect(page.locator("#pickCount")).toHaveText("Added Xero. 1 tool chosen: about 3 minutes.");
+  await expect(page.locator("#pickCount")).toHaveText("Added Xero. 1 tool chosen.");
   await pick(page, "canva");
-  await expect(page.locator("#pickCount")).toHaveText("Added Canva. 2 tools chosen: about 6 minutes.");
-  await expect(page.locator(".navrow .muted.small")).toHaveText("2 tools listed, about 6 minutes. You can stop and carry on later.");
+  await expect(page.locator("#pickCount")).toHaveText("Added Canva. 2 tools chosen.");
+  await expect(page.locator(".navrow .muted.small")).toHaveText("2 tools listed. You can stop and carry on later.");
   await page.click('button.chip[data-lib="canva"]');
-  await expect(page.locator("#pickCount")).toHaveText("Removed Canva. 1 tool chosen: about 3 minutes.");
+  await expect(page.locator("#pickCount")).toHaveText("Removed Canva. 1 tool chosen.");
   // An own tool is announced the same way.
   await page.fill("#newName", "Volunteer rota");
   await page.click("#addTool");
-  await expect(page.locator("#pickCount")).toHaveText("Added Volunteer rota. 2 tools chosen: about 6 minutes.");
+  await expect(page.locator("#pickCount")).toHaveText("Added Volunteer rota. 2 tools chosen.");
+  // No time while choosing: neither the announcement nor the line by the Next button.
+  await expect(page.locator("#view")).not.toContainText(/tools? chosen: about|listed, about/);
+  // At the end of step 1, the time is said for the key tools only.
+  await page.click("#toAsk");
+  await expect(page.locator("#topTime")).toHaveText("Choose up to five, or go on without: every tool is asked about in turn.");
+  await page.click('[data-top]:has-text("Xero")');
+  await expect(page.locator("#topTime")).toHaveText("Your key tool: about 3 minutes.");
+  await page.click('[data-top]:has-text("Volunteer rota")');
+  await expect(page.locator("#topTime")).toHaveText("Your 2 key tools: about 6 minutes.");
 });
 
 test("11c: Welcome back gives the time for the tools not yet answered", async ({ page }) => {
@@ -137,7 +154,7 @@ test("12a and 12b: the found count is written once, after a pause, and not again
     Object.defineProperty(Node.prototype, "textContent", { configurable: true, get: proto.get, set(v) { if (this.id === "findNone") window.__writes++; return proto.set.call(this, v); } });
   });
   await pick(page, "xero"); // 3.2: chips show one job at a time
-  await expect(page.locator("#pickCount")).toHaveText("Added Xero. 1 tool chosen: about 3 minutes.");
+  await expect(page.locator("#pickCount")).toHaveText("Added Xero. 1 tool chosen."); // 8 Dec 2026: no running time total
   await page.waitForTimeout(700);
   expect(await page.evaluate(() => window.__writes)).toBe(0);
   await expect(page.locator("#findNone")).toHaveText("1 tool found.");

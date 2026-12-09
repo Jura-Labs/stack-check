@@ -22,15 +22,17 @@ const ok = (a) => Object.assign({}, OK, a || {});
 const DEV = { owner: "Office manager", account: "Organisation", admins: "Two or more", depend: "Important", data: "Personal", enc: "Yes", upd: "Yes", signin: "Yes", copy: "Yes", value: "Green" };
 
 // ---------- 1. One list: the plan, the tiles and the summary agree, kind by kind ----------
-test("item 1: the worked example: plan, tiles and summary agree (6 to fix, 1 decision, 2 this year)", async ({ page }) => {
+// W48-19 review (phase 2, item 3): one action per tick box: Dropbox's and ChatGPT's two-part fixes are two lines each (8 to fix).
+// Fix round (audience item 8): naming someone for Dropbox and ChatGPT is one line: 7 to fix (was 8), 10 actions (was 11).
+test("item 1: the worked example: plan, tiles and summary agree (7 to fix, 1 decision, 2 this year)", async ({ page }) => {
   await fresh(page);
   await page.click("#seeExample");
   await page.waitForFunction(() => state.step === 4);
   // Worked out by hand: the sign-in line (Dropbox, ChatGPT), Mailchimp, Dropbox, Windows 10, ChatGPT and Agree how we
   // work; ChatGPT after the fix; Microsoft 365 and the costs card.
   const { pb, tiles, board } = await kindsAgree(page, "example");
-  expect(pb.secs.map((s) => s.n)).toEqual([6, 1, 2]);
-  expect(board).toContain("9 actions.\n");
+  expect(pb.secs.map((s) => s.n)).toEqual([7, 1, 2]);
+  expect(board).toContain("10 actions.\n");
   expect(tiles.slice(2).map((t) => t.sub)).toEqual(["actions", "including 1 once ChatGPT (staff personal accounts) is fixed", "actions"]);
   // An AI decision line has the options under it.
   expect(pb.secs[1].options).toHaveLength(3);
@@ -39,7 +41,7 @@ test("item 1: the worked example: plan, tiles and summary agree (6 to fix, 1 dec
   await expect(page.locator('[data-hf="ok"]')).toHaveText("No action needed (4)");
   await expect(page.locator("section.todo p.lead")).toHaveText("5 of your 9 tools need attention. 4 are fine.");
   // 3.5 r3 (text review no. 1): no "across N tools" (it counted five while the lines named six).
-  await expect(page.locator("section.todo p.small").filter({ hasText: /^9 actions\./ })).toHaveText("9 actions. Tick each one when it is done. A check changes only when you change the answer in step 2.");
+  await expect(page.locator("section.todo p.small").filter({ hasText: /^10 actions\./ })).toHaveText("10 actions. Ticking marks the job as done. To update the checks, change your answer in step 2.");
 });
 
 test("item 1: a charity with grouped lines, an organisation card and a decision after a fix: the three agree", async ({ page }) => {
@@ -65,7 +67,7 @@ test("item 1: a charity with grouped lines, an organisation card and a decision 
   ]));
   // 3.5 r3 (F7, text review no. 4): the plan asks the trustees; the summary, written to them, asks them directly.
   expect(plan[1].lines.map((l) => l.text)).toContain("ChatGPT, after the fix above: The supplier uses information about people that you keep in it to train its AI. Ask your trustees to decide whether to accept that.");
-  expect(pb.secs[1].items[0]).toMatch(/^- ChatGPT, after the fix above: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept that\. \(/);
+  expect(pb.secs[1].items[0]).toMatch(/^- ChatGPT, once its fix in section 2 is done: The supplier uses information about people that we keep in it to train its AI\. Please decide whether we accept that\. \(/);
   expect(pb.secs[1].options).toHaveLength(3);
   expect(board).not.toMatch(/Also on our list|To decide after the fix|Also to decide|for everyone in these/);
   // The tools are counted by the chips: Zoom, Slack, Xero, Canva, ChatGPT and Sage need something.

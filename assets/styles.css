@@ -76,7 +76,8 @@ nav.steps .sub{display:block;font-weight:400;font-size:.76rem;color:var(--muted)
 .chips{display:flex;flex-wrap:wrap;gap:.45rem}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.38rem .8rem;cursor:pointer;min-height:38px;display:inline-flex;align-items:center;gap:.4rem}
 .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.chip .tick{font-size:.8rem;opacity:0}
+/* W48-19 review (bug 9): the tick is drawn, not a character, so the chip's text is only the tool's name. */
+.chip .tick{flex:none;width:.32rem;height:.62rem;margin:-.2rem .08rem 0 .1rem;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:0}
 .chip[aria-pressed="true"] .tick{opacity:1}
 .addrow{display:grid;grid-template-columns:1fr 1fr auto;gap:.5rem}
 @media (max-width:620px){.addrow{grid-template-columns:1fr}}
@@ -95,7 +96,7 @@ input[type=text],input[type=number],select{border:1px solid var(--line);backgrou
 .opts{display:flex;flex-wrap:wrap;gap:.4rem}
 .opt{position:relative}
 .opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.opt span{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:.42rem .75rem;background:var(--surface);min-height:38px}
+.opt span{display:inline-block;border:1px solid var(--control,var(--line));border-radius:8px;padding:.42rem .75rem;background:var(--surface);min-height:38px}
 .opt input:checked + span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .opt input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
 .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem 1.4rem}
@@ -312,7 +313,6 @@ details.kindfold[open]>summary{margin-bottom:.6rem}
 .askfold{padding-bottom:.9rem}
 /* The read-only example prompt stays in view wherever the person is. */
 .banner.exedit{position:fixed;left:16px;right:16px;bottom:16px;z-index:20;background:var(--surface);border-style:solid;box-shadow:0 4px 18px rgba(0,0,0,.18);max-width:960px;margin:0 auto}
-ol.startsteps{margin:0;padding-left:1.3rem;display:grid;gap:.3rem}
 
 /* Header: theme switch and a larger Jura Labs logo, linked to juralabs.org (Paul, 30 Sep). */
 .brandright{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;min-width:0;max-width:100%}
@@ -422,7 +422,7 @@ summary{min-height:24px}
 .bigopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.5rem}
 .bopt{position:relative;display:block}
 .bopt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.bopt span{display:grid;gap:.15rem;height:100%;border:2px solid var(--line);border-radius:12px;padding:.65rem .8rem;background:var(--surface);min-height:48px}
+.bopt span{display:grid;gap:.15rem;height:100%;border:2px solid var(--control,var(--line));border-radius:12px;padding:.65rem .8rem;background:var(--surface);min-height:48px}
 .bopt small{font-size:.84rem;color:var(--muted)}
 .bopt input:checked + span{border-color:var(--accent);background:var(--tint)}
 .bopt input:checked + span b::before{content:"✓ " / "";color:var(--accent)}
@@ -466,11 +466,19 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
 .pcol{background:var(--surface);border:1px solid var(--line);border-top-width:5px;border-radius:12px;padding:.7rem}
 .pcol.k0{border-top-color:var(--bad)}.pcol.k1{border-top-color:var(--warn)}.pcol.k2{border-top-color:var(--good)}
 .pcol ul{list-style:none;padding:0}
-.pcard{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.55rem .65rem;display:grid;gap:.25rem}
+/* W48-19 review (phase 2, item 4): a kind with nothing in it yet is still shown, quieter. */
+.pcol.empty{border-top-width:2px}.pcol .nonyet{margin:.3rem 0 0}
+/* W48-19 review (phase 2, item 3): one action per tick box makes more cards, so a kind with actions takes the whole width
+   and lays its cards out side by side, instead of one tall narrow column; kinds with none yet sit side by side. */
+.plan{grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))}
+.pcol.k0:not(.empty){grid-column:1/-1}
+.pcol:not(.empty) ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:.5rem;margin:.4rem 0 0}
+.pcard{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.45rem .6rem;display:grid;gap:.1rem}
 .pcard label{display:flex;gap:.55rem;align-items:flex-start;cursor:pointer}
 .pcard input{width:24px;height:24px;min-width:24px;min-height:24px;margin:0;flex:0 0 24px;accent-color:var(--accent)}
 .pcard.done label span{text-decoration:line-through;color:var(--muted)}
-.pcard label .small{display:block}
+/* W48-19 review (phase 2): who does it follows the words, to keep the cards short now there is one per action. */
+.pcard label .small{display:inline}
 /* 3.3: your technology at a glance. */
 .tabs3{display:flex;flex-wrap:wrap;gap:.4rem;border-bottom:1px solid var(--line);padding-bottom:.4rem}
 .tabs3 [role=tab]{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.4rem .9rem;min-height:40px;cursor:pointer}
@@ -491,7 +499,7 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
 .when.none{border:1px dashed var(--line);color:var(--muted)}
 .nobody{font-style:italic;text-decoration:underline wavy;text-underline-offset:3px}
 .pmark{font-weight:600}.pmark::before{content:"● " / "";color:var(--accent)}.pmark.s::before{content:"●● " / ""}
-.marks{display:flex;gap:.3rem}.mk i{display:inline-block;width:10px;height:10px}
+.marks{display:flex;gap:.7rem}.mk i{display:inline-block;width:10px;height:10px}
 .mk.ok i{border-radius:50%;background:var(--good)}.mk.warn i{background:var(--warn);clip-path:polygon(50% 0,100% 100%,0 100%)}.mk.bad i{background:var(--bad)}.mk.none i{border:1px dashed var(--muted)}
 .zones3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.7rem}
 .zone3{border:2px solid var(--line);border-radius:12px;padding:.7rem;display:grid;gap:.45rem;align-content:start;background:var(--surface)}
@@ -509,7 +517,13 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
   .mk.none i{background:Canvas}
   .tabs3 [role=tab][aria-selected=true]{border:3px solid Highlight}
   .tabs3 [role=tab][aria-selected=true]::before{content:"✓ " / ""}
+  /* S2 (audit 9 Dec): the chosen cell in the all-tools grid */
+  .segopt input:checked+span{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  .segopt input:checked+span::before{content:"\2713  " / ""}
 }
+/* M1 (audit 9 Dec): small tick-box labels reach the 24px target size */
+label.s2{min-height:24px;align-items:center}
+label.s2 input[type=checkbox]{width:24px;height:24px;margin:0}
 /* 3.5 (persona walk): on a phone the health table is one card per tool, each check named. */
 @media (max-width:640px){
   table.health{min-width:0}
@@ -524,6 +538,32 @@ table.grid tbody th{text-transform:none;letter-spacing:0;font-size:.86rem;min-wi
 
 /* 3.5 r3: the first step, the priority line under a plan line, and the report's folds. */
 .todo .firststep{margin:.2rem 0;padding:.55rem .8rem;border-left:4px solid var(--accent);background:var(--tint);border-radius:6px}
+/* W48-19 review (phase 2, items 1 and 2): the verdict, then the picture (the five checks per tool, and a small map). */
+.todo .verdict,.todo>p.small{margin:0;max-width:none}
+.pcard{align-content:start}
+.picture{display:grid;grid-template-columns:minmax(0,1fr) 11rem;gap:.8rem;align-items:start}
+@media (max-width:700px){.picture{grid-template-columns:minmax(0,1fr)}}
+.pstrip h3{font-size:1rem;margin:0}
+.pstrip>p{margin:.15rem 0 .35rem;max-width:none}
+.lstrip{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr));gap:.25rem .8rem}
+.lstrip li{display:flex;justify-content:space-between;align-items:center;gap:.5rem;min-width:0;padding:.15rem 0;border-bottom:1px solid var(--line)}
+.lstrip .lname{min-width:0;overflow-wrap:anywhere;font-size:.9rem}
+.lstrip .marks{flex:none}
+.mthumb{display:block;width:100%;padding:.4rem;text-align:left;font:inherit;font-size:.85rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:44px}
+.mthumb:hover{border-color:var(--accent)}
+.mthumbsvg{display:block;width:100%;height:auto;max-height:8.5rem;border-radius:6px;margin-bottom:.3rem}
+.mthumb b{color:var(--accent);text-decoration:underline}
+/* W48-19 review (phase 2, items 6 and 7): the summary before copying, and the way back. */
+.sumprev pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:28rem;overflow:auto;color:var(--ink)}
+.comeback{border-top:1px solid var(--line);padding-top:.8rem}
+.comeback h3{margin:0}
+/* W48-19 review (phase 3): the tool's five checks at the top of its questions, and the save prompt. */
+.live .livehead{margin:0 0 .2rem}
+.live5{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.3rem}
+.live5 .pill{white-space:normal}
+.problemnote{margin:.35rem 0 0;padding:.3rem .6rem;border-left:4px solid var(--bad);background:var(--bad-bg);color:var(--ink);border-radius:4px}
+.saveprompt{margin:.8rem 0 0;padding:.6rem .8rem;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--surface)}
+.saveprompt p{margin:0 0 .4rem}.saveprompt.done{margin-top:.8rem}
 li.pcard .whyprio{display:block;margin:.1rem 0 0 1.9rem}
 details.healthfold>summary,details.fits>summary{font-weight:600}
 .hkey{margin:.4rem 0}
@@ -538,3 +578,57 @@ details.healthfold>summary,details.fits>summary{font-weight:600}
 .twsec{border-top:1px solid var(--line);padding-top:.8rem}
 .twchg{margin:.2rem 0 0;padding-left:1.1rem;display:grid;gap:.2rem}
 .twchg li,.twsec p,.twfacts p{overflow-wrap:anywhere}
+/* W48-19 review (bug 1): Problems with no action of their own yet, under the plan. */
+.gaps{display:block;border-left:4px solid var(--bad);padding:.2rem 0 .2rem .8rem}
+.gaps>summary{font-weight:600;cursor:pointer;min-height:24px}.gaps>p{margin:.35rem 0}
+.gaps ul{margin:0;padding-left:1.1rem;display:grid;gap:.35rem}
+.gaps li{max-width:70ch;overflow-wrap:anywhere}
+/* W48-19 review (bug 8): Delete all my answers, last on What to do and set apart from Print. */
+.dangerzone{margin-top:1.6rem;padding-top:1rem;border-top:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--bad);border-color:var(--bad);font-weight:600}
+.btn.danger:hover{background:var(--bad-bg)}
+/* W48-19 review (start screen): a picture of a finished result, the three principles, and the example button's note. */
+.preview{margin:0;display:grid;gap:.35rem}
+.pv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8rem;align-items:center;border:1px solid var(--line);border-radius:10px;padding:.7rem .8rem;background:var(--bg)}
+.pvtool{display:grid;gap:.45rem;min-width:0}
+.pvrow{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.pvrow .when{font:600 .72rem/1.3 var(--f-body);letter-spacing:.06em;text-transform:uppercase;padding:.2rem .45rem;border-radius:6px}
+.pvmap{width:150px;height:auto;display:block;border-radius:8px;border:1px solid var(--line)}
+@media (max-width:480px){.pv{grid-template-columns:minmax(0,1fr)}.pvmap{width:100%;max-width:220px}}
+.principles{display:grid;gap:.3rem}
+.principles h3{font-size:1rem}
+.principles ul{margin:0;padding-left:1.2rem;display:grid;gap:.25rem}
+.btnnote{font-weight:400;font-size:.85em}
+
+/* W48-19 review (phase 4): an answer we filled in, until the person answers it. A dashed edge and words, not colour alone. */
+.prefill{display:block;margin:.15rem 0 .35rem;padding:.1rem .45rem;border-left:3px dashed currentColor;}
+td .prefill{margin:.25rem 0 0;font-size:.8rem;white-space:normal;}
+/* W48-19 review (phase 5): the list looked over at the end of step 1, all jobs on one page, and the quick check. */
+.revjob h4{margin:.6rem 0 .3rem;font-size:1rem}
+.revjob .chips{display:flex;flex-wrap:wrap;gap:.4rem}
+.jobmode{align-items:center;justify-content:space-between}
+.jobmode p{margin:0}
+.quick{margin:.8rem 0 0;padding:.6rem .8rem;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--surface)}
+.quick p{margin:0 0 .4rem}
+/* W48-19 review (phase 6): roles already used in the list, as one-tap buttons under "Who is responsible?" */
+.rolechips{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin-top:.4rem}
+.rolechips .rchip{min-height:32px;padding:.22rem .7rem;max-width:100%;overflow-wrap:anywhere}
+/* W48-19 review (phase 6): one question at a time, for all tools; fits a 320px phone without sideways scrolling */
+.qf #qfCount{margin:0;font-weight:600}
+.qf h2{margin:.2rem 0 0}
+.qfmean{margin:0;padding-left:1.1rem}
+.qftools{display:grid;gap:.7rem;min-width:0}
+.qftools .qft{min-width:0;border-top:1px solid var(--line);padding-top:.55rem}
+.qftools .qft legend,.qftools .qft label{overflow-wrap:anywhere}
+.qfown{display:block;font-weight:400;color:var(--muted)}
+.qftools .opt span{overflow-wrap:anywhere}
+.qfplace{margin-top:.2rem}
+/* W48-19 review (phase 6): a check that rests on an answer we filled in, not yet confirmed: a dotted ring and words */
+/* Fix round (a11y item 4): a thicker, wider dotted ring; .marks has room for it between marks. */
+.mk.unc i{outline:3px dotted var(--ink,currentColor);outline-offset:2px}
+.lstrip .shead{border-bottom:0;padding-bottom:0}
+.lstrip .shead .lname{font-size:.75rem;color:var(--muted)}
+.snum span{flex:none;width:10px;text-align:center;font-size:.7rem;line-height:1;color:var(--muted)}
+.pill.unconf{outline:1px dashed currentColor;outline-offset:1px}
+.pill .uc{font-weight:400}
+
