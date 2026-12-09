@@ -50,7 +50,9 @@ test("Decide is much shorter: under 10 laptop screens for the example, before th
   // 3.3: the plan is cards in three columns with a progress line, so What to do may take up to two screens.
   // 3.5 r3 (decision 1, F4, F9, F16): it now also holds "Start with this", a "Linked to your priority" line under the
   // lines a priority touches, and every reason in Worth a look (2.1 screens for the example), so up to two and a half.
-  expect(todo).toBeLessThan(2.5);
+  // 9 Dec design review (W48-19), 3.8.0 stage A: body text went from 15px to 17px, so the same content is taller (2.59
+  // screens); up to 2.7 until the results top is simplified (items 10 and 13).
+  expect(todo).toBeLessThan(2.7);
   // 3.2: How each tool is doing now sits above What to do; measured and logged (no limit agreed yet).
   const top = await page.evaluate(() => document.querySelector("section.todo").getBoundingClientRect().bottom / window.innerHeight);
   console.log(`layout: the health table and What to do end at ${top.toFixed(2)} screens from the top of the page`);
