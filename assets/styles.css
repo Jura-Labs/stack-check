@@ -824,3 +824,41 @@ nav.steps .n{display:inline}
 .pcard{padding:var(--s2) 0;line-height:1.45}
 .todo.stack{gap:var(--s3)}
 li.pcard .whyprio{margin:0 0 0 2.15rem;font-size:.9375rem}
+
+/* 3.8.0 (items 6 to 8): the five checks as one list, the strip that stays in view, and the tool card's top. */
+.checks{list-style:none;margin:0;padding:0;display:grid;max-width:30rem}
+.checks li{display:grid;grid-template-columns:1.1rem minmax(0,1fr) auto;gap:var(--s2);align-items:center;min-height:2rem;max-width:none}
+.checks li+li{border-top:1px solid var(--line)}
+.checks .cword{font-weight:600;text-align:right}
+.checks .none .cword{font-weight:400;color:var(--muted)}
+.checks .uc{font-weight:400;color:var(--muted)}
+.checks .unconf .mk5{outline:2px dotted var(--ink);outline-offset:2px;border-radius:2px}
+.mk5{width:1rem;height:1rem;flex:none;display:block}
+.mk5.ok{fill:var(--good)}.mk5.warn{fill:var(--warn)}.mk5.bad{fill:var(--bad)}
+.mk5.none{fill:none;stroke:var(--control);stroke-width:1.5;stroke-dasharray:2.4 2.4}
+/* The same shapes, at the same size, in the tables and the register (the classes stay for the tests that read them). */
+.light svg,.pill i,.mk i{width:.85rem;height:.85rem}
+.light.g svg,.pill.ok i,.mk.ok i{fill:var(--good);background:var(--good)}
+.light.a svg,.pill.warn i,.mk.warn i{fill:var(--warn);background:var(--warn)}
+.light.r svg,.pill.bad i,.mk.bad i{fill:var(--bad);background:var(--bad)}
+.light svg{background:none!important}
+.light.g,.pill.ok{color:var(--good)}.light.a,.pill.warn{color:var(--warn)}.light.r,.pill.bad{color:var(--bad)}
+.minis{display:grid;gap:.1rem}
+.minis .light{white-space:normal}
+.problemnote{border-left:3px solid var(--bad);padding:0 0 0 var(--s3);margin-top:var(--s2)}
+.toolhead{display:grid;gap:var(--s1)}
+.toolhead p{margin:0}
+.cardmore{margin-top:var(--s5)}
+.cardmore p{margin:0 0 var(--s1)}
+ul.links{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--s2) var(--s5)}
+ul.links li{display:flex;align-items:center;gap:.3rem;min-height:32px;max-width:none}
+/* What the answer did, at the foot of the screen while the card is in view. Not sticky on short screens, and the page
+   keeps room under a focused field so the strip never covers it (WCAG 2.4.11). */
+.sofar{position:sticky;bottom:var(--s2);z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);background:var(--tint);border-radius:var(--r-control);padding:var(--s2) var(--s3);font-size:.9375rem;box-shadow:0 1px 0 var(--line),0 6px 18px rgba(0,0,0,.14)}
+.sofar .five{display:flex;gap:.4rem;align-items:center}
+.sofar p{max-width:none;flex:1 1 12rem;min-width:0;margin:0;overflow-wrap:anywhere}
+.sofar .changed{animation:settle .32s ease-out 1}
+@keyframes settle{from{transform:scale(1.7);opacity:.2}to{transform:none;opacity:1}}
+html.sofar-on{scroll-padding-bottom:7.5rem}
+@media (max-height:35rem){.sofar{position:static}html.sofar-on{scroll-padding-bottom:0}}
+@media (forced-colors:active){.mk5{forced-color-adjust:none;fill:CanvasText}.mk5.none{fill:none;stroke:CanvasText}.sofar{border:1px solid CanvasText}}

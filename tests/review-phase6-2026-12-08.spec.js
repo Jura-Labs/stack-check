@@ -243,7 +243,7 @@ test("phase 6 (trust): a check resting on an answer we filled in says so, in the
   // The live checks: Safe to use shows OK, and says it depends on an answer not confirmed (Paul, 8 Dec 2026, fix round:
   // "Go to the answers we filled in", naming the questions, one of them under More questions).
   await toTool(page, 0);
-  const safe = page.locator("#liveLights .pill").first();
+  const safe = page.locator("#liveLights .chk").first();
   await expect(safe).toHaveText("Safe to use: OK (filled in, not confirmed)");
   await expect(page.locator("#uncLive")).toContainText("Go to the answers we filled in");
   await expect(page.locator("#uncLive")).toContainText("Does everyone sign in with a second step, such as a code from their phone?");
@@ -268,11 +268,11 @@ test("phase 6 (trust): a check resting on an answer we filled in says so, in the
   await expect(safe).toHaveText("Safe to use: OK");
   // Free to leave and Someone in charge still rest on our research (where it is kept, and the export); confirming them
   // in More questions clears those too, by a different answer this time.
-  await expect(page.locator("#liveLights .pill.unconf")).not.toHaveCount(0);
+  await expect(page.locator("#liveLights .chk.unconf")).not.toHaveCount(0);
   await page.locator("#liveLights [data-confirm]").click();
   expect(await page.evaluate(() => document.activeElement.name)).toMatch(/^where-/);
   await page.evaluate(() => { const t = state.tools[0]; ["where", "based", "exp", "open"].forEach((f) => { if (isPre(t, f)) { const r = document.querySelector(`input[name="${f}-${t.key}"]:checked`); r.click(); } }); });
-  await expect(page.locator("#liveLights .pill.unconf")).toHaveCount(0);
+  await expect(page.locator("#liveLights .chk.unconf")).toHaveCount(0);
   await expect(page.locator("#liveLights [data-confirm]")).toHaveCount(0);
   await expect(page.locator("details.moredetail > summary")).not.toContainText("we filled in to check");
   await page.evaluate(() => go(4));
@@ -307,7 +307,7 @@ for (const scheme of ["light", "dark"]) for (const width of [320, 555, 1100]) {
     expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await toTool(page, 0);
-    await expect(page.locator("#liveLights .pill.unconf").first()).toBeVisible();
+    await expect(page.locator("#liveLights .chk.unconf").first()).toBeVisible();
     r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     expect(summary(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical"))).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

@@ -136,9 +136,13 @@ test("item 7: counts leave out answers we filled in; question-first counts this 
   await page.evaluate(() => { state.all = { account: "Organisation", admins: "Two or more" }; applyAllDefaults(); });
   await toTool(page, 0);
   // Two answers are filled in (account, access): neither counts until the person answers.
-  await expect(page.locator("#askCount")).toHaveText(/^Tool 1 of 2\. 0 of \d+ questions answered\./);
+  // 9 Dec design review (W48-19, item 8): the card's top says "Tool N of M" only; what is answered shows in the list of tools under the questions and in the step bar.
+  // Filled-in answers still do not count: the tool is not marked answered until the person answers.
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 2");
+  await expect(page.locator('[data-jump="0"]')).not.toHaveClass(/done/);
   await page.getByRole("group", { name: "Whose name is the account in?" }).locator("label", { hasText: "The organisation's" }).click();
-  await expect(page.locator("#askCount")).toHaveText(/^Tool 1 of 2\. 1 of \d+ questions answered\./);
+  await expect(page.locator('[data-jump="0"]')).not.toHaveClass(/done/);
+  await expect(page.locator("#nav2 .sub")).toHaveText("0 of 2 answered");
   await page.evaluate(() => { state.qmode = true; state.qf = "admins"; render(); });
   await expect(page.locator("#qfCount")).toHaveText("Question 3 of 9. This question is answered for 0 of 2 tools. 2 more were filled in by us: check them.");
   await expect(page.locator("#qfCount")).not.toContainText("tools answered");

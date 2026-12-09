@@ -101,13 +101,17 @@ test("T5: the step bar and the questions' header count the same, and the header 
   await ownState(page, "nonprofit", [{ lib: "mailchimp", a: BEST }, { lib: "xero" }, { lib: "canva" }]);
   await page.evaluate(() => go(3));
   await expect(page.locator("#nav2 .sub")).toHaveText("1 of 3 answered");
-  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 3. Answered: 8 of 9 questions. 1 of 3 tools answered.");
+  // 9 Dec design review (W48-19, item 8): the card's top says "Tool N of M" only; what is answered shows in the list of tools under the questions and in the step bar.
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 3");
+  await expect(page.locator('[data-jump="0"]')).toHaveClass(/done/);
   // F13: the last essential answer on a tool turns its header to Answered, without a redraw.
   await page.evaluate(() => { state.cur = 1; Object.assign(state.tools[1], { owner: "Lead", account: "Organisation", admins: "Two or more", data: "Personal", signin: "Yes", recovery: "Yes", copy: "Yes" }); render(); });
-  await expect(page.locator("#askCount")).toHaveText("Tool 2 of 3. 6 of 9 questions answered. 1 of 3 tools answered.");
+  await expect(page.locator("#askCount")).toHaveText("Tool 2 of 3");
+  await expect(page.locator('[data-jump="1"]')).not.toHaveClass(/done/);
   const k = await page.evaluate(() => state.tools[1].key);
   await page.click(`label[for="depend-${k}-1"]`);
-  await expect(page.locator("#askCount")).toHaveText("Tool 2 of 3. Answered: 7 of 9 questions. 2 of 3 tools answered.");
+  await expect(page.locator('[data-jump="1"]')).toHaveClass(/done/);
+  await expect(page.locator('[data-jump="1"]')).toContainText("Answered:");
   await expect(page.locator("#nav2 .sub")).toHaveText("2 of 3 answered");
 });
 

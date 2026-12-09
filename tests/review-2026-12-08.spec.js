@@ -150,15 +150,16 @@ test("1a-5: the questions' header counts this tool's questions as they are answe
   await ownList(page, [{ lib: "microsoft-365", a: {} }, { lib: "win11", a: {} }, { lib: "libreoffice", a: {} }, { lib: "zoom", a: {} }]);
   await page.evaluate(() => go(3));
   const k = await page.evaluate(() => state.tools[0].key);
-  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4. 0 of 8 questions answered. 0 of 4 tools answered.");
+  // 9 Dec design review (W48-19, item 8): the card's top says "Tool N of M" only; what is answered shows in the list of tools under the questions and in the step bar.
+  // The question count went from the header; the count of questions a tool asks is still checked below (askFields).
+  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4");
+  expect(await page.evaluate(() => askFields(state.tools[0]).length)).toBe(8);
   await page.click(`label[for="depend-${k}-0"]`);
-  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4. 1 of 8 questions answered. 0 of 4 tools answered.");
   await page.click(`label[for="data-${k}-2"]`);
   await page.click(`label[for="copy-${k}-1"]`);
-  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4. 3 of 8 questions answered. 0 of 4 tools answered.");
   // Two-step sign-in on adds the account recovery question to this page, and to the count.
   await page.click(`label[for="signin-${k}-0"]`);
-  await expect(page.locator("#askCount")).toHaveText("Tool 1 of 4. 4 of 9 questions answered. 0 of 4 tools answered.");
+  await expect.poll(() => page.evaluate(() => askFields(state.tools[0]).length)).toBe(9);
   // Devices ask two questions in place of sign-in; a program on your computers has no account question.
   expect(await page.evaluate(() => state.tools.slice(1).map((t) => askFields(t).length))).toEqual([9, 7, 8]);
   // The step bar keeps counting tools.

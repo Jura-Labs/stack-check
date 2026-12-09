@@ -165,22 +165,39 @@ test("print: Decide leaves out the folded extras; Your data prints the map and t
 });
 
 
-// Paul, 30 Sep: dark by default, with a switch to light that is remembered in this browser.
-test("the page starts dark, the switch goes to light and back, and the choice is remembered", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await fresh(page);
-  const btn = page.locator("#themeBtn");
+// 9 Dec design review (W48-19), 3.8.0 (Paul, 9 Dec 2026): the theme follows the device's setting, light where none is
+// set (it was dark for everyone from 30 Sep); the switch still goes to light and back, and a choice made with it is
+// remembered and wins over the device. Replaces "the page starts dark", like for like.
+test("the page follows the device's theme, the switch goes to the other and back, and the choice is remembered", async ({ page }) => {
   const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await fresh(page);
   expect(await theme()).toBe("dark");
-  await expect(btn).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#themeBtn")).toHaveAttribute("aria-pressed", "true");
   const dark = await bg();
-  await btn.click();
-  await expect(btn).toHaveAttribute("aria-pressed", "false");
-  expect(await theme()).toBe("light");
-  expect(await bg()).not.toBe(dark);
+  await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
   expect(await theme()).toBe("light");
-  await page.locator("#themeBtn").click();
+  // With no setting from the device the page is light.
+  await page.emulateMedia({ colorScheme: "no-preference" });
+  await page.reload();
+  expect(await theme()).toBe("light");
+  const btn = page.locator("#themeBtn");
+  await expect(btn).toHaveAttribute("aria-pressed", "false");
+  const light = await bg();
+  expect(light).not.toBe(dark);
+  await btn.click();
+  await expect(btn).toHaveAttribute("aria-pressed", "true");
+  expect(await theme()).toBe("dark");
   expect(await bg()).toBe(dark);
+  // The choice is remembered, and wins over a light device.
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  expect(await theme()).toBe("dark");
+  await page.locator("#themeBtn").click();
+  expect(await bg()).toBe(light);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  expect(await theme()).toBe("light");
 });

@@ -898,6 +898,8 @@ function showHow(){HOWV=true;render();window.scrollTo({top:0});focusHeading("#hw
 // 3.5 r3: what is chosen on the start screen, kept for a new list (also when only the currency changes, which does not redraw).
 function keepStart(){if(state.step===0)START_CHOICE={org:state.org,loc:state.loc,home:state.home,ccy:state.ccy,ccyMine:!!state.ccyMine};}
 function render(){
+  // The strip under the questions (item 7) belongs to one screen.
+  document.documentElement.classList.remove("sofar-on");
   // Who it is for, as chosen on the start screen, carries into a new list even after a look at the example.
   keepStart();
   document.getElementById("exampleBanner").hidden=state.mode!=="example"||state.step===0;
@@ -1021,7 +1023,7 @@ function firstResults(){go(4);focusHeading("#todoH");}
 // some other tool is not. It sits above the buttons, as on the tool page.
 function qfQuickHtml(){var tops=topTools();if(!tops.length||!tops.every(essentialsDone))return "";
   var wait=state.tools.filter(function(x){return !essentialsDone(x);}).length;if(!wait)return "";
-  return '<div class="quick" role="group" aria-labelledby="quickT"><p id="quickT"><b>Your key tools are answered.</b> You can see your first results now. The other '+plural(wait,"tool")+' will show as waiting for answers until you answer them.</p><div class="row"><button type="button" class="btn primary" id="quickGo">See your first results</button><span class="small muted">Or carry on with the questions.</span></div></div>';}
+  return '<div class="quick" role="group" aria-labelledby="quickT"><p id="quickT"><b>Your key tools are answered.</b> You can see your first results now. The other '+plural(wait,"tool")+' will show as waiting for answers until you answer them.</p><div class="row"><button type="button" class="btn" id="quickGo">See your first results</button><span class="small muted">Or carry on with the questions.</span></div></div>';}
 // Phase 5b: the quick check. After the last key tool, the first results can be seen; the others wait, and say so.
 function quickHtml(i){
   var t=state.tools[i];if(!t||t.top!==true)return "";
@@ -1029,7 +1031,7 @@ function quickHtml(i){
   // Shown once every key tool is answered, so the first results always have them in.
   if(!topTools().every(essentialsDone))return "";
   var wait=state.tools.filter(function(x){return !essentialsDone(x);}).length;
-  return '<div class="quick" role="group" aria-labelledby="quickT"><p id="quickT"><b>That is your last key tool.</b> You can see your first results now. '+(wait?"The other "+plural(wait,"tool")+" will show as waiting for answers until you answer them.":"")+'</p><div class="row"><button type="button" class="btn primary" id="quickGo">See your first results</button><span class="small muted">Or carry on with the next tool.</span></div></div>';
+  return '<div class="quick" role="group" aria-labelledby="quickT"><p id="quickT"><b>That is your last key tool.</b> You can see your first results now. '+(wait?"The other "+plural(wait,"tool")+" will show as waiting for answers until you answer them.":"")+'</p><div class="row"><button type="button" class="btn" id="quickGo">See your first results</button><span class="small muted">Or carry on with the next tool.</span></div></div>';
 }
 function jobProgressText(q){return q?"Showing every job that matches.":state.allJobs?"All "+JOBS.length+" jobs, on one page.":"Job "+((state.job||0)+1)+" of "+JOBS.length+".";}
 function renderPick(){
@@ -1069,7 +1071,9 @@ function renderPick(){
     h+='</div>'+(!nearX.length?"":allExtra?'<p class="small muted groupmore">Such as '+esc(names)+': type a name in Find a tool.</p>':'<p class="small muted groupmore">More, such as '+esc(names)+': type a name in Find a tool.</p>')+'</div>';
   });
   h+='</section>';});
-  h+='<div class="row jobnav"'+(findQ||state.allJobs?" hidden":"")+'>'+(state.job>0?'<button type="button" class="btn" id="jobPrev">Previous job</button>':"")+(state.job<J-1?'<button type="button" class="btn" id="jobSkip">Skip</button><button type="button" class="btn primary" id="jobNext">Next job ('+(state.job+2)+' of '+J+')</button>':"")+'</div>';
+  // 9 Dec design review (W48-19, item 5): one filled button a screen. "Next job" while there are jobs to go; then the way on.
+  var askMain=!!(findQ||state.allJobs||state.job===J-1);
+  h+='<div class="row jobnav"'+(findQ||state.allJobs?" hidden":"")+'>'+(state.job>0?'<button type="button" class="btn" id="jobPrev">Previous job</button>':"")+(state.job<J-1?'<button type="button" class="btn" id="jobSkip">Skip</button><button type="button" class="btn'+(askMain?"":" primary")+'" id="jobNext">Next job ('+(state.job+2)+' of '+J+')</button>':"")+'</div>';
   // W48-19 review (bug 4): "Added Microsoft 365. 1 tool chosen" and Undo are below the chips and the job buttons, so a
   // message appearing never pushes the chips down under the next tap.
   h+='<p id="pickCount" class="small" role="status" aria-live="polite"></p>'+undoHtml();
@@ -1078,7 +1082,7 @@ function renderPick(){
      '<div class="field"><label for="newJob">What you use it for</label><input type="text" id="newJob" placeholder="For example: volunteer shifts" value=""></div>'+
      '<div class="s8 field"><button type="button" class="btn" id="addTool">Add tool</button></div></div>';
   if(customs.length)h+='<div class="chips">'+customs.map(function(t){return '<span class="s9 chip">'+esc(t.name)+' <button type="button" class="s10 btn ghost small" data-remove="'+esc(t.key)+'" aria-label="Remove '+esc(t.name)+'">Remove</button></span>';}).join("")+'</div>';
-  h+='</div></section><div class="navrow"><span class="muted small">'+state.tools.length+' tool'+(state.tools.length===1?"":"s")+' listed'+(state.tools.length?". You can stop and carry on later.":"")+'</span><button type="button" class="btn primary" id="toAsk"'+(state.tools.length?"":" disabled")+'>Next: answer the questions</button></div>';
+  h+='</div></section><div class="navrow"><span class="muted small">'+state.tools.length+' tool'+(state.tools.length===1?"":"s")+' listed'+(state.tools.length?". You can stop and carry on later.":"")+'</span><button type="button" class="btn'+(askMain?" primary":"")+'" id="toAsk"'+(state.tools.length?"":" disabled")+'>Next: answer the questions</button></div>';
   view.innerHTML=h+(state.tools.length?SAVE_ROW:OPEN_ROW);
   bindSaveRow();
   var ca=document.getElementById("copyAsk");if(ca)ca.addEventListener("click",function(){copy(ASK);});
@@ -1226,6 +1230,14 @@ function whyList(t){
   var w=why(t),all=[].concat(w.safety,w.control,w.exit,w.mission);
   return all.length?'<ul class="why">'+all.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>':"";
 }
+// 9 Dec design review (W48-19, item 8): under the questions, every tool on the list (a tick on each one answered) and the
+// other ways to answer, as links. They were above the first question.
+function cardMoreHtml(i,n){
+  return '<div class="cardmore stack"><nav aria-labelledby="allToolsL"><p class="small muted" id="allToolsL">All '+plural(n,"tool")+'</p><ul class="progress" aria-label="Your tools">'+state.tools.map(function(x,j){
+    return '<li><button type="button" class="pdot'+(essentialsDone(x)?" done":"")+'" data-jump="'+j+'"'+(j===i?' aria-current="true"':"")+'>'+pdotLabel(x)+'</button></li>';}).join("")+'</ul></nav>'+
+    '<div role="group" aria-labelledby="otherL"><p class="small muted" id="otherL">Other ways to answer</p><ul class="links small">'+
+    (n>1?'<li><button type="button" class="linkbtn" id="toQF">One question at a time, for all tools</button></li><li><button type="button" class="linkbtn" id="toGrid">Answer all tools in one grid</button></li>':"")+
+    '<li><button type="button" class="linkbtn" id="toAllQ">Questions for all your tools</button> <span class="muted">(asked once)</span></li><li><button type="button" class="linkbtn" id="toHowW">'+(SOLE()?"How I work":"How we work")+'</button> <span class="muted">(four questions, asked after the last tool)</span></li></ul></div></div>';}
 // 3.5 r3 (F13): "Tool 2 of 3. Answered. 1 of 3 answered.", the same count as the step bar.
 // W48-19 review (bug 5): the header moves with each answer: "Tool 1 of 18. 3 of 8 questions answered. 0 of 18 tools answered."
 // It counts the questions on the tool's page (not More questions); a tool is Answered once its essentials are, as before.
@@ -1240,6 +1252,15 @@ function liveVals(t){
   return [safety(t),ctl,ex,t.value||"",mission(t)];
 }
 function liveWord(v){return v==="Green"?"OK":v==="Amber"?"Check":v==="Red"?"Problem":v==="Not checked"?"Not checked":"not answered yet";}
+// 9 Dec design review (W48-19, item 6): the five checks are drawn one way: a short list of shape, name and word. The shape
+// carries the colour (circle OK, triangle Check, square Problem, a dashed ring for not checked or not answered); the name
+// and the word are always there, so colour is never the only sign.
+function shape(v,extra){var c=v==="Green"?"ok":v==="Amber"?"warn":v==="Red"?"bad":"none";
+  return '<svg class="mk5 '+c+(extra?" "+extra:"")+'" viewBox="0 0 16 16" aria-hidden="true" focusable="false">'+(c==="ok"?'<circle cx="8" cy="8" r="7"/>':c==="warn"?'<path d="M8 1.2 15.6 14.6H.4Z"/>':c==="bad"?'<rect x="1.4" y="1.4" width="13.2" height="13.2" rx="1.5"/>':'<circle cx="8" cy="8" r="6.2"/>')+'</svg>';}
+// rows: [{k: the check, v: its value, u: rests on an answer we filled in}]; word: the word for a value (liveWord by default).
+function checksHtml(rows,word){word=word||liveWord;
+  return '<ul class="checks">'+rows.map(function(x){var c=x.v==="Green"?"ok":x.v==="Amber"?"warn":x.v==="Red"?"bad":"none";
+    return '<li class="chk '+c+(x.u?" unconf":"")+'">'+shape(x.v)+'<span class="cname">'+esc(checkName(x.k))+'</span><span class="vh">: </span><span class="cword">'+esc(word(x.v))+(x.u?' <span class="uc">('+UNCONF+')</span>':"")+'</span></li>';}).join("")+'</ul>';}
 // The first time a Problem appears (in this visit), one line says what it means, on that tool.
 var LIVE={key:"",vals:null},PROBLEM_KEY=null,LIVE_OF=null;
 // All of this belongs to one list: a new list (the example, Start your own, an opened file, Delete all) starts it again.
@@ -1252,10 +1273,9 @@ function liveHtml(t){
   // Paul, 8 Dec 2026 (fix round): "Go to the answers we filled in", naming the questions still to confirm.
   var pc=preChecks(t),uc=CHECKS.filter(function(c,i){return v[i]&&v[i]!=="Not checked"&&pc[c[0]];}),un=uc.length,
     qs=uc.map(function(c){return pc[c[0]];}).filter(function(f,i,a){return a.indexOf(f)===i;}).map(function(f){return qName(t,f);});
-  return '<p class="small muted livehead">The five checks so far</p><ul class="live5">'+CHECKS.map(function(c,i){var x=v[i],cl=x==="Green"?"ok":x==="Amber"?"warn":x==="Red"?"bad":"none",u=x&&x!=="Not checked"&&pc[c[0]];
-    return '<li class="pill '+cl+(u?" unconf":"")+'"><i aria-hidden="true"></i>'+esc(checkName(c[0]))+': '+liveWord(x)+(u?' <span class="uc">('+UNCONF+')</span>':"")+'</li>';}).join("")+'</ul>'+
+  return '<p class="small muted livehead">The five checks so far</p>'+checksHtml(CHECKS.map(function(c,i){var x=v[i];return {k:c[0],v:x,u:!!(x&&x!=="Not checked"&&pc[c[0]])};}))+
     (un?'<p class="small" id="uncLive"><button type="button" class="linkbtn" data-confirm="'+esc(t.key)+'">Go to the answers we filled in</button><span class="muted"> '+(un===1?"One check depends":"Some checks depend")+' on '+(qs.length===1?"it":"them")+': '+esc(qs.join("; "))+'.</span></p>':"")+
-    (PROBLEM_KEY===t.key&&v.indexOf("Red")>=0?'<p class="small problemnote"><b>Problem</b> means something is wrong. '+esc(checkName(CHECKS[v.indexOf("Red")][0])+": "+liveReason(t,v))+'</p>':"");
+    (PROBLEM_KEY===t.key&&v.indexOf("Red")>=0?'<p class="small problemnote"><b>'+esc(checkName(CHECKS[v.indexOf("Red")][0]))+':</b> '+esc(liveReason(t,v))+'</p>':"");
 }
 // Said once per change, politely, only when a check's value changes (not on every key press), and never on arrival.
 function liveUpdate(t,later){
@@ -1265,9 +1285,16 @@ function liveUpdate(t,later){
   var msg="";
   if(LIVE.key===t.key&&LIVE.vals){var ch=[];v.forEach(function(x,i){if(x&&x!==LIVE.vals[i])ch.push(checkName(CHECKS[i][0])+" now shows "+liveWord(x)+".");});msg=ch.join(" ");
     if(msg&&PROBLEM_KEY===t.key&&v.indexOf("Red")>=0&&LIVE.vals.indexOf("Red")<0)msg+=" "+liveReason(t,v)};
-  LIVE={key:t.key,vals:v};
-  if(msg)say(msg,later);
+  var was=LIVE.vals;LIVE={key:t.key,vals:v};
+  if(msg){say(msg,later);soFar(v,was,msg);}
 }
+// 9 Dec design review (W48-19, item 7): when an answer changes a check, a strip at the foot of the screen shows the five
+// shapes and the same sentence the status line says, so a sighted person sees what their answer did. The changed shape
+// settles in once (not with reduced motion). The strip is hidden from screen readers: #askStatus already says it, once.
+// Written as text (a tool's name is typed by the person). Nothing is counted, scored or celebrated.
+function soFar(v,was,msg){var s=document.getElementById("soFar");if(!s)return;
+  s.querySelector(".five").innerHTML=CHECKS.map(function(c,i){return shape(v[i],was&&v[i]!==was[i]?"changed":"");}).join("");
+  document.getElementById("soFarText").textContent=msg;s.hidden=false;document.documentElement.classList.add("sofar-on");}
 function say(msg,later){function put(){var st=document.getElementById("askStatus");if(st)st.textContent=(later&&st.textContent?st.textContent+" ":"")+msg;}if(later)setTimeout(put,150);else put();}
 // W48-19 review (phase 3): after every five tools answered (in this visit), a prompt to save to a file. It does not
 // stop anything: it sits above the buttons, says itself once, and goes with "Not now" or a save.
@@ -1282,15 +1309,15 @@ function drawSavePrompt(){
   liveSync();var s=document.getElementById("savePromptSlot");if(!s)return;
   if(!SAVE_SHOW){s.innerHTML="";return;}
   var a=state.tools.filter(essentialsDone).length;
-  s.innerHTML='<div class="saveprompt" role="group" aria-labelledby="savePromptT"><p id="savePromptT"><b>'+plural(a,"tool")+' answered.</b> Your answers are only in this browser. Save them to a file, so you can carry on later or on another computer.</p><div class="row"><button type="button" class="btn primary" id="savePromptSave">Save to a file</button><button type="button" class="btn ghost" id="savePromptLater">Not now</button></div></div>';
+  s.innerHTML='<div class="saveprompt" role="group" aria-labelledby="savePromptT"><p id="savePromptT"><b>'+plural(a,"tool")+' answered.</b> Your answers are only in this browser. Save them to a file, so you can carry on later or on another computer.</p><div class="row"><button type="button" class="btn" id="savePromptSave">Save to a file</button><button type="button" class="btn ghost" id="savePromptLater">Not now</button></div></div>';
   document.getElementById("savePromptSave").addEventListener("click",function(){saveToFile();SAVE_SHOW=false;s.innerHTML='<p class="small saveprompt done" tabindex="-1" id="savePromptDone">Saved. Look in your downloads folder.</p>';document.getElementById("savePromptDone").focus();});
   // Focus goes to the next button: Next tool, or Next question in question-first mode (fix round, a11y item 1).
   document.getElementById("savePromptLater").addEventListener("click",function(){SAVE_SHOW=false;s.innerHTML="";var nx=document.getElementById("nextT")||document.getElementById("qfNext");if(nx)nx.focus();});
 }
 // Fix round (audience item 7): an answer we filled in is not counted as answered until the person confirms it.
-function askCount(t,i,n){var a=state.tools.filter(essentialsDone).length,f=askFields(t),q=f.filter(function(x){return !!t[x]&&!isPre(t,x);}).length;
-  var tops=topTools(),ti=tops.indexOf(t);
-  return "Tool "+(i+1)+" of "+n+(ti>=0?", key tool "+(ti+1)+" of "+tops.length:"")+". "+(essentialsDone(t)?(q===f.length?"Answered.":"Answered: "+q+" of "+f.length+" questions."):q+" of "+f.length+" questions answered.")+(n>1?" "+a+" of "+n+" tools answered.":"");}
+// 9 Dec design review (W48-19, item 8): "Tool 3 of 7" only (it was four counts in one sentence). What is answered shows as
+// the checks above the questions, the ticks in the list of tools under them, and the step bar.
+function askCount(t,i,n){return "Tool "+(i+1)+" of "+n;}
 function toHowPage(){state.howPage=true;render();window.scrollTo({top:0});focusHeading("#howH");}
 function renderHowWork(){
   view.innerHTML=(state.mode==="example"?'<p class="note">This is the example. Try answering: nothing here is saved.</p>':"")+howHtml()+
@@ -1474,11 +1501,10 @@ function renderAsk(){
   view.querySelectorAll("details.kindfold").forEach(function(d){KIND_OPEN[d.id.slice(9)]=d.open;});
   view.querySelectorAll("details.moredetail").forEach(function(d){MORE_OPEN[d.dataset.key]=d.open;});
   var t=state.tools[state.cur],i=state.cur,n=state.tools.length,k=t.key,d=dev(t);
-  var h='<ul class="progress" aria-label="Your tools">'+state.tools.map(function(x,j){
-    return '<li><button type="button" class="pdot'+(essentialsDone(x)?" done":"")+'" data-jump="'+j+'"'+(j===i?' aria-current="true"':"")+'>'+pdotLabel(x)+'</button></li>';}).join("")+'</ul>'+'<p class="small"><button type="button" class="linkbtn" id="toAllQ">Questions for all your tools</button> <span class="muted">(asked once)</span> <button type="button" class="linkbtn" id="toHowW">'+(SOLE()?"How I work":"How we work")+'</button> <span class="muted">(four questions, asked after the last tool)</span></p>';
-  h+='<section class="panel stack" aria-labelledby="askH"><div class="cardhead"><h2 id="askH">'+esc(t.name)+'</h2><span class="muted small" id="askCount">'+askCount(t,i,n)+'</span></div>'+
-    '<div class="live" id="liveLights">'+liveHtml(t)+'</div>'+
-    (n>1?'<div class="row small"><button type="button" class="btn ghost" id="toQF">One question at a time, for all tools</button><button type="button" class="btn ghost" id="toGrid">Answer all tools in one grid</button><span class="muted">The same questions. The grid suits a wide screen.</span></div>':"");
+  // 9 Dec design review (W48-19, item 8): the top of the card says which tool this is ("Tool 3 of 7") and shows its checks;
+  // the list of tools and the other ways to answer are under the questions (cardMoreHtml).
+  var h='<section class="panel stack" aria-labelledby="askH"><div class="toolhead"><p class="muted small" id="askCount">'+askCount(t,i,n)+'</p><h2 id="askH">'+esc(t.name)+'</h2></div>'+
+    '<div class="live" id="liveLights">'+liveHtml(t)+'</div>';
   // 3.1 (Paul, 1 Dec 2026, "8 + safeguards"): the questions that set the lights are on screen; everything else is
   // in one fold, More about this tool. Export and data location are asked on screen only for a tool added by hand,
   // since a blank export counts against it (journey review, 1 Dec 2026).
@@ -1523,7 +1549,8 @@ function renderAsk(){
     q("env",t,"Are there environmental concerns?","Energy use, the energy AI uses, duplicate tools, and how long your devices last.")+
     txt("approved",t,"Who agreed to keep using it despite the concerns, and when?","",sole?"For example: Me, June 2026":"For example: Chair, June 2026"))+
     '</div></details>';
-  h+='</section><div id="quickSlot">'+quickHtml(i)+'</div><div id="savePromptSlot"></div><div class="navrow"><button type="button" class="btn" id="prevT">'+(i===0?"Back to the list":"Previous tool")+'</button><span class="row">'+(i<n-1?'<button type="button" class="btn ghost" id="toResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="nextT">'+(i===n-1?"See what to do":"Next tool")+'</button></span></div>'+SAVE_ROW;
+  h+='<div class="sofar" id="soFar" aria-hidden="true" hidden><span class="five"></span><p id="soFarText"></p></div>';
+  h+='</section><div id="quickSlot">'+quickHtml(i)+'</div><div id="savePromptSlot"></div><div class="navrow"><button type="button" class="btn" id="prevT">'+(i===0?"Back to the list":"Previous tool")+'</button><span class="row">'+(i<n-1?'<button type="button" class="btn ghost" id="toResults">See what to do now</button>':"")+'<button type="button" class="btn primary" id="nextT">'+(i===n-1?"See what to do":"Next tool")+'</button></span></div>'+cardMoreHtml(i,n)+SAVE_ROW;
   view.innerHTML=h;
   var rerender={kind:1,data:1,depend:1,signin:1};
   Object.keys(OPT).forEach(function(f){view.querySelectorAll('input[name="'+f+'-'+k+'"]').forEach(function(r){
@@ -1684,7 +1711,7 @@ function renderResults(){
   });
   h+='</tbody></table></div><p class="small muted">Write what you decide: Keep, Rely on it less, Replace or Stop using. Add one next step and a date.</p><p id="decStatus" class="small toast" role="status" aria-live="polite"></p></section>';
   h+='<section class="panel stack" aria-labelledby="outH"><div class="s4 stack"><h2 id="outH">'+(SOLE()?"Keep a summary":"Take it to your "+TR())+'</h2><p class="muted">'+(SOLE()?"Copy three things for your records: what I depend on, what I am fixing now, and what I need to decide":"Copy three things for your "+TR()+": what we depend on, what we are fixing now, and what we need you to decide")+'. Or copy the full register: the columns match the register spreadsheet.</p></div>'+
-   '<div class="row"><button type="button" class="btn primary" id="copyBoard">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="copyRows">Copy register for a spreadsheet</button><span id="copied" class="toast" role="status" aria-live="polite"></span></div>'+
+   '<div class="row"><button type="button" class="btn" id="copyBoard">'+(SOLE()?"Copy a summary":"Copy summary for your "+TR())+'</button><button type="button" class="btn" id="copyRows">Copy register for a spreadsheet</button><span id="copied" class="toast" role="status" aria-live="polite"></span></div>'+
    '<div class="row"><button type="button" class="btn" id="dlCsv">Download the register (CSV)</button><button type="button" class="btn" id="printIt">Print or save as PDF</button></div>'+
    '<div class="s4 stack"><h3>Save your check</h3><p>Your answers are only in this browser. Save them to a file to keep them, and open the file here later.</p></div>'+
    '<div class="row"><button type="button" class="btn" id="saveFile">Save to a file</button><input type="file" id="openFile" class="vh" accept=".json,application/json"><label class="btn" for="openFile">Open a saved file</label><span id="fileStatus" class="toast" role="status" aria-live="polite"></span></div>'+

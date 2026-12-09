@@ -246,7 +246,7 @@ test("phase 3: the five checks sit at the top of the tool's questions and follow
   await expect(page.locator(`#signin-${key}-1`)).toBeFocused(); // focus stays on the answer
   await expect(live.locator("li").first()).toHaveText("Safe to use: Problem");
   await expect(live.locator("li").first()).toHaveClass(/bad/);
-  await expect(live.locator(".problemnote")).toHaveText("Problem means something is wrong. Safe to use: It holds people's details, and a password alone gets in.");
+  await expect(live.locator(".problemnote")).toHaveText("Safe to use: It holds people's details, and a password alone gets in."); // 9 Dec design review (W48-19, item 6): the shape and word say Problem already
   await expect(page.locator("#askStatus")).toContainText("Safe to use now shows Problem. It holds people's details, and a password alone gets in.");
   // A blank is not shown as a Problem: Free to leave waits for its own question.
   await expect(live.locator("li").nth(2)).toHaveText("Free to leave: not answered yet");

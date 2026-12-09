@@ -171,11 +171,14 @@ async function kindsAgree(page, msg) {
   return { plan, tiles, board: b, pb, total, done };
 }
 
-// The page's theme follows its own switch (theme.js: dark unless light was chosen), not the system colour scheme, so a
+// The page's theme follows the device unless the switch was used (theme.js, 3.8.0; it was dark unless light was chosen), so a
 // test for one scheme must choose it with the switch as a person would, and check it took (fix round, 8 Dec 2026: the
 // "light" axe runs had been dark).
 async function useTheme(page, scheme) {
   const now = () => page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+  // 3.8.0: with no choice made, the page follows a change of the device's setting a moment later; wait for that first, so
+  // the switch is not pressed at the same time (9 Dec design review, W48-19).
+  await page.waitForFunction((s) => document.documentElement.getAttribute("data-theme") === s, scheme, { timeout: 300 }).catch(() => {});
   if ((await now()) !== scheme) await page.click("#themeBtn");
   if ((await now()) !== scheme) throw new Error("the page did not switch to the " + scheme + " theme");
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor.match(/\d+/g).slice(0, 3).map(Number));
