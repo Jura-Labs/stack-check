@@ -4,6 +4,65 @@ Technology Check (formerly Stack Check) has its own version. Each release
 names the register version it implements: Technology Check 3.0.x implements
 register v2.4.
 
+## 3.8.0 (unreleased)
+
+The design review of 9 December 2026 (W48-19), as Paul chose it that day: the whole proposal, the theme following
+the device, the all-tools grid retired, the example kept beside Start, and "Who is this for?" folded. No light or
+suggested action changes: `scoring.js` is unchanged, the register stays v2.5, and the copied summary, the register
+and the CSV are as they were. Nothing new leaves the browser: the Content Security Policy and the analytics are
+unchanged.
+
+- **One sheet of warm paper.** Warmer colours, a warm dark theme (#262220), larger text (17px) in five sizes, no
+  capitals, no outlines round every box, answers drawn as real radio buttons, and the three steps as words.
+- **The theme follows your device**, and is light where the device does not say. A choice made with the switch
+  (now in the footer) is still remembered and wins.
+- **One filled button a screen.** Start and See an example first keep the same weight.
+- **The five checks are drawn one way**: a short list of shape, name and word.
+- **What your answer did stays in view**: a strip at the foot of a tool's card shows the five shapes and the same
+  sentence screen readers hear. It never covers the control you are on, and does not move with reduced motion.
+- **A tool's card is shorter at the top**: "Tool 3 of 7", then its checks and questions. The list of tools and the
+  other ways to answer are under the questions.
+- **The start screen**: the slogan, two sentences and the buttons first; what you get as five rows; "Set up for:
+  A charity or non-profit, UK. Change" folds the two set-up questions; no step bar.
+- **What to do** leads with what is fine, then the verdict and "Start with this", one line about the plan, the plan,
+  and then each tool's checks with their names as column heads.
+- **Each screen's heading is its main heading**; the header is the Jura Labs wordmark and "Technology Check".
+- **The footer** is one sentence and a row of links. The licence, suggested credit, where the facts come from, the
+  source code and the mission moved, word for word, to the end of How this works.
+- **The all-tools grid is retired.** Answer one tool at a time, or one question at a time for all tools. A list or
+  file saved with the grid open opens one tool at a time, with every answer kept.
+- When half the actions or more are linked to a high priority, that is said once above the plan.
+- With nothing answered yet, What to do offers one filled button, "Answer them", and nothing to copy.
+- The EU country list starts with "EU or EEA, country not stated", then the countries A to Z (the stored answer
+  is unchanged).
+
+New or changed words on screen:
+
+- Header: "Technology Check" (was "Technology Check by Jura Labs"). Removed: "List your software and devices. Get a
+  short list of what to fix, what to decide and what to look at this year." The slogan and "A plain check of the
+  software and devices your organisation relies on." are now on the start screen only.
+- Start screen: no "Start here" heading. "Welcome back." begins the returning visitor's sentence. "Set up for: A
+  charity or non-profit, UK." with "Change" (was "... You can change this later."). "What you get at the end",
+  "Shared files a made-up tool", "What to do: This year", "Each tool's five checks and what to do, and a map of
+  where your information is kept." "Open a saved file" is a link.
+- Tool card: "Tool 3 of 7" (was "Tool 3 of 7, key tool 1 of 2. 1 of 8 questions answered. 2 of 7 tools answered.").
+  "All 7 tools", "Other ways to answer". The first Problem note starts with the check's name (was "Problem means
+  something is wrong."). Removed: "The same questions. The grid suits a wide screen."
+- Key tools: "Tap up to five. We start with these, and your first results come after them. Choosing one answers
+  “How much do you rely on it?” for it."
+- What to do: "4 of your 9 tools are fine. 5 need attention." (was "5 of your 9 tools need attention. 4 are
+  fine."). "9 of these 10 actions are linked to your high priorities: ..." (or "Every action here is linked ...").
+  "Circle OK, triangle Check, square Problem, dashed not checked yet." (the numbered key is gone).
+  "What comes after the first fix" (was "Problems that get an action once the first fix is done"), "Not on the
+  plan yet, and why" (was "Problems not on the plan, and why"), "What comes later, and what is not on the plan
+  yet" (was "Problems that get an action later, or are not on the plan").
+- Footer: "Technology Check 3.7.0 by Jura Labs, a Community Interest Company registered in the UK. Stay in command
+  register: Jura Labs provides general guidance and not legal advice." Links "Where the facts come from" and
+  "Licence and source code" (new). How this works: headings "Where the facts come from", "Licence and source code"
+  and "About Jura Labs" (new) over the footer's old text.
+- Removed with the grid: "Answer all tools in one grid", "Answer for all your tools at once" and the grid's words,
+  "Back to the grid".
+
 ## 3.7.0 (8 December 2026)
 
 Changes from the Technology Check review of 8 December 2026 (W48-19,
